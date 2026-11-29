@@ -106,7 +106,7 @@ Um eine Show aus der virtuellen Konsole zu starten, nutzen Sie das Steuerelement
 
 - Die Shows in der Datei ersetzen die Shows des Projekts. Shows, die nicht in der Datei sind, werden samt Audio gelöscht.
 - Die Datei darf höchstens 5 GB groß sein; eine Stunde Show-Audio braucht etwa 690 MB.
-- Ältere Exporte als `.json` lassen sich weiter importieren. Sie enthalten keine Shows und lassen die Shows des Projekts, wie sie sind.
+- Ältere Exporte als `.json` lassen sich nicht mehr importieren.
 
 ## Einschränkungen
 

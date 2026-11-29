@@ -1,6 +1,7 @@
 import { AUDIO_BYTES_PER_FRAME, AUDIO_SAMPLE_RATE } from '@/io/audio-file/decode-audio';
 import { ImportProjectsInput } from '@/projects/dto/import-projects.dto';
 import { ProjectImportExportService } from '@/projects/project-import-export.service';
+import { ProjectService } from '@/projects/project.service';
 import { SHOW_AUDIO_MAX_DURATION_MS, ShowAudioService } from '@/shows/show-audio.service';
 import { BadRequestException, Injectable, PayloadTooLargeException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -32,6 +33,7 @@ const pcmEntryName = ({ showPublicId, clipPublicId }: ClipFile) => `shows/${show
 export class ProjectBundleService {
   public constructor(
     private readonly importExport: ProjectImportExportService,
+    private readonly projectService: ProjectService,
     private readonly showAudio: ShowAudioService,
   ) {}
 
@@ -85,6 +87,8 @@ export class ProjectBundleService {
       for (const file of staged) {
         await this.showAudio.placeClipFile(file.showPublicId, file.clipPublicId, file.path);
       }
+      // The loaded project may have been replaced: its console and devices reload.
+      await this.projectService.refreshActiveProject();
       return {
         importedCount: result.importedCount,
         projects: result.projects.map(({ publicId, name }) => ({ publicId, name })),

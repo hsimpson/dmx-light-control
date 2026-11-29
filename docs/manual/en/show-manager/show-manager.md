@@ -106,7 +106,7 @@ To start a show from the virtual console, use the [Show](../virtual-console/show
 
 - The shows in the file replace the project's shows. Shows that are not in the file are deleted, with their audio.
 - The file may be at most 5 GB; one hour of show audio takes about 690 MB.
-- Older exports as `.json` still import. They contain no shows and leave the project's shows as they are.
+- Older exports as `.json` can no longer be imported.
 
 ## Limitations
 

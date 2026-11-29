@@ -1,7 +1,6 @@
 import { createE2eApp } from '@/testhelpers/e2e-app';
-import { graphqlQuery } from '@/testhelpers/graphql-test-client';
+import { exportedDocument, importDocument } from '@/testhelpers/project-bundle';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
-import gql from 'graphql-tag';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -29,58 +28,11 @@ type ExportedShow = {
   }[];
 };
 
-const EXPORT_SHOWS = gql`
-  query {
-    exportProjects {
-      schemaVersion
-      projects {
-        publicId
-        shows {
-          publicId
-          name
-          lightTracks {
-            id
-            name
-            clips {
-              id
-              functionPublicId
-              startMs
-              durationMs
-              followBeat
-            }
-          }
-          cues {
-            id
-            name
-            ms
-          }
-          audioClips {
-            publicId
-            fileName
-            startMs
-            durationMs
-            beatsMs
-            peaks
-          }
-        }
-      }
-    }
-  }
-`;
-
-const IMPORT_PROJECTS = gql`
-  mutation ($document: ImportProjectsInput!) {
-    importProjects(document: $document) {
-      importedCount
-    }
-  }
-`;
-
 const chase = {
   publicId: FUNCTION_ID,
   name: 'Chase',
   type: 'Sequence',
-  sequence: { direction: 'Forward', runOrder: 'Loop', steps: [] },
+  sequence: { direction: 'forward', runOrder: 'loop', steps: [] },
 };
 
 const audioClip = (publicId: string, startMs: number) => ({
@@ -112,25 +64,16 @@ const opening = {
 describe('Project import/export with shows', () => {
   let app: NestFastifyApplication;
   let assetsRoot: string;
-  const server = () => app.getHttpAdapter().getInstance().server;
-
-  async function importDocument(schemaVersion: number, project: Record<string, unknown>) {
-    return graphqlQuery<{ importProjects: { importedCount: number } }>(server(), IMPORT_PROJECTS, {
-      variables: {
-        document: {
-          schemaVersion,
-          projects: [{ publicId: PROJECT_ID, name: 'Show Import', projectFunctions: [chase], ...project }],
-        },
-      },
+  async function importProject(schemaVersion: number, project: Record<string, unknown>) {
+    return importDocument(app, {
+      schemaVersion,
+      projects: [{ publicId: PROJECT_ID, name: 'Show Import', projectFunctions: [chase], ...project }],
     });
   }
 
   async function exportedShows(): Promise<ExportedShow[] | undefined> {
-    const body = await graphqlQuery<{ exportProjects: { projects: { publicId: string; shows: ExportedShow[] }[] } }>(
-      server(),
-      EXPORT_SHOWS,
-    );
-    return body.data?.exportProjects.projects.find(project => project.publicId === PROJECT_ID)?.shows;
+    const document = await exportedDocument<{ projects: { publicId: string; shows: ExportedShow[] }[] }>(app);
+    return document.projects.find(project => project.publicId === PROJECT_ID)?.shows;
   }
 
   beforeAll(async () => {
@@ -145,11 +88,11 @@ describe('Project import/export with shows', () => {
   });
 
   it('GIVEN a v14 document with a show WHEN imported and exported again THEN the show round-trips with sorted cues', async () => {
-    const imported = await importDocument(14, { shows: [opening] });
-    expect(imported.errors).toBeUndefined();
+    const imported = await importProject(14, { shows: [opening] });
+    expect(imported.statusCode).toBe(201);
 
     const shows = await exportedShows();
-    expect(shows).toEqual([
+    expect(shows).toMatchObject([
       {
         ...opening,
         lightTracks: opening.lightTracks,
@@ -160,22 +103,22 @@ describe('Project import/export with shows', () => {
       },
     ]);
 
-    const again = await importDocument(14, { shows });
-    expect(again.errors).toBeUndefined();
+    const again = await importProject(14, { shows });
+    expect(again.statusCode).toBe(201);
     expect(await exportedShows()).toEqual(shows);
   });
 
   it('GIVEN a v13 document without shows WHEN imported THEN the stored shows stay', async () => {
-    await importDocument(14, { shows: [opening] });
+    await importProject(14, { shows: [opening] });
 
-    const imported = await importDocument(13, {});
+    const imported = await importProject(13, {});
 
-    expect(imported.errors).toBeUndefined();
+    expect(imported.statusCode).toBe(201);
     expect((await exportedShows())?.map(show => show.publicId)).toEqual([SHOW_ID]);
   });
 
   it('GIVEN a show clip with a function the document lacks WHEN imported THEN the import fails and nothing changes', async () => {
-    await importDocument(14, { shows: [opening] });
+    await importProject(14, { shows: [opening] });
     const stranger = '1a2b3c4d-9999-4aaa-8aaa-000000000009';
     const track = {
       id: 'track-1',
@@ -183,29 +126,29 @@ describe('Project import/export with shows', () => {
       clips: [{ ...opening.lightTracks[0]?.clips[0], functionPublicId: stranger }],
     };
 
-    const imported = await importDocument(14, { shows: [{ ...opening, name: 'Changed', lightTracks: [track] }] });
+    const imported = await importProject(14, { shows: [{ ...opening, name: 'Changed', lightTracks: [track] }] });
 
-    expect(imported.errors?.[0]?.message).toContain(stranger);
+    expect(imported.body.message).toContain(stranger);
     expect((await exportedShows())?.map(show => show.name)).toEqual(['Opening']);
   });
 
   it('GIVEN overlapping audio clips WHEN imported THEN the import fails', async () => {
-    const imported = await importDocument(14, {
+    const imported = await importProject(14, {
       shows: [{ ...opening, audioClips: [audioClip(CLIP_ID, 0), audioClip(SECOND_CLIP_ID, 3000)] }],
     });
 
-    expect(imported.errors?.[0]?.message).toContain('overlapping audio clips');
+    expect(imported.body.message).toContain('overlapping audio clips');
   });
 
   it('GIVEN a show with audio on disk WHEN an import drops the show THEN its audio folder is deleted', async () => {
-    await importDocument(14, { shows: [opening] });
+    await importProject(14, { shows: [opening] });
     const folder = join(assetsRoot, 'shows', SHOW_ID);
     await mkdir(folder, { recursive: true });
     await writeFile(join(folder, `${CLIP_ID}.pcm`), Buffer.alloc(16));
 
-    const imported = await importDocument(14, { shows: [] });
+    const imported = await importProject(14, { shows: [] });
 
-    expect(imported.errors).toBeUndefined();
+    expect(imported.statusCode).toBe(201);
     expect(await exportedShows()).toEqual([]);
     await vi.waitFor(() => {
       expect(existsSync(folder)).toBe(false);

@@ -38,4 +38,3 @@ Die Show läuft auf dem Server, daher zeigen alle offenen Konsolen, das ausgekop
 
 - Das Show-Steuerelement hat keinen MIDI-Eingang.
 - Wird eine Show gelöscht, haben ihre Show-Steuerelemente danach keine Show mehr.
-- Nach dem Import eines älteren `.json`-Exports, der keine Shows enthält, behält ein Show-Steuerelement seine Show nur, wenn das Projekt diese Show schon hat.

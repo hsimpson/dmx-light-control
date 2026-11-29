@@ -320,15 +320,6 @@ mutation DeleteProjectFunction($publicId: UUID!) {
   }
 }
 
-mutation ImportProjects($document: ImportProjectsInput!) {
-  importProjects(document: $document) {
-    importedCount
-    projects {
-      ...ProjectFields
-    }
-  }
-}
-
 fragment IoDeviceFields on IoDeviceDto {
   kind
   name

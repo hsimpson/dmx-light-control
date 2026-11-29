@@ -435,36 +435,6 @@ export const mockGraphql = async (page: Page) => {
           },
         },
       };
-    } else if (postData.operationName === 'ImportProjects' || postData.query?.includes('importProjects')) {
-      const incoming = postData.variables?.document?.projects ?? [];
-      for (const item of incoming) {
-        const existing = item.publicId
-          ? projects.find(project => project.publicId === item.publicId)
-          : projects.find(project => project.name === item.name);
-        if (existing) {
-          existing.name = item.name;
-        } else {
-          projects.push({
-            __typename: 'ProjectDto',
-            publicId: item.publicId ?? `proj-${projects.length + 1}`,
-            name: item.name,
-            environmentType: 'Room',
-            roomWidth: 10,
-            roomLength: 8,
-            roomHeight: 5,
-            createdAt: now,
-            updatedAt: now,
-          });
-        }
-      }
-      body = {
-        data: {
-          importProjects: {
-            importedCount: incoming.length,
-            projects: [...projects],
-          },
-        },
-      };
     } else if (postData.operationName === 'GetSceneObjectTypes' || postData.query?.includes('sceneObjectTypes')) {
       body = { data: { sceneObjectTypes: [] } };
     } else if (postData.operationName === 'GetProjects' || postData.query?.includes('projects {')) {

@@ -1,7 +1,7 @@
 info:
   name: updateMidiMappingEntry
   type: graphql
-  seq: 26
+  seq: 25
 
 graphql:
   method: POST

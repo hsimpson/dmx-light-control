@@ -38,4 +38,3 @@ The show plays on the server, so every open console, the pop-out window and the 
 
 - The Show control has no MIDI input.
 - Deleting a show leaves its Show controls without a show.
-- After importing an older `.json` export, which has no shows, a Show control keeps its show only when the project already has that show.

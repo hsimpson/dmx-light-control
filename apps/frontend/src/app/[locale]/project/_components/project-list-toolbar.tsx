@@ -1,12 +1,11 @@
 'use client';
 
-import { importErrorMessage } from '@/lib/graphql/import-error-message';
 import { graphqlApiOrigin } from '@/lib/graphql/graphql-api-origin';
 import { ICON_SIZE } from '@/lib/constants';
 import { globalMessages } from '@/lib/i18n/global-messages';
 import { useTranslation } from '@/lib/i18n/use-translation';
-import { GetProjectsDocument, ImportProjectsDocument, ImportProjectsInput } from '@/shared/types/graphql/graphql';
-import { useApolloClient, useMutation } from '@apollo/client/react';
+import { GetProjectsDocument } from '@/shared/types/graphql/graphql';
+import { useApolloClient } from '@apollo/client/react';
 import { Button, FileButton, Group } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { DownloadSimpleIcon, UploadSimpleIcon } from '@phosphor-icons/react';
@@ -33,12 +32,11 @@ async function bundleErrorMessage(response: Response): Promise<string | undefine
 const ProjectListToolbar = () => {
   const { t } = useTranslation();
   const client = useApolloClient();
-  const [importProjects, { loading: importingJson }] = useMutation(ImportProjectsDocument);
-  const [importingBundle, setImportingBundle] = useState(false);
+  const [importing, setImporting] = useState(false);
   const importFailed = t({ id: 'ProjectList.importError', defaultMessage: 'Failed to import projects' });
 
   const importBundle = async (file: File) => {
-    setImportingBundle(true);
+    setImporting(true);
     try {
       const body = new FormData();
       body.append('file', file);
@@ -48,17 +46,8 @@ const ProjectListToolbar = () => {
       }
       await client.refetchQueries({ include: [GetProjectsDocument] });
     } finally {
-      setImportingBundle(false);
+      setImporting(false);
     }
-  };
-
-  // Older exports are plain JSON without show audio; they still import through GraphQL.
-  const importJson = async (file: File) => {
-    const document = JSON.parse(await file.text()) as ImportProjectsInput;
-    await importProjects({
-      variables: { document },
-      refetchQueries: [{ query: GetProjectsDocument }],
-    });
   };
 
   const handleImport = async (file: File | null) => {
@@ -67,7 +56,7 @@ const ProjectListToolbar = () => {
     }
 
     try {
-      await (file.name.toLowerCase().endsWith('.zip') ? importBundle(file) : importJson(file));
+      await importBundle(file);
       notifications.show({
         color: 'green',
         title: t({ id: 'ProjectList.imported', defaultMessage: 'Projects imported' }),
@@ -77,19 +66,19 @@ const ProjectListToolbar = () => {
       notifications.show({
         color: 'red',
         title: t(globalMessages.error),
-        message: error instanceof BundleImportError ? error.message : importErrorMessage(error, importFailed),
+        message: error instanceof BundleImportError ? error.message : importFailed,
       });
     }
   };
 
   return (
     <Group gap="sm">
-      <FileButton accept="application/zip,.zip,application/json,.json" onChange={file => void handleImport(file)}>
+      <FileButton accept="application/zip,.zip" onChange={file => void handleImport(file)}>
         {props => (
           <Button
             {...props}
             variant="default"
-            loading={importingJson || importingBundle}
+            loading={importing}
             rightSection={<UploadSimpleIcon size={ICON_SIZE} weight="duotone" />}
           >
             {t({ id: 'ProjectList.import', defaultMessage: 'Import projects' })}

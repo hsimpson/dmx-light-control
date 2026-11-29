@@ -1,7 +1,7 @@
 info:
   name: updateProjectIoDevices
   type: graphql
-  seq: 31
+  seq: 30
 
 graphql:
   method: POST

@@ -1,7 +1,7 @@
 info:
   name: updateFixture
   type: graphql
-  seq: 24
+  seq: 23
 
 graphql:
   method: POST

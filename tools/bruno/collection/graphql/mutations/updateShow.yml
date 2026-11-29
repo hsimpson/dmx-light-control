@@ -1,7 +1,7 @@
 info:
   name: updateShow
   type: graphql
-  seq: 33
+  seq: 32
 
 graphql:
   method: POST

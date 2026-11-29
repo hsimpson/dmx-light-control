@@ -1,6 +1,7 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import { createE2eApp } from '@/testhelpers/e2e-app';
 import { graphqlQuery } from '@/testhelpers/graphql-test-client';
+import { exportedDocument, importDocument } from '@/testhelpers/project-bundle';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import gql from 'graphql-tag';
 import type { App } from 'supertest/types';
@@ -147,34 +148,19 @@ describe('Virtual console playback of the active project', () => {
       const publicId = await createProject('VC MIDI Scope Project');
       const saved = await saveScope(publicId, ['25082560709810']);
 
-      const exported = await graphqlQuery<{
-        exportProjects: {
-          projects: { publicId: string; virtualConsole: { pages: { controls: unknown[] }[] } }[];
-        };
-      }>(
-        server,
-        `query { exportProjects { projects { publicId virtualConsole { pages { controls { midiDeviceSerials } } } } } }`,
-      );
-      const imported = await graphqlQuery<{ importProjects: { importedCount: number } }>(
-        server,
-        `mutation ($document: ImportProjectsInput!) { importProjects(document: $document) { importedCount } }`,
-        {
-          variables: {
-            document: {
-              schemaVersion: 13,
-              projects: [
-                {
-                  publicId,
-                  name: 'VC MIDI Scope Project',
-                  virtualConsole: consoleWith([
-                    { ...button, midiEntryPublicId, midiDeviceSerials: ['26062560878750'] },
-                  ]),
-                },
-              ],
-            },
+      const exported = await exportedDocument<{
+        projects: { publicId: string; virtualConsole: { pages: { controls: { midiDeviceSerials?: string[] }[] }[] } }[];
+      }>(app);
+      const imported = await importDocument(app, {
+        schemaVersion: 13,
+        projects: [
+          {
+            publicId,
+            name: 'VC MIDI Scope Project',
+            virtualConsole: consoleWith([{ ...button, midiEntryPublicId, midiDeviceSerials: ['26062560878750'] }]),
           },
-        },
-      );
+        ],
+      });
       const reloaded = await graphqlQuery<{ project: { virtualConsole: { pages: { controls: unknown[] }[] } } }>(
         server,
         `query ($publicId: UUID!) { project(publicId: $publicId) { virtualConsole { pages { controls { midiDeviceSerials } } } } }`,
@@ -186,10 +172,11 @@ describe('Virtual console playback of the active project', () => {
         { midiDeviceSerials: ['25082560709810'] },
       ]);
       expect(
-        exported.data?.exportProjects.projects.find(project => project.publicId === publicId)?.virtualConsole.pages[0]
-          ?.controls,
-      ).toEqual([{ midiDeviceSerials: ['25082560709810'] }]);
-      expect(imported.errors).toBeUndefined();
+        exported.projects
+          .find(project => project.publicId === publicId)
+          ?.virtualConsole.pages[0]?.controls.map(control => control.midiDeviceSerials),
+      ).toEqual([['25082560709810']]);
+      expect(imported.statusCode).toBe(201);
       expect(reloaded.data?.project.virtualConsole.pages[0]?.controls).toEqual([
         { midiDeviceSerials: ['26062560878750'] },
       ]);
