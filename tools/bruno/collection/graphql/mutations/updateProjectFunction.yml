@@ -27,6 +27,7 @@ graphql:
               fadeOut
               hold
             }
+            stopFadeOut
           }
           type
           updatedAt
@@ -41,7 +42,8 @@ graphql:
             "direction": null,
             "fixturePublicIds": [],
             "runOrder": null,
-            "steps": []
+            "steps": [],
+            "stopFadeOut": null
           }
         }
       }

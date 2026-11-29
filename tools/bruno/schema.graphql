@@ -2287,6 +2287,11 @@ type SequencePropertiesDto {
   Steps in order
   """
   steps: [SequenceStepDto!]!
+
+  """
+  Fade-out in milliseconds when the function stops: intensity channels fade to 0, the others hold. Null or 0 stops at once.
+  """
+  stopFadeOut: Int
 }
 
 input SequencePropertiesInput {
@@ -2309,6 +2314,11 @@ input SequencePropertiesInput {
   Steps in order
   """
   steps: [SequenceStepInput!]!
+
+  """
+  Fade-out in milliseconds when the function stops: intensity channels fade to 0, the others hold. Omit or 0 to stop at once.
+  """
+  stopFadeOut: Int
 }
 
 """

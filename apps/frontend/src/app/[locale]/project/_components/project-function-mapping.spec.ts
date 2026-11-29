@@ -18,6 +18,7 @@ const row: ProjectFunctionRow = {
     runOrder: SequenceRunOrder.PingPong,
     steps: [{ fadeIn: 100, hold: 200, fadeOut: 300, dmxValues: [{ channel: 3, value: 255 }] }],
     fixturePublicIds: ['wash'],
+    stopFadeOut: 500,
   },
 };
 
@@ -40,6 +41,7 @@ describe('project function mapping', () => {
       runOrder: SequenceRunOrder.PingPong,
       steps: [{ fadeIn: 100, hold: 200, fadeOut: 300, dmxValues: [{ channel: 3, value: 255 }] }],
       fixturePublicIds: ['wash'],
+      stopFadeOut: 500,
     });
   });
 

@@ -93,6 +93,7 @@ Nutzen Sie **Abspielen**, **Pause** und **Stopp** oben rechts. Die Zeiten zeigen
 - Ziehen Sie die rote Markierung oder klicken bzw. ziehen Sie irgendwo auf dem Zeitlineal, um vor- und zurückzuspulen. Läuft die Show, springt sie beim Loslassen dorthin. Ist sie pausiert oder gestoppt, legt die Markierung fest, wo **Abspielen** beginnt.
 - **Pause** hält Musik und Funktionen der Show an und behält die Position; **Abspielen** macht dort weiter.
 - Am Ende der Show oder bei **Stopp** werden die Funktionen der Show beendet.
+- Eine Funktion, bei der im Sequenz-Editor **Ausblenden beim Stopp** gesetzt ist, blendet nach dem Ende ihres Clips über diese Zeit aus, auch bei **Pause** und **Stopp**. Nur Dimmer- und Farbkanäle blenden aus; Shutter-, Strobe- und Makro-Kanäle behalten ihren Wert, bis das Ausblenden vorbei ist.
 - Der Server spielt die gespeicherte Show. Ungespeicherte Änderungen werden erst nach **Speichern** abgespielt.
 - Es läuft immer nur eine Show. Starten Sie eine andere, wird die laufende beendet.
 - Läuft eine Funktion schon, wenn ihr Clip beginnt, etwa über eine Konsolentaste, bleibt sie der Konsole überlassen: Die Show startet sie weder neu noch beendet sie sie.
@@ -113,4 +114,5 @@ Um eine Show aus der virtuellen Konsole zu starten, nutzen Sie das Steuerelement
 - Musik und Licht können um die Verzögerung der Soundkarte auseinanderliegen; es gibt keine Einstellung, um sie auszugleichen.
 - Audio-Clips können sich nicht überlappen und werden daher nie gemischt.
 - Änderungen an einer laufenden Show gelten erst beim nächsten Start.
+- Während eine Funktion beim Stopp ausblendet, zählen ihre Shutter-, Strobe-, Makro- und anderen Nicht-Dimmer-Kanäle weiter: Nutzt eine andere Funktion denselben Kanal, gewinnt bis zum Ende des Ausblendens der höhere Wert.
 - Die Clips auf der Zeitleiste lassen sich nur mit Maus oder Touch verschieben und in der Länge ändern, nicht mit der Tastatur.

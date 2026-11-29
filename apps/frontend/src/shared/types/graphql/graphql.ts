@@ -403,6 +403,8 @@ export type SequencePropertiesInput = {
   runOrder: SequenceRunOrder;
   /** Steps in order */
   steps: Array<SequenceStepInput>;
+  /** Fade-out in milliseconds when the function stops: intensity channels fade to 0, the others hold. Omit or 0 to stop at once. */
+  stopFadeOut?: number | null | undefined;
 };
 
 /** How a sequence repeats after its last step */
@@ -2890,6 +2892,7 @@ export type GetProjectQuery = {
         direction: SequenceDirection;
         runOrder: SequenceRunOrder;
         fixturePublicIds: Array<string> | null;
+        stopFadeOut: number | null;
         steps: Array<{
           fadeIn: number;
           hold: number;
@@ -2909,6 +2912,7 @@ export type ProjectFunctionFieldsFragment = {
     direction: SequenceDirection;
     runOrder: SequenceRunOrder;
     fixturePublicIds: Array<string> | null;
+    stopFadeOut: number | null;
     steps: Array<{
       fadeIn: number;
       hold: number;
@@ -3126,6 +3130,7 @@ export type AddProjectFunctionMutation = {
       direction: SequenceDirection;
       runOrder: SequenceRunOrder;
       fixturePublicIds: Array<string> | null;
+      stopFadeOut: number | null;
       steps: Array<{
         fadeIn: number;
         hold: number;
@@ -3149,6 +3154,7 @@ export type UpdateProjectFunctionMutation = {
       direction: SequenceDirection;
       runOrder: SequenceRunOrder;
       fixturePublicIds: Array<string> | null;
+      stopFadeOut: number | null;
       steps: Array<{
         fadeIn: number;
         hold: number;
@@ -4668,6 +4674,7 @@ export const ProjectFunctionFieldsFragmentDoc = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },
@@ -8064,6 +8071,7 @@ export const GetProjectDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },
@@ -8854,6 +8862,7 @@ export const AddProjectFunctionDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },
@@ -8942,6 +8951,7 @@ export const UpdateProjectFunctionDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },

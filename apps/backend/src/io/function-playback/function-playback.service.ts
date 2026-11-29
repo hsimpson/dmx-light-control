@@ -1,6 +1,7 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import { DmxUniverseService } from '@/io/dmx/dmx-universe.service';
 import {
+  releaseFrame,
   type SequenceChannelValue,
   sequenceFrame,
   type SequenceStart,
@@ -10,6 +11,7 @@ import {
   steppedFrame,
 } from '@/io/function-playback/sequence-runner';
 import { SequenceProperties, SequenceRunOrder } from '@/projects/project-function';
+import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
@@ -29,11 +31,24 @@ type Runner = {
   lastValues: SequenceChannelValue[];
   /** Raw index of the step playing now. */
   lastIndex: number;
+  /** DMX channels a stop fade takes to 0; loaded only for sequences with a `stopFadeOut`. */
+  intensity?: ReadonlySet<number>;
+};
+
+/** A stopped function fading its last output out. */
+type Release = { from: SequenceChannelValue[]; at: number; ms: number; intensity: ReadonlySet<number> };
+
+type PatchedFixture = {
+  startAddress: number;
+  fixtureChannelMode: {
+    fixtureChannelAssignments: { channelNumber: number; fixtureChannelDefinition: { preset: string } | null }[];
+  } | null;
 };
 
 @Injectable()
 export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   private readonly runners = new Map<string, Runner>();
+  private readonly releases = new Map<string, Release>();
   // A stop that arrives while start awaits the database (quick flash press) must cancel that start.
   private readonly pendingStarts = new Map<string, symbol>();
   // Beats that arrive while a stepped start still loads; a show's clip would otherwise stay one step behind.
@@ -44,6 +59,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public constructor(
     private readonly functions: ProjectFunctionRepository,
+    private readonly fixtures: ProjectFixtureRepository,
     private readonly universe: DmxUniverseService,
     private readonly eventEmitter: AppEventEmitter,
   ) {}
@@ -65,7 +81,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.stop(payload.functionPublicId);
     });
     this.eventEmitter.on('function.deleted', payload => {
-      this.stop(payload.functionPublicId);
+      this.stop(payload.functionPublicId, false);
     });
     this.eventEmitter.on('function.state.request', () => {
       this.emitState();
@@ -74,8 +90,8 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public onModuleDestroy(): void {
     this.stopTicker();
-    for (const functionPublicId of [...this.runners.keys()]) {
-      this.stop(functionPublicId);
+    for (const functionPublicId of [...this.runners.keys(), ...this.releases.keys()]) {
+      this.stop(functionPublicId, false);
     }
   }
 
@@ -87,6 +103,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     const row = await this.functions.findOneByPublicId(functionPublicId);
+    const intensity = row?.properties.sequence.stopFadeOut ? await this.intensityChannels(row.projectId) : undefined;
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
       return;
     }
@@ -94,12 +111,15 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (!row) {
       return;
     }
+    // Restarting during a stop fade fades in from where the fade is, not from black.
+    const from = this.takeRelease(functionPublicId, Date.now());
     this.runners.set(functionPublicId, {
+      ...(intensity ? { intensity } : {}),
       sequence: row.properties.sequence,
       startedAt: Date.now(),
-      start: { index: 0, from: [] },
+      start: { index: 0, from },
       ...(stepped
-        ? { stepped: { beats: beats + this.takePendingSteps(functionPublicId), beatAt: Date.now(), from: [] } }
+        ? { stepped: { beats: beats + this.takePendingSteps(functionPublicId), beatAt: Date.now(), from } }
         : {}),
       lastValues: [],
       lastIndex: 0,
@@ -174,20 +194,45 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.tick();
   }
 
-  public stop(functionPublicId: string): void {
+  /** Stops at once, or with `fade` and a `stopFadeOut` fades the output out after reporting the function stopped. */
+  public stop(functionPublicId: string, fade = true): void {
     this.pendingStarts.delete(functionPublicId);
     this.pendingSteps.delete(functionPublicId);
-    if (!this.runners.delete(functionPublicId)) {
+    const runner = this.runners.get(functionPublicId);
+    if (runner) {
+      this.runners.delete(functionPublicId);
+      this.end(functionPublicId, fade ? releaseOf(runner, Date.now()) : undefined);
+      this.emitState();
+    } else if (!fade && this.releases.delete(functionPublicId)) {
+      // A second fading stop (show clip end after a single shot finished) must not cut the fade already running.
+      this.end(functionPublicId, undefined);
+    }
+    this.stopTickerWhenIdle();
+  }
+
+  private end(functionPublicId: string, release: Release | undefined): void {
+    if (release) {
+      this.releases.set(functionPublicId, release);
       return;
     }
-    const deltas = this.universe.clearLayer(functionPublicId);
+    this.applyDeltas(this.universe.clearLayer(functionPublicId));
+  }
+
+  private takeRelease(functionPublicId: string, now: number): SequenceChannelValue[] {
+    const release = this.releases.get(functionPublicId);
+    this.releases.delete(functionPublicId);
+    return release ? releaseFrame(release.from, release.intensity, Math.min(1, (now - release.at) / release.ms)) : [];
+  }
+
+  private applyDeltas(deltas: SequenceChannelValue[]): void {
     if (deltas.length > 0) {
       this.eventEmitter.emit('dmx.channelValues', deltas);
     }
-    this.emitState();
-    if (this.runners.size === 0) {
-      this.stopTicker();
-    }
+  }
+
+  private async intensityChannels(projectId: number): Promise<ReadonlySet<number>> {
+    // shortcut: one fixture query per start with a stop fade; cache per project if starts show up in a profile.
+    return intensityChannelsOf(await this.fixtures.findManyByProjectId(projectId));
   }
 
   private takePendingSteps(functionPublicId: string): number {
@@ -204,22 +249,33 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       runner.lastValues = frame.values;
       if (frame.finished) {
         this.runners.delete(functionPublicId);
-        const deltas = this.universe.clearLayer(functionPublicId);
-        if (deltas.length > 0) {
-          this.eventEmitter.emit('dmx.channelValues', deltas);
-        }
+        this.end(functionPublicId, releaseOf(runner, now));
         stateChanged = true;
         continue;
       }
-      const deltas = this.universe.setLayer(functionPublicId, frame.values);
-      if (deltas.length > 0) {
-        this.eventEmitter.emit('dmx.channelValues', deltas);
-      }
+      this.applyDeltas(this.universe.setLayer(functionPublicId, frame.values));
     }
+    this.tickReleases(now);
     if (stateChanged) {
       this.emitState();
     }
-    if (this.runners.size === 0) {
+    this.stopTickerWhenIdle();
+  }
+
+  private tickReleases(now: number): void {
+    for (const [functionPublicId, release] of this.releases) {
+      const ratio = (now - release.at) / release.ms;
+      if (ratio >= 1) {
+        this.releases.delete(functionPublicId);
+        this.applyDeltas(this.universe.clearLayer(functionPublicId));
+        continue;
+      }
+      this.applyDeltas(this.universe.setLayer(functionPublicId, releaseFrame(release.from, release.intensity, ratio)));
+    }
+  }
+
+  private stopTickerWhenIdle(): void {
+    if (this.runners.size === 0 && this.releases.size === 0) {
       this.stopTicker();
     }
   }
@@ -269,6 +325,25 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   private emitState(): void {
     this.eventEmitter.emit('function.state', { running: this.runningIds() });
   }
+}
+
+function releaseOf(runner: Runner, at: number): Release | undefined {
+  const ms = runner.sequence.stopFadeOut ?? 0;
+  // Without an intensity channel nothing would fade: holding everything would only delay the stop.
+  return ms > 0 && runner.intensity?.size
+    ? { from: runner.lastValues, at, ms, intensity: runner.intensity }
+    : undefined;
+}
+
+/** Absolute DMX channels whose channel definition is an intensity preset (dimmer, red, white, UV, …). */
+export function intensityChannelsOf(fixtures: readonly PatchedFixture[]): ReadonlySet<number> {
+  return new Set(
+    fixtures.flatMap(fixture =>
+      (fixture.fixtureChannelMode?.fixtureChannelAssignments ?? [])
+        .filter(assignment => assignment.fixtureChannelDefinition?.preset.startsWith('Intensity'))
+        .map(assignment => fixture.startAddress + assignment.channelNumber - 1),
+    ),
+  );
 }
 
 const isLastStep = ({ runOrder, steps }: SequenceProperties, index: number) =>

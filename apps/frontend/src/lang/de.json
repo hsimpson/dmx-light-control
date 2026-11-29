@@ -409,6 +409,7 @@
   "ProjectFunction.runOrderPingPong": "Ping-Pong",
   "ProjectFunction.runOrderSingleShot": "Einmal",
   "ProjectFunction.save": "Speichern",
+  "ProjectFunction.stopFadeOut": "Ausblenden beim Stopp (ms)",
   "ProjectFunction.saveFailed": "Die Funktion konnte nicht gespeichert werden.",
   "ProjectFunction.step": "Schritt",
   "ProjectFunction.steps": "Schritte",

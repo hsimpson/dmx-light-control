@@ -3,6 +3,7 @@ import { DmxUniverseService } from '@/io/dmx/dmx-universe.service';
 import { FunctionPlaybackService } from '@/io/function-playback/function-playback.service';
 import { ProjectFunctionType, SequenceDirection, SequenceRunOrder } from '@/projects/project-function';
 import type { ProjectRepository } from '@/projects/repositories/project.repository';
+import type { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import type { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import type { VirtualConsoleControl } from '@/projects/virtual-console';
 import { EventEmitter2 } from 'eventemitter2';
@@ -85,7 +86,13 @@ describe('Beat bar with real function playback', () => {
     const emitter = new AppEventEmitter(new EventEmitter2());
     const universe = new DmxUniverseService();
     const functions = { findOneByPublicId: vi.fn().mockResolvedValue(row(runOrder)) };
-    const playback = new FunctionPlaybackService(functions as unknown as ProjectFunctionRepository, universe, emitter);
+    const fixtures = { findManyByProjectId: vi.fn().mockResolvedValue([]) };
+    const playback = new FunctionPlaybackService(
+      functions as unknown as ProjectFunctionRepository,
+      fixtures as unknown as ProjectFixtureRepository,
+      universe,
+      emitter,
+    );
     playback.onModuleInit();
     const projects = { findOneByPublicIdWithFixtures: vi.fn().mockResolvedValue(loaded(controls)) };
     const service = new VirtualConsolePlaybackService(projects as unknown as ProjectRepository, emitter);

@@ -226,6 +226,7 @@ fragment ProjectFunctionFields on ProjectFunctionDto {
     direction
     runOrder
     fixturePublicIds
+    stopFadeOut
     steps {
       fadeIn
       hold

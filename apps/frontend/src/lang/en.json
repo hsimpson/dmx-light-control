@@ -412,6 +412,7 @@
   "ProjectFunction.saveFailed": "Could not save the function.",
   "ProjectFunction.step": "Step",
   "ProjectFunction.steps": "Steps",
+  "ProjectFunction.stopFadeOut": "Fade out on stop (ms)",
   "ProjectFunction.type": "Type",
   "ProjectFunction.unsavedMessage": "You have unsaved changes. Leave without saving?",
   "ProjectFunction.unsavedTitle": "Unsaved changes",

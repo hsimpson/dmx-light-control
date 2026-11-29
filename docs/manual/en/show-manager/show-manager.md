@@ -93,6 +93,7 @@ Use **Play**, **Pause** and **Stop** at the top right. The times show the elapse
 - Drag the red marker, or click or drag anywhere on the time ruler, to move back and forward. While the show plays it jumps there when you let go. While it is paused or stopped, the marker sets where **Play** starts.
 - **Pause** stops the music and the show's functions and keeps the position; **Play** continues from there.
 - At the end of the show, or on **Stop**, the show's functions stop.
+- A function with **Fade out on stop** set in its sequence editor fades out over that time after its clip ends, also on **Pause** and **Stop**. Only dimmer and colour channels fade; shutter, strobe and macro channels keep their value until the fade is over.
 - The server plays the saved show. Unsaved changes play after you click **Save**.
 - One show plays at a time. Starting another show stops the current one.
 - A function that is already running when its clip begins, for example from a console button, is left to the console: the show neither restarts nor stops it.
@@ -113,4 +114,5 @@ To start a show from the virtual console, use the [Show](../virtual-console/show
 - The music and the lights can drift apart by the delay of the sound card; there is no setting to compensate it.
 - Audio clips cannot overlap, so they are never mixed.
 - Changes to a show that is playing apply the next time it starts.
+- While a function fades out on stop, its shutter, strobe, macro and other non-dimmer channels still count: where another function uses the same channel, the higher value wins until the fade is over.
 - The clips on the timeline can only be moved and resized with a mouse or touch, not with the keyboard.

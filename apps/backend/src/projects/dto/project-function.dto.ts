@@ -16,6 +16,8 @@ import {
 } from 'class-validator';
 import { GraphQLUUID } from 'graphql-scalars';
 
+const MAX_STOP_FADE_OUT_MS = 60_000;
+
 @ObjectType()
 export class SequenceStepDmxValueDto {
   @Field(() => Int, { description: 'DMX channel from 1 to 512' })
@@ -97,6 +99,13 @@ export class SequencePropertiesDto {
     description: 'Public IDs of the project fixtures edited by this sequence. Null when never stored.',
   })
   public fixturePublicIds?: string[] | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Fade-out in milliseconds when the function stops: intensity channels fade to 0, the others hold. Null or 0 stops at once.',
+  })
+  public stopFadeOut?: number | null;
 }
 
 @InputType()
@@ -123,6 +132,17 @@ export class SequencePropertiesInput {
   @IsArray()
   @IsUUID('4', { each: true })
   public fixturePublicIds?: string[];
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Fade-out in milliseconds when the function stops: intensity channels fade to 0, the others hold. Omit or 0 to stop at once.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_STOP_FADE_OUT_MS)
+  public stopFadeOut?: number;
 }
 
 @ObjectType()

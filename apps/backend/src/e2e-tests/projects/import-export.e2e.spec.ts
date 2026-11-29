@@ -317,4 +317,33 @@ describe('Project import/export', () => {
       timing: { fadeIn: 0, hold: 40, fadeOut: 60 },
     });
   });
+
+  it('GIVEN a function with a stop fade WHEN imported and exported THEN the stop fade is kept', async () => {
+    const publicId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const imported = await importDocument(app, {
+      schemaVersion: 14,
+      projects: [
+        {
+          publicId,
+          name: 'Imported Fade Show',
+          projectFunctions: [
+            {
+              publicId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+              name: 'Warm',
+              type: 'Sequence',
+              sequence: { direction: 'forward', runOrder: 'loop', steps: [], stopFadeOut: 500 },
+            },
+          ],
+        },
+      ],
+    });
+    expect(imported.statusCode).toBe(201);
+
+    const document = await exportedDocument<{
+      projects: { publicId: string; projectFunctions: { sequence: { stopFadeOut?: number } }[] }[];
+    }>(app);
+
+    const project = document.projects.find(entry => entry.publicId === publicId);
+    expect(project?.projectFunctions[0]?.sequence.stopFadeOut).toBe(500);
+  });
 });
