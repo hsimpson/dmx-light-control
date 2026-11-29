@@ -71,6 +71,32 @@ graphql:
             roomHeight
             roomLength
             roomWidth
+            shows {
+              audioClips {
+                beatsMs
+                createdAt
+                durationMs
+                fileName
+                peaks
+                publicId
+                startMs
+                updatedAt
+              }
+              createdAt
+              cues {
+                id
+                ms
+                name
+              }
+              lightTracks {
+                clips
+                id
+                name
+              }
+              name
+              publicId
+              updatedAt
+            }
             updatedAt
             virtualConsole {
               height

@@ -1,4 +1,5 @@
 import { FIXTURE_ASSETS_ROOT, resolveAssetsRoot } from '@/fixtures/fixture-asset-path';
+import { EventsModule } from '@/events/events.module';
 import { ProjectsModule } from '@/projects/projects.module';
 import { Module } from '@nestjs/common';
 import { ShowAudioClipRepository } from './repositories/show-audio-clip.repository';
@@ -9,7 +10,7 @@ import { ShowResolver } from './show.resolver';
 import { ShowService } from './show.service';
 
 @Module({
-  imports: [ProjectsModule],
+  imports: [ProjectsModule, EventsModule],
   controllers: [ShowAudioController],
   providers: [
     ShowRepository,

@@ -4,6 +4,7 @@ import { VirtualConsoleDto } from '@/projects/dto/virtual-console.dto';
 import { IoDeviceDto } from '@/io/devices/dto/io-device.dto';
 import { ProjectEnvironmentType } from '@/projects/project-environment';
 import { ProjectFunctionType } from '@/projects/project-function';
+import { ShowCueDto, ShowLightTrackDto } from '@/shows/dto/show.dto';
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { GraphQLUUID } from 'graphql-scalars';
@@ -73,6 +74,48 @@ export class ProjectExport3dObjectDto extends ExportTimestampsDto {
 }
 
 @ObjectType()
+export class ProjectExportShowAudioClipDto extends ExportTimestampsDto {
+  @Field(() => GraphQLUUID, { description: 'The public ID of the audio clip; its PCM file is stored under it' })
+  public publicId: string;
+
+  @Field({ description: 'Original name of the uploaded audio file' })
+  public fileName: string;
+
+  @Field(() => Int, { description: 'Start on the show timeline in milliseconds' })
+  public startMs: number;
+
+  @Field(() => Int, { description: 'Length of the decoded audio in milliseconds' })
+  public durationMs: number;
+
+  @Field(() => [Int], { description: 'Detected beats in milliseconds from the start of the clip' })
+  public beatsMs: number[];
+
+  @Field(() => [Float], { description: 'Waveform peaks from 0 to 1, 20 per second' })
+  public peaks: number[];
+}
+
+@ObjectType()
+export class ProjectExportShowDto extends ExportTimestampsDto {
+  @Field(() => GraphQLUUID, { description: 'The public ID of the show' })
+  public publicId: string;
+
+  @Field({ description: 'Unique name within the project' })
+  public name: string;
+
+  @Field(() => [ShowLightTrackDto], { description: 'Light tracks with their function clips' })
+  @Type(() => ShowLightTrackDto)
+  public lightTracks: ShowLightTrackDto[];
+
+  @Field(() => [ShowCueDto], { description: 'Cue points on the show timeline, ascending by position' })
+  @Type(() => ShowCueDto)
+  public cues: ShowCueDto[];
+
+  @Field(() => [ProjectExportShowAudioClipDto], { description: 'Audio clips; their PCM is only in the zip bundle' })
+  @Type(() => ProjectExportShowAudioClipDto)
+  public audioClips: ProjectExportShowAudioClipDto[];
+}
+
+@ObjectType()
 export class ProjectExportProjectDto extends ExportTimestampsDto {
   @Field(() => GraphQLUUID, { description: 'The public ID of the project' })
   public publicId: string;
@@ -126,6 +169,10 @@ export class ProjectExportProjectDto extends ExportTimestampsDto {
   })
   @Type(() => ProjectExportFunctionDto)
   public projectFunctions: ProjectExportFunctionDto[];
+
+  @Field(() => [ProjectExportShowDto], { description: 'The shows of this project', defaultValue: [] })
+  @Type(() => ProjectExportShowDto)
+  public shows: ProjectExportShowDto[];
 }
 
 @ObjectType()

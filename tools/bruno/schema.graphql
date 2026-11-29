@@ -1384,6 +1384,11 @@ input ImportProjectInput {
   roomWidth: Float
 
   """
+  The shows of this project (schema v14+); omitted keeps the stored shows, a list replaces them
+  """
+  shows: [ImportShowInput!]
+
+  """
   The date and time when the entity was last updated
   """
   updatedAt: DateTime
@@ -1416,6 +1421,85 @@ type ImportProjectsPayload {
   The imported projects
   """
   projects: [ProjectDto!]!
+}
+
+input ImportShowAudioClipInput {
+  """
+  Detected beats in milliseconds from the start of the clip
+  """
+  beatsMs: [Int!]!
+
+  """
+  The date and time when the entity was created
+  """
+  createdAt: DateTime
+
+  """
+  Length of the decoded audio in milliseconds
+  """
+  durationMs: Int!
+
+  """
+  Original name of the uploaded audio file
+  """
+  fileName: String!
+
+  """
+  Waveform peaks from 0 to 1, 20 per second
+  """
+  peaks: [Float!]!
+
+  """
+  The public ID of the audio clip; its PCM file is stored under it
+  """
+  publicId: UUID!
+
+  """
+  Start on the show timeline in milliseconds
+  """
+  startMs: Int!
+
+  """
+  The date and time when the entity was last updated
+  """
+  updatedAt: DateTime
+}
+
+input ImportShowInput {
+  """
+  Audio clips on the audio track; they must not overlap
+  """
+  audioClips: [ImportShowAudioClipInput!]!
+
+  """
+  The date and time when the entity was created
+  """
+  createdAt: DateTime
+
+  """
+  Cue points on the show timeline
+  """
+  cues: [ShowCueInput!]!
+
+  """
+  Light tracks with their function clips
+  """
+  lightTracks: [ShowLightTrackInput!]!
+
+  """
+  Unique name within the project
+  """
+  name: String!
+
+  """
+  The public ID of the show
+  """
+  publicId: UUID
+
+  """
+  The date and time when the entity was last updated
+  """
+  updatedAt: DateTime
 }
 
 type IoDeviceDto {
@@ -2392,6 +2476,11 @@ type ProjectExportProjectDto {
   roomWidth: Float!
 
   """
+  The shows of this project
+  """
+  shows: [ProjectExportShowDto!]!
+
+  """
   The date and time when the entity was last updated
   """
   updatedAt: DateTime!
@@ -2400,6 +2489,85 @@ type ProjectExportProjectDto {
   The virtual console layout stored with this project
   """
   virtualConsole: VirtualConsoleDto
+}
+
+type ProjectExportShowAudioClipDto {
+  """
+  Detected beats in milliseconds from the start of the clip
+  """
+  beatsMs: [Int!]!
+
+  """
+  The date and time when the entity was created
+  """
+  createdAt: DateTime!
+
+  """
+  Length of the decoded audio in milliseconds
+  """
+  durationMs: Int!
+
+  """
+  Original name of the uploaded audio file
+  """
+  fileName: String!
+
+  """
+  Waveform peaks from 0 to 1, 20 per second
+  """
+  peaks: [Float!]!
+
+  """
+  The public ID of the audio clip; its PCM file is stored under it
+  """
+  publicId: UUID!
+
+  """
+  Start on the show timeline in milliseconds
+  """
+  startMs: Int!
+
+  """
+  The date and time when the entity was last updated
+  """
+  updatedAt: DateTime!
+}
+
+type ProjectExportShowDto {
+  """
+  Audio clips; their PCM is only in the zip bundle
+  """
+  audioClips: [ProjectExportShowAudioClipDto!]!
+
+  """
+  The date and time when the entity was created
+  """
+  createdAt: DateTime!
+
+  """
+  Cue points on the show timeline, ascending by position
+  """
+  cues: [ShowCueDto!]!
+
+  """
+  Light tracks with their function clips
+  """
+  lightTracks: [ShowLightTrackDto!]!
+
+  """
+  Unique name within the project
+  """
+  name: String!
+
+  """
+  The public ID of the show
+  """
+  publicId: UUID!
+
+  """
+  The date and time when the entity was last updated
+  """
+  updatedAt: DateTime!
 }
 
 type ProjectFixtureChannelAssignmentDto {

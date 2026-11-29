@@ -1,15 +1,19 @@
+import { AppEventEmitter } from '@/events/app-event-emitter';
 import { FIXTURE_ASSETS_ROOT } from '@/fixtures/fixture-asset-path';
 import { AnalysedAudio, AudioDecodeError, AudioFileFormat, decodeAudio } from '@/io/audio-file/decode-audio';
+import { errorMessage } from '@/io/rt-audio';
 import {
   BadRequestException,
   HttpException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  OnModuleInit,
   PayloadTooLargeException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, rm } from 'node:fs/promises';
+import { mkdir, open, rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { ShowRepository } from './repositories/show.repository';
 import { ShowAudioClipRepository } from './repositories/show-audio-clip.repository';
@@ -38,12 +42,25 @@ const AUDIO_FORMATS: Record<string, { format: AudioFileFormat; mimeTypes: readon
 
 /** Stores show audio as decoded 48 kHz stereo PCM under the assets root, one file per clip. */
 @Injectable()
-export class ShowAudioService {
+export class ShowAudioService implements OnModuleInit {
+  private readonly logger = new Logger(ShowAudioService.name);
+
   public constructor(
     private readonly showRepository: ShowRepository,
     private readonly audioClipRepository: ShowAudioClipRepository,
     @Inject(FIXTURE_ASSETS_ROOT) private readonly assetsRoot: string,
+    private readonly eventEmitter: AppEventEmitter,
   ) {}
+
+  public onModuleInit(): void {
+    this.eventEmitter.on('shows.removed', ({ showPublicIds }) => {
+      for (const showPublicId of showPublicIds) {
+        this.removeShowFiles(showPublicId).catch((err: unknown) => {
+          this.logger.error(`Audio of removed show ${showPublicId} not deleted: ${errorMessage(err)}`);
+        });
+      }
+    });
+  }
 
   /** Appends the file after the last audio clip of the show. */
   public async upload(showPublicId: string, upload: UploadedAudioFile) {
@@ -77,6 +94,20 @@ export class ShowAudioService {
 
   public async removeShowFiles(showPublicId: string): Promise<void> {
     await rm(this.showDirectory(showPublicId), { recursive: true, force: true });
+  }
+
+  /** A fresh folder next to the show audio, so moving files out of it never crosses file systems. */
+  public async createStagingDirectory(): Promise<string> {
+    const staging = this.insideAssetsRoot(join(this.assetsRoot, 'shows', `.import-${randomUUID()}`));
+    await mkdir(staging, { recursive: true });
+    return staging;
+  }
+
+  /** Moves a staged PCM file to the clip's place, replacing an older one. */
+  public async placeClipFile(showPublicId: string, clipPublicId: string, stagedPath: string): Promise<void> {
+    const target = this.clipPath(showPublicId, clipPublicId);
+    await mkdir(dirname(target), { recursive: true });
+    await rename(stagedPath, target);
   }
 
   public clipPath(showPublicId: string, clipPublicId: string): string {

@@ -7,6 +7,16 @@ import { PROJECT_IO_DEVICES_MAX } from '@/projects/dto/update-project-io-devices
 import { ProjectEnvironmentType } from '@/projects/project-environment';
 import { ProjectFunctionType } from '@/projects/project-function';
 import { ROOM_DIMENSION_MAX, ROOM_DIMENSION_MIN } from '@/projects/project-room-dimensions';
+import { WAVEFORM_PEAKS_PER_SECOND } from '@/io/audio-file/decode-audio';
+import {
+  MAX_AUDIO_CLIPS,
+  MAX_CUES,
+  MAX_LIGHT_TRACKS,
+  MAX_SHOW_MS,
+  ShowCueInput,
+  ShowLightTrackInput,
+} from '@/shows/dto/show.dto';
+import { SHOW_AUDIO_MAX_DURATION_MS } from '@/shows/show-audio.service';
 import { Field, Float, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import {
@@ -16,6 +26,7 @@ import {
   IsEnum,
   IsInt,
   IsNumber,
+  IsUUID,
   IsOptional,
   IsString,
   Length,
@@ -148,6 +159,82 @@ export class ImportProject3dObjectInput extends ImportTimestampsInput {
   public transform: number[];
 }
 
+const MAX_IMPORT_CLIP_PEAKS = (SHOW_AUDIO_MAX_DURATION_MS / 1000) * WAVEFORM_PEAKS_PER_SECOND;
+
+@InputType()
+export class ImportShowAudioClipInput extends ImportTimestampsInput {
+  @Field(() => GraphQLUUID, { description: 'The public ID of the audio clip; its PCM file is stored under it' })
+  @IsUUID('4')
+  public publicId: string;
+
+  @Field({ description: 'Original name of the uploaded audio file' })
+  @IsString()
+  @Length(1, 255)
+  public fileName: string;
+
+  @Field(() => Int, { description: 'Start on the show timeline in milliseconds' })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SHOW_MS)
+  public startMs: number;
+
+  @Field(() => Int, { description: 'Length of the decoded audio in milliseconds' })
+  @IsInt()
+  @Min(1)
+  @Max(SHOW_AUDIO_MAX_DURATION_MS)
+  public durationMs: number;
+
+  @Field(() => [Int], { description: 'Detected beats in milliseconds from the start of the clip' })
+  @IsArray()
+  @ArrayMaxSize(MAX_IMPORT_CLIP_PEAKS)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(SHOW_AUDIO_MAX_DURATION_MS, { each: true })
+  public beatsMs: number[];
+
+  @Field(() => [Float], { description: 'Waveform peaks from 0 to 1, 20 per second' })
+  @IsArray()
+  @ArrayMaxSize(MAX_IMPORT_CLIP_PEAKS)
+  @IsNumber({}, { each: true })
+  @Min(0, { each: true })
+  @Max(1, { each: true })
+  public peaks: number[];
+}
+
+@InputType()
+export class ImportShowInput extends ImportTimestampsInput {
+  @Field(() => GraphQLUUID, { nullable: true, description: 'The public ID of the show' })
+  @IsOptional()
+  @IsUUID('4')
+  public publicId?: string;
+
+  @Field({ description: 'Unique name within the project' })
+  @IsString()
+  @Length(1, 255)
+  public name: string;
+
+  @Field(() => [ShowLightTrackInput], { description: 'Light tracks with their function clips' })
+  @IsArray()
+  @ArrayMaxSize(MAX_LIGHT_TRACKS)
+  @ValidateNested({ each: true })
+  @Type(() => ShowLightTrackInput)
+  public lightTracks: ShowLightTrackInput[];
+
+  @Field(() => [ShowCueInput], { description: 'Cue points on the show timeline' })
+  @IsArray()
+  @ArrayMaxSize(MAX_CUES)
+  @ValidateNested({ each: true })
+  @Type(() => ShowCueInput)
+  public cues: ShowCueInput[];
+
+  @Field(() => [ImportShowAudioClipInput], { description: 'Audio clips on the audio track; they must not overlap' })
+  @IsArray()
+  @ArrayMaxSize(MAX_AUDIO_CLIPS)
+  @ValidateNested({ each: true })
+  @Type(() => ImportShowAudioClipInput)
+  public audioClips: ImportShowAudioClipInput[];
+}
+
 @InputType()
 export class ImportProjectInput extends ImportTimestampsInput {
   @Field(() => GraphQLUUID, { nullable: true, description: 'The public ID of the project' })
@@ -236,6 +323,16 @@ export class ImportProjectInput extends ImportTimestampsInput {
   @ValidateNested({ each: true })
   @Type(() => ImportProjectFunctionInput)
   public projectFunctions?: ImportProjectFunctionInput[];
+
+  @Field(() => [ImportShowInput], {
+    nullable: true,
+    description: 'The shows of this project (schema v14+); omitted keeps the stored shows, a list replaces them',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ImportShowInput)
+  public shows?: ImportShowInput[];
 }
 
 @InputType()

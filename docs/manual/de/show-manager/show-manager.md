@@ -15,6 +15,7 @@ Im Tab **Show-Manager** bauen Sie zeitgesteuerte Lichtshows zur Musik. Eine Show
   - [Clip-Einstellungen](#clip-einstellungen)
   - [Überlappende Clips](#überlappende-clips)
 - [Show abspielen](#show-abspielen)
+- [Export und Import](#export-und-import)
 - [Einschränkungen](#einschränkungen)
 
 ## Audioausgang einrichten
@@ -99,9 +100,16 @@ Nutzen Sie **Abspielen**, **Pause** und **Stopp** oben rechts. Die Zeiten zeigen
 
 Um eine Show aus der virtuellen Konsole zu starten, nutzen Sie das Steuerelement [Show](../virtual-console/show-control.md).
 
+## Export und Import
+
+**Projekte exportieren** in der Projektliste speichert alle Projekte in einer Datei, `projects.zip`, mit ihren Shows und deren Audio. **Projekte importieren** liest diese Datei ein, etwa auf einem anderen Computer:
+
+- Die Shows in der Datei ersetzen die Shows des Projekts. Shows, die nicht in der Datei sind, werden samt Audio gelöscht.
+- Die Datei darf höchstens 5 GB groß sein; eine Stunde Show-Audio braucht etwa 690 MB.
+- Ältere Exporte als `.json` lassen sich weiter importieren. Sie enthalten keine Shows und lassen die Shows des Projekts, wie sie sind.
+
 ## Einschränkungen
 
-- Shows sind nicht Teil von Projekt-Export und -Import.
 - Musik und Licht können um die Verzögerung der Soundkarte auseinanderliegen; es gibt keine Einstellung, um sie auszugleichen.
 - Audio-Clips können sich nicht überlappen und werden daher nie gemischt.
 - Änderungen an einer laufenden Show gelten erst beim nächsten Start.

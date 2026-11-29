@@ -15,6 +15,7 @@ The **Show manager** tab builds timed light shows to music. A show is a timeline
   - [Clip settings](#clip-settings)
   - [Overlapping clips](#overlapping-clips)
 - [Play a show](#play-a-show)
+- [Export and import](#export-and-import)
 - [Limitations](#limitations)
 
 ## Set up the audio output
@@ -99,9 +100,16 @@ Use **Play**, **Pause** and **Stop** at the top right. The times show the elapse
 
 To start a show from the virtual console, use the [Show](../virtual-console/show-control.md) control.
 
+## Export and import
+
+**Export projects** in the project list saves all projects in one file, `projects.zip`, together with their shows and the shows' audio. **Import projects** reads that file, for example on another computer:
+
+- The shows in the file replace the project's shows. Shows that are not in the file are deleted, with their audio.
+- The file may be at most 5 GB; one hour of show audio takes about 690 MB.
+- Older exports as `.json` still import. They contain no shows and leave the project's shows as they are.
+
 ## Limitations
 
-- Shows are not part of project export and import.
 - The music and the lights can drift apart by the delay of the sound card; there is no setting to compensate it.
 - Audio clips cannot overlap, so they are never mixed.
 - Changes to a show that is playing apply the next time it starts.

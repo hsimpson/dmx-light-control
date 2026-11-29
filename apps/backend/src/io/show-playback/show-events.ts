@@ -14,4 +14,6 @@ export type ShowEvents = {
   'show.stop': undefined;
   'show.state': ShowPlaybackState;
   'show.state.request': undefined;
+  /** Shows a project import deleted; their audio files go with them. */
+  'shows.removed': { showPublicIds: string[] };
 };

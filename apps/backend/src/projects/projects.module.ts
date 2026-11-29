@@ -23,6 +23,6 @@ import { SceneObjectTypeRepository } from './repositories/scene-object-type.repo
     ProjectImportExportService,
     ProjectResolver,
   ],
-  exports: [ProjectFunctionRepository, ProjectRepository],
+  exports: [ProjectFunctionRepository, ProjectRepository, ProjectImportExportService],
 })
 export class ProjectsModule {}

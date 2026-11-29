@@ -17,11 +17,11 @@ import {
 import { GraphQLUUID } from 'graphql-scalars';
 
 /** Twelve hours: far beyond any show, small enough that sums of positions stay exact integers. */
-const MAX_SHOW_MS = 12 * 60 * 60 * 1000;
-const MAX_LIGHT_TRACKS = 64;
+export const MAX_SHOW_MS = 12 * 60 * 60 * 1000;
+export const MAX_LIGHT_TRACKS = 64;
 const MAX_CLIPS_PER_TRACK = 2000;
-const MAX_AUDIO_CLIPS = 200;
-const MAX_CUES = 500;
+export const MAX_AUDIO_CLIPS = 200;
+export const MAX_CUES = 500;
 
 @ObjectType()
 export class ShowLightClipDto {

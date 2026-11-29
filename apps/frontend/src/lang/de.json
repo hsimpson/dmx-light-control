@@ -424,8 +424,6 @@
   "ProjectList.deleteError": "Projekt konnte nicht gelöscht werden",
   "ProjectList.deleted": "Projekt gelöscht",
   "ProjectList.export": "Projekte exportieren",
-  "ProjectList.exportError": "Projekte konnten nicht exportiert werden",
-  "ProjectList.exported": "Projekte exportiert",
   "ProjectList.import": "Projekte importieren",
   "ProjectList.importError": "Projekte konnten nicht importiert werden",
   "ProjectList.imported": "Projekte importiert",

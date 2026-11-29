@@ -435,26 +435,6 @@ export const mockGraphql = async (page: Page) => {
           },
         },
       };
-    } else if (postData.operationName === 'ExportProjects' || postData.query?.includes('exportProjects')) {
-      body = {
-        data: {
-          exportProjects: {
-            schemaVersion: 7,
-            projects: projects.map(project => ({
-              publicId: project.publicId,
-              name: project.name,
-              environmentType: project.environmentType,
-              roomWidth: project.roomWidth,
-              roomLength: project.roomLength,
-              roomHeight: project.roomHeight,
-              createdAt: project.createdAt,
-              updatedAt: project.updatedAt,
-              projectFixtures: projectFixtures[project.publicId] ?? [],
-              project3dObjects: [],
-            })),
-          },
-        },
-      };
     } else if (postData.operationName === 'ImportProjects' || postData.query?.includes('importProjects')) {
       const incoming = postData.variables?.document?.projects ?? [];
       for (const item of incoming) {
