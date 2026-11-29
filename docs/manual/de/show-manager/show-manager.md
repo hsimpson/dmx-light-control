@@ -66,7 +66,7 @@ Cues gehören zur Show, nicht zu einem Audio-Clip: Verschieben oder Entfernen vo
 3. Ziehen Sie einen Clip, um ihn zu verschieben, auch auf eine andere Lichtspur, und ziehen Sie seinen rechten Rand, um ihn länger oder kürzer zu machen. Clip-Ränder rasten an einer nahen Beat-Linie ein.
 4. Klicken Sie auf **Speichern**.
 
-Klicken Sie ohne ausgewählten Clip auf einen Spurnamen, um die Spur umzubenennen (**Spurname**) oder zu löschen (**Spur entfernen**). Mit den Lupen-Symbolen oder dem Mausrad über der Zeitleiste vergrößern und verkleinern Sie sie; beim Mausrad bleibt die Stelle unter dem Mauszeiger, wo sie ist. Halten Sie Umschalt gedrückt, um mit dem Mausrad seitwärts zu blättern.
+Klicken Sie ohne ausgewählten Clip auf einen Spurnamen, um die Spur umzubenennen (**Spurname**) oder zu löschen (**Spur entfernen**). Mit den Lupen-Symbolen oder dem Mausrad über der Zeitleiste vergrößern und verkleinern Sie sie; beim Mausrad bleibt die Stelle unter dem Mauszeiger, wo sie ist. Halten Sie Umschalt gedrückt, um mit dem Mausrad seitwärts zu blättern. Weit vergrößert zeigt das Zeitlineal Schritte bis zu 10 ms und Zeiten als `m:ss.mmm`, zum Beispiel `0:11.570`.
 
 ### Clip-Einstellungen
 
@@ -77,6 +77,7 @@ Klicken Sie einen Clip an, um ihn zu ändern:
 - **Funktion**: die Funktion, die der Clip abspielt.
 - **Dem Beat folgen** (bei neuen Clips an): Die Funktion startet dunkel und geht auf jedem Beat innerhalb des Clips einen Schritt weiter. Aus: Die Funktion läuft ab dem Anfang des Clips mit ihrem eigenen Timing.
 - **Clip entfernen** oder die Entf-Taste löscht den Clip.
+- Daneben stehen **Start**, **Dauer** und **Ende** des Clips auf die Millisekunde genau. Sie folgen dem Clip, während Sie ihn ziehen.
 
 ### Überlappende Clips
 

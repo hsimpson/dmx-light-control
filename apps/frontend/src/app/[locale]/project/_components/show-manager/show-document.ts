@@ -131,6 +131,12 @@ export const formatShowTime = (ms: number): string => {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 };
 
+/** `m:ss.mmm`, for times that need millisecond precision. */
+export const formatShowTimeMs = (ms: number): string => {
+  const whole = Math.max(0, Math.round(ms));
+  return `${formatShowTime(whole)}.${String(whole % MS_PER_SECOND).padStart(3, '0')}`;
+};
+
 /** Built field by field: Apollo results carry `__typename`, which the input types reject. */
 export const toUpdateShowInput = (show: ShowDocument): UpdateShowInput => ({
   publicId: show.publicId,

@@ -443,6 +443,7 @@
   "ShowManager.addTrack": "Add light track",
   "ShowManager.audioFailed": "The audio file could not be processed.",
   "ShowManager.audioTrack": "Audio",
+  "ShowManager.clipTimes": "Start {start} · Duration {duration} · End {end}",
   "ShowManager.cueDefaultName": "Cue {number}",
   "ShowManager.cueName": "Cue name",
   "ShowManager.delete": "Delete show",

@@ -30,7 +30,7 @@ const show: ShowDocument = {
   cues: [{ id: 'cue-1', name: 'Chorus', ms: 3000 }],
 };
 
-function renderTimeline(selection: ShowSelection = null) {
+function renderTimeline(selection: ShowSelection = null, pixelsPerSecond = 100) {
   const onChange = vi.fn<(next: ShowDocument) => void>();
   const onSelect = vi.fn();
   const onSeek = vi.fn();
@@ -39,7 +39,7 @@ function renderTimeline(selection: ShowSelection = null) {
     <ShowTimeline
       show={show}
       functionNames={new Map([['fn-1', 'Chase']])}
-      pixelsPerSecond={100}
+      pixelsPerSecond={pixelsPerSecond}
       playheadMs={0}
       selection={selection}
       selectedTrackId={null}
@@ -55,6 +55,27 @@ function renderTimeline(selection: ShowSelection = null) {
 }
 
 describe('ShowTimeline', () => {
+  it('GIVEN the default zoom WHEN rendered THEN the ruler marks whole seconds', () => {
+    renderTimeline();
+
+    expect(screen.getByText('0:01')).toBeDefined();
+    expect(screen.queryByText(/^\d+:\d\d\.\d{3}$/)).toBeNull();
+  });
+
+  it('GIVEN the timeline zoomed all the way in WHEN rendered THEN the ruler marks every 10 ms', () => {
+    renderTimeline(null, 6000);
+
+    expect(screen.getByText('0:00.000')).toBeDefined();
+    expect(screen.getByText('0:00.010')).toBeDefined();
+  });
+
+  it('GIVEN the timeline zoomed all the way in WHEN rendered THEN only marks near the visible part are drawn', () => {
+    renderTimeline(null, 6000);
+
+    // 40 s of lane at 10 ms would be 4000 marks.
+    expect(screen.getAllByText(/^\d+:\d\d\.\d{3}$/).length).toBeLessThan(100);
+  });
+
   it('GIVEN a light clip WHEN dragged near a beat THEN its start snaps onto the beat', () => {
     const { onSelect, lastChange } = renderTimeline();
     const clip = screen.getByRole('button', { name: 'Chase' });

@@ -7,6 +7,7 @@ import {
   createLightClip,
   cueAt,
   formatShowTime,
+  formatShowTimeMs,
   moveAudioClip,
   removeCue,
   removeLightClip,
@@ -101,6 +102,15 @@ describe('show document', () => {
     [600_000, '10:00'],
   ])('GIVEN %i ms WHEN formatted THEN it reads %s', (ms, text) => {
     expect(formatShowTime(ms)).toBe(text);
+  });
+
+  it.each([
+    [0, '0:00.000'],
+    [11_586, '0:11.586'],
+    [61_005, '1:01.005'],
+    [-20, '0:00.000'],
+  ])('GIVEN %i ms WHEN formatted to the millisecond THEN it reads %s', (ms, text) => {
+    expect(formatShowTimeMs(ms)).toBe(text);
   });
 
   it('GIVEN a loaded show with typenames WHEN turned into input THEN only input fields remain', () => {
