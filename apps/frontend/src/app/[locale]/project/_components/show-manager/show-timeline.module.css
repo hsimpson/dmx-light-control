@@ -108,6 +108,7 @@
   white-space: nowrap;
   cursor: grab;
   touch-action: none;
+  border: 1px solid rgb(0 0 0 / 55%);
   border-radius: var(--mantine-radius-xs);
   color: var(--mantine-color-white);
   background: var(--mantine-color-blue-filled);
