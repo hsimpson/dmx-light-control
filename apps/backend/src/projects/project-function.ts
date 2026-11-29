@@ -47,6 +47,8 @@ export type SequenceProperties = {
   runOrder: SequenceRunOrder;
   steps: SequenceStep[];
   fixturePublicIds?: string[];
+  /** Fade-out in ms when the function stops: intensity channels fade to 0, the others hold. Absent or 0 stops at once. */
+  stopFadeOut?: number;
 };
 
 export type ProjectFunctionProperties = {

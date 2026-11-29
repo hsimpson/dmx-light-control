@@ -2,7 +2,20 @@
 
 import { useDmxStore } from '@/lib/dmx/dmx-store';
 import { useTranslation } from '@/lib/i18n/use-translation';
-import { ActionIcon, Badge, Box, Button, Group, Modal, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
+import {
+  ActionIcon,
+  Badge,
+  Box,
+  Button,
+  Group,
+  Modal,
+  NumberInput,
+  Select,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -18,6 +31,8 @@ import { useSequenceCapture } from './use-sequence-capture';
 import { useSequenceLivePreview } from './use-sequence-live-preview';
 
 const noChannels: readonly number[] = [];
+/** Same cap as the backend's `SequencePropertiesInput.stopFadeOut`. */
+const MAX_STOP_FADE_OUT_MS = 60_000;
 
 const initialRange: MatrixRange = { anchor: { row: 0, column: 0 }, focus: { row: 0, column: 0 } };
 
@@ -203,6 +218,20 @@ const SequenceEditor = ({
             if (value === 'loop' || value === 'singleShot' || value === 'pingPong') {
               setDraft(current => ({ ...current, runOrder: value }));
             }
+          }}
+        />
+        <NumberInput
+          w={170}
+          label={t({ id: 'ProjectFunction.stopFadeOut', defaultMessage: 'Fade out on stop (ms)' })}
+          min={0}
+          max={MAX_STOP_FADE_OUT_MS}
+          step={100}
+          allowDecimal={false}
+          allowNegative={false}
+          clampBehavior="strict"
+          value={draft.stopFadeOut}
+          onChange={value => {
+            setDraft(current => ({ ...current, stopFadeOut: typeof value === 'number' ? value : 0 }));
           }}
         />
         <Group gap="xs" pb={6}>

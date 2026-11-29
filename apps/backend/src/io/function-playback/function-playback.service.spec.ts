@@ -2,6 +2,7 @@ import { AppEventEmitter } from '@/events/app-event-emitter';
 import { DmxSendService } from '@/io/dmx/dmx-send.service';
 import { DmxUniverseService } from '@/io/dmx/dmx-universe.service';
 import { ProjectFunctionType, SequenceDirection, SequenceRunOrder } from '@/projects/project-function';
+import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import { EventEmitter2 } from 'eventemitter2';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +35,20 @@ describe('FunctionPlaybackService', () => {
     const functions = {
       findOneByPublicId: vi.fn(),
     };
+    // A fixture at address 1: channel 1 is its dimmer, channel 4 its shutter (LED off below 32).
+    const fixtures = {
+      findManyByProjectId: vi.fn().mockResolvedValue([
+        {
+          startAddress: 1,
+          fixtureChannelMode: {
+            fixtureChannelAssignments: [
+              { channelNumber: 1, fixtureChannelDefinition: { preset: 'IntensityMasterDimmer' } },
+              { channelNumber: 4, fixtureChannelDefinition: { preset: 'ShutterStrobeSlowFast' } },
+            ],
+          },
+        },
+      ]),
+    };
     const universe = new DmxUniverseService();
     const listeners = new Map<string, (payload: never) => void>();
     const states: string[][] = [];
@@ -51,12 +66,132 @@ describe('FunctionPlaybackService', () => {
     };
     const service = new FunctionPlaybackService(
       functions as unknown as ProjectFunctionRepository,
+      fixtures as unknown as ProjectFixtureRepository,
       universe,
       eventEmitter as unknown as AppEventEmitter,
     );
     service.onModuleInit();
-    return { service, functions, universe, listeners, states };
+    return { service, functions, fixtures, universe, listeners, states };
   }
+
+  function fadingRow(stopFadeOut: number, fadeIn = 0) {
+    return {
+      ...sequenceRow(SequenceRunOrder.Loop),
+      projectId: 7,
+      properties: {
+        type: ProjectFunctionType.Sequence,
+        sequence: {
+          direction: SequenceDirection.Forward,
+          runOrder: SequenceRunOrder.Loop,
+          stopFadeOut,
+          steps: [
+            {
+              fadeIn,
+              hold: 1000,
+              fadeOut: 0,
+              dmxValues: [
+                { channel: 1, value: 200 },
+                { channel: 4, value: 47 },
+              ],
+            },
+          ],
+        },
+      },
+    };
+  }
+
+  describe('stop fade', () => {
+    it('GIVEN a stop fade WHEN stopped THEN the dimmer fades out while the shutter holds, then both clear', async () => {
+      const { service, functions, universe, states } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(400));
+      await service.start(FUNCTION_ID);
+
+      service.stop(FUNCTION_ID);
+      expect(states.at(-1)).toEqual([]);
+      vi.advanceTimersByTime(200);
+      expect(universe.getFrame()[1]).toBe(100);
+      expect(universe.getFrame()[4]).toBe(47);
+
+      vi.advanceTimersByTime(200);
+      expect(universe.getFrame()[1]).toBe(0);
+      expect(universe.getFrame()[4]).toBe(0);
+    });
+
+    it('GIVEN a fading function WHEN started again THEN it plays at full level', async () => {
+      const { service, functions, universe } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(400));
+      await service.start(FUNCTION_ID);
+      service.stop(FUNCTION_ID);
+      vi.advanceTimersByTime(200);
+
+      await service.start(FUNCTION_ID);
+      vi.advanceTimersByTime(400);
+
+      expect(universe.getFrame()[1]).toBe(200);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a fading function WHEN it is stopped again THEN the fade keeps running', async () => {
+      const { service, functions, universe } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(400));
+      await service.start(FUNCTION_ID);
+      service.stop(FUNCTION_ID);
+      vi.advanceTimersByTime(100);
+
+      service.stop(FUNCTION_ID);
+      vi.advanceTimersByTime(100);
+
+      expect(universe.getFrame()[1]).toBe(100);
+      expect(universe.getFrame()[4]).toBe(47);
+    });
+
+    it('GIVEN a fading function with a fade-in WHEN started again THEN it fades in from the fading level', async () => {
+      const { service, functions, universe } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(400, 400));
+      await service.start(FUNCTION_ID);
+      vi.advanceTimersByTime(500);
+      service.stop(FUNCTION_ID);
+      vi.advanceTimersByTime(200);
+
+      await service.start(FUNCTION_ID);
+
+      expect(universe.getFrame()[1]).toBe(100);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a stop fade on fixtures without intensity channels WHEN stopped THEN it clears at once', async () => {
+      const { service, functions, fixtures, universe } = build();
+      fixtures.findManyByProjectId.mockResolvedValue([]);
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(400));
+      await service.start(FUNCTION_ID);
+
+      service.stop(FUNCTION_ID);
+
+      expect(universe.getFrame()[4]).toBe(0);
+    });
+
+    it('GIVEN a fading function WHEN it is deleted THEN its output clears at once', async () => {
+      const { service, functions, universe, listeners } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(400));
+      await service.start(FUNCTION_ID);
+      service.stop(FUNCTION_ID);
+
+      listeners.get('function.deleted')?.({ functionPublicId: FUNCTION_ID } as never);
+
+      expect(universe.getFrame()[1]).toBe(0);
+      expect(universe.getFrame()[4]).toBe(0);
+    });
+
+    it('GIVEN no stop fade WHEN stopped THEN it clears at once', async () => {
+      const { service, functions, universe } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0));
+      await service.start(FUNCTION_ID);
+
+      service.stop(FUNCTION_ID);
+
+      expect(universe.getFrame()[1]).toBe(0);
+    });
+  });
 
   function steppedRow(runOrder = SequenceRunOrder.Loop) {
     return {
@@ -84,6 +219,28 @@ describe('FunctionPlaybackService', () => {
 
     expect(service.runningIds()).toEqual([FUNCTION_ID]);
     expect(universe.getFrame()[4]).toBe(0);
+  });
+
+  it('GIVEN a stepped start with 2 beats taken WHEN it starts THEN it plays the second step at once', async () => {
+    const { service, functions, universe } = build();
+    functions.findOneByPublicId.mockResolvedValue(steppedRow());
+
+    await service.start(FUNCTION_ID, true, 2);
+    vi.advanceTimersByTime(150);
+
+    expect(universe.getFrame()[4]).toBe(200);
+  });
+
+  it('GIVEN a stepped start still loading WHEN a beat arrives THEN the runner starts one step further', async () => {
+    const { service, functions, universe } = build();
+    functions.findOneByPublicId.mockResolvedValue(steppedRow());
+
+    const starting = service.start(FUNCTION_ID, true, 1);
+    service.step(FUNCTION_ID);
+    await starting;
+    vi.advanceTimersByTime(150);
+
+    expect(universe.getFrame()[4]).toBe(200);
   });
 
   it('GIVEN a stepped function WHEN beats arrive THEN each plays one step and timing alone never advances', async () => {
@@ -472,6 +629,7 @@ describe('FunctionPlaybackService', () => {
     const eventEmitter = new AppEventEmitter(new EventEmitter2());
     const service = new FunctionPlaybackService(
       functions as unknown as ProjectFunctionRepository,
+      { findManyByProjectId: vi.fn() } as unknown as ProjectFixtureRepository,
       universe,
       eventEmitter,
     );

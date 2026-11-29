@@ -26,6 +26,12 @@ describe('ProjectsModule', () => {
     expect(providers).toContain(ProjectImportExportService);
     expect(providers).toContain(ProjectResolver);
     expect(imports).toBeDefined();
-    expect(exports).toEqual([ProjectFunctionRepository, ProjectRepository]);
+    expect(exports).toEqual([
+      ProjectFixtureRepository,
+      ProjectFunctionRepository,
+      ProjectRepository,
+      ProjectService,
+      ProjectImportExportService,
+    ]);
   });
 });

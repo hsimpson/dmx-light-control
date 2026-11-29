@@ -17,6 +17,7 @@ export type ProjectFunctionDraft = {
   runOrder: 'loop' | 'singleShot' | 'pingPong';
   steps: SequenceStepDraft[];
   fixturePublicIds: string[];
+  stopFadeOut: number;
 };
 
 export const newFunctionDraft = (): ProjectFunctionDraft => ({
@@ -25,6 +26,7 @@ export const newFunctionDraft = (): ProjectFunctionDraft => ({
   runOrder: 'loop',
   steps: [emptySequenceStep()],
   fixturePublicIds: [],
+  stopFadeOut: 0,
 });
 
 const directionToEnum = (direction: ProjectFunctionDraft['direction']) =>
@@ -68,6 +70,7 @@ export const functionToDraft = (fn: ProjectFunctionRow, fixtures: SequenceFixtur
     dmxValues: step.dmxValues.map(entry => newSequenceDmxValue(entry.channel, entry.value)),
   })),
   fixturePublicIds: draftFixturePublicIds(fn, fixtures),
+  stopFadeOut: fn.sequence?.stopFadeOut ?? 0,
 });
 
 export const draftToSequenceInput = (draft: ProjectFunctionDraft) => ({
@@ -80,6 +83,7 @@ export const draftToSequenceInput = (draft: ProjectFunctionDraft) => ({
     dmxValues: step.dmxValues.map(({ channel, value }) => ({ channel, value })),
   })),
   fixturePublicIds: draft.fixturePublicIds,
+  stopFadeOut: draft.stopFadeOut,
 });
 
 export const projectSequenceFixtures = (

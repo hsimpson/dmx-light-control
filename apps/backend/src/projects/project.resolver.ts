@@ -8,8 +8,6 @@ import { DeleteProject3dObjectPayload } from './dto/delete-project-3d-object-pay
 import { DeleteProjectFunctionPayload } from './dto/delete-project-function-payload.dto';
 import { DeleteProjectFixturePayload } from './dto/delete-project-fixture-payload.dto';
 import { DeleteProjectPayload } from './dto/delete-project-payload.dto';
-import { ProjectExportDocumentDto } from './dto/export-projects.dto';
-import { ImportProjectsInput, ImportProjectsPayload } from './dto/import-projects.dto';
 import { Project3dObjectDto } from './dto/project-3d-object.dto';
 import { AddProjectFunctionInput, ProjectFunctionDto, UpdateProjectFunctionInput } from './dto/project-function.dto';
 import { ProjectFixtureDto } from './dto/project-fixture.dto';
@@ -20,15 +18,11 @@ import { UpdateProjectFixtureInput } from './dto/update-project-fixture.dto';
 import { UpdateProjectInput } from './dto/update-project.dto';
 import { UpdateProjectIoDevicesInput } from './dto/update-project-io-devices.dto';
 import { UpdateProjectVirtualConsoleInput } from './dto/virtual-console.dto';
-import { ProjectImportExportService } from './project-import-export.service';
 import { ProjectService } from './project.service';
 
 @Resolver()
 export class ProjectResolver {
-  public constructor(
-    private readonly projectService: ProjectService,
-    private readonly projectImportExportService: ProjectImportExportService,
-  ) {}
+  public constructor(private readonly projectService: ProjectService) {}
 
   @Query(() => [ProjectDto], {
     name: 'projects',
@@ -61,15 +55,6 @@ export class ProjectResolver {
   public async getSceneObjectTypes(): Promise<SceneObjectTypeDto[]> {
     const types = await this.projectService.getSceneObjectTypes();
     return plainToInstance(SceneObjectTypeDto, types);
-  }
-
-  @Query(() => ProjectExportDocumentDto, {
-    name: 'exportProjects',
-    description: 'export all projects as a versioned JSON document',
-  })
-  public async exportProjects(): Promise<ProjectExportDocumentDto> {
-    const document = await this.projectImportExportService.exportProjects();
-    return plainToInstance(ProjectExportDocumentDto, document);
   }
 
   @Mutation(() => ProjectDto, {
@@ -128,19 +113,6 @@ export class ProjectResolver {
   ): Promise<DeleteProjectPayload> {
     const result = await this.projectService.deleteProjectByPublicId(publicId);
     return plainToInstance(DeleteProjectPayload, result);
-  }
-
-  @Mutation(() => ImportProjectsPayload, {
-    name: 'importProjects',
-    description: 'import projects from a versioned JSON document, upserting by publicId or name',
-  })
-  public async importProjects(@Args('document') document: ImportProjectsInput): Promise<ImportProjectsPayload> {
-    const result = await this.projectImportExportService.importProjects(document);
-    await this.projectService.refreshActiveProject();
-    return plainToInstance(ImportProjectsPayload, {
-      importedCount: result.importedCount,
-      projects: plainToInstance(ProjectDto, result.projects),
-    });
   }
 
   @Mutation(() => ProjectFixtureDto, {

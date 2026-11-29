@@ -153,4 +153,13 @@ describe('project function validation', () => {
       'fixturePublicIds',
     );
   });
+
+  it('GIVEN a stop fade WHEN the properties are built THEN it is stored, and left unset when 0', () => {
+    expect(
+      buildProjectFunctionProperties(ProjectFunctionType.Sequence, sequence({ stopFadeOut: 500 })).sequence.stopFadeOut,
+    ).toBe(500);
+    expect(
+      buildProjectFunctionProperties(ProjectFunctionType.Sequence, sequence({ stopFadeOut: 0 })).sequence,
+    ).not.toHaveProperty('stopFadeOut');
+  });
 });

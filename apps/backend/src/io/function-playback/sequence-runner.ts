@@ -90,6 +90,21 @@ function toList(levels: LevelMap): SequenceChannelValue[] {
     .map(([channel, value]) => ({ channel, value }));
 }
 
+/**
+ * Output `ratio` (0–1) into a stop fade: `intensity` channels fade from `from` to 0, every other channel holds, so a
+ * shutter or macro channel never sweeps through other modes (e.g. "LED off" partway through the fade).
+ */
+export function releaseFrame(
+  from: readonly SequenceChannelValue[],
+  intensity: ReadonlySet<number>,
+  ratio: number,
+): SequenceChannelValue[] {
+  return from.map(({ channel, value }) => ({
+    channel,
+    value: intensity.has(channel) ? Math.round(value * (1 - ratio)) : value,
+  }));
+}
+
 /** Duration of the step a raw `index` plays, with `timing` instead of its own when given. */
 export function stepDurationAt(sequence: SequenceProperties, index: number, timing?: StepOverride): number {
   const steps = orderedSteps(sequence);

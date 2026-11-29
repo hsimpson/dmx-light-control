@@ -1,5 +1,6 @@
 import { createE2eApp } from '@/testhelpers/e2e-app';
 import { graphqlQuery } from '@/testhelpers/graphql-test-client';
+import { exportedDocument, importDocument } from '@/testhelpers/project-bundle';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import gql from 'graphql-tag';
 import type { App } from 'supertest/types';
@@ -80,17 +81,6 @@ const GET_PROJECT = `
   }
 `;
 
-const EXPORT_PROJECTS = `
-  query {
-    exportProjects {
-      projects {
-        publicId
-        ioDevices { ${IO_DEVICE_FIELDS} }
-      }
-    }
-  }
-`;
-
 const CREATE_MIDI_MAPPING = gql`
   mutation ($input: CreateMidiMappingInput!) {
     createMidiMapping(input: $input) {
@@ -103,14 +93,6 @@ const DELETE_MIDI_MAPPING = gql`
   mutation ($publicId: UUID!) {
     deleteMidiMapping(publicId: $publicId) {
       deleted
-    }
-  }
-`;
-
-const IMPORT_PROJECTS = gql`
-  mutation ($document: ImportProjectsInput!) {
-    importProjects(document: $document) {
-      importedCount
     }
   }
 `;
@@ -220,22 +202,14 @@ describe('Project input/output devices', () => {
     const named = { ...apc, customName: 'APC left' };
     await updateIoDevices(publicId, [named]);
 
-    const exported = await graphqlQuery<{
-      exportProjects: { projects: { publicId: string; ioDevices: IoDevice[] }[] };
-    }>(server, EXPORT_PROJECTS);
-    const imported = await graphqlQuery<{ importProjects: { importedCount: number } }>(server, IMPORT_PROJECTS, {
-      variables: {
-        document: {
-          schemaVersion: 13,
-          projects: [{ publicId, name: 'IO Custom Name Project', ioDevices: [{ ...named, customName: 'APC right' }] }],
-        },
-      },
+    const exported = await exportedDocument<{ projects: { publicId: string; ioDevices: IoDevice[] }[] }>(app);
+    const imported = await importDocument(app, {
+      schemaVersion: 13,
+      projects: [{ publicId, name: 'IO Custom Name Project', ioDevices: [{ ...named, customName: 'APC right' }] }],
     });
 
-    expect(exported.data?.exportProjects.projects.find(project => project.publicId === publicId)?.ioDevices).toEqual([
-      named,
-    ]);
-    expect(imported.errors).toBeUndefined();
+    expect(exported.projects.find(project => project.publicId === publicId)?.ioDevices).toEqual([named]);
+    expect(imported.statusCode).toBe(201);
     await expect(storedIoDevices(publicId)).resolves.toEqual([{ ...named, customName: 'APC right' }]);
   });
 
@@ -249,19 +223,14 @@ describe('Project input/output devices', () => {
     const publicId = await createProject('IO Export Project');
     await updateIoDevices(publicId, [ftdi]);
 
-    const exported = await graphqlQuery<{
-      exportProjects: { projects: { publicId: string; ioDevices: IoDevice[] }[] };
-    }>(server, EXPORT_PROJECTS);
-    const imported = await graphqlQuery<{ importProjects: { importedCount: number } }>(server, IMPORT_PROJECTS, {
-      variables: {
-        document: { schemaVersion: 11, projects: [{ publicId, name: 'IO Export Project', ioDevices: [apc] }] },
-      },
+    const exported = await exportedDocument<{ projects: { publicId: string; ioDevices: IoDevice[] }[] }>(app);
+    const imported = await importDocument(app, {
+      schemaVersion: 11,
+      projects: [{ publicId, name: 'IO Export Project', ioDevices: [apc] }],
     });
 
-    expect(exported.data?.exportProjects.projects.find(project => project.publicId === publicId)?.ioDevices).toEqual([
-      ftdi,
-    ]);
-    expect(imported.errors).toBeUndefined();
+    expect(exported.projects.find(project => project.publicId === publicId)?.ioDevices).toEqual([ftdi]);
+    expect(imported.statusCode).toBe(201);
     await expect(storedIoDevices(publicId)).resolves.toEqual([apc]);
   });
 
@@ -269,22 +238,14 @@ describe('Project input/output devices', () => {
     const publicId = await createProject('IO Sound Project');
     await updateIoDevices(publicId, [mic]);
 
-    const exported = await graphqlQuery<{
-      exportProjects: { projects: { publicId: string; ioDevices: IoDevice[] }[] };
-    }>(server, EXPORT_PROJECTS);
-    const imported = await graphqlQuery<{ importProjects: { importedCount: number } }>(server, IMPORT_PROJECTS, {
-      variables: {
-        document: {
-          schemaVersion: 13,
-          projects: [{ publicId, name: 'IO Sound Project', ioDevices: [{ ...mic, audioChannels: 1 }] }],
-        },
-      },
+    const exported = await exportedDocument<{ projects: { publicId: string; ioDevices: IoDevice[] }[] }>(app);
+    const imported = await importDocument(app, {
+      schemaVersion: 13,
+      projects: [{ publicId, name: 'IO Sound Project', ioDevices: [{ ...mic, audioChannels: 1 }] }],
     });
 
-    expect(exported.data?.exportProjects.projects.find(project => project.publicId === publicId)?.ioDevices).toEqual([
-      mic,
-    ]);
-    expect(imported.errors).toBeUndefined();
+    expect(exported.projects.find(project => project.publicId === publicId)?.ioDevices).toEqual([mic]);
+    expect(imported.statusCode).toBe(201);
     await expect(storedIoDevices(publicId)).resolves.toEqual([{ ...mic, audioChannels: 1 }]);
   });
 
@@ -301,11 +262,12 @@ describe('Project input/output devices', () => {
     const publicId = await createProject('IO Legacy Import Project');
     await updateIoDevices(publicId, [ftdi]);
 
-    const imported = await graphqlQuery<{ importProjects: { importedCount: number } }>(server, IMPORT_PROJECTS, {
-      variables: { document: { schemaVersion: 10, projects: [{ publicId, name: 'IO Legacy Import Project' }] } },
+    const imported = await importDocument(app, {
+      schemaVersion: 10,
+      projects: [{ publicId, name: 'IO Legacy Import Project' }],
     });
 
-    expect(imported.errors).toBeUndefined();
+    expect(imported.statusCode).toBe(201);
     await expect(storedIoDevices(publicId)).resolves.toEqual([ftdi]);
   });
 
@@ -361,25 +323,21 @@ describe('Project input/output devices', () => {
       const publicId = await createProject('IO Mapping Import Project');
       const midiMappingPublicId = await createMidiMapping('IO Mapping Import APC');
 
-      const imported = await graphqlQuery(server, IMPORT_PROJECTS, {
-        variables: {
-          document: {
-            schemaVersion: 12,
-            projects: [
-              {
-                publicId,
-                name: 'IO Mapping Import Project',
-                ioDevices: [
-                  { ...apc, midiMappingPublicId },
-                  { ...apc, usbLocation: '2', midiMappingPublicId: UNKNOWN_PROJECT_PUBLIC_ID },
-                ],
-              },
+      const imported = await importDocument(app, {
+        schemaVersion: 12,
+        projects: [
+          {
+            publicId,
+            name: 'IO Mapping Import Project',
+            ioDevices: [
+              { ...apc, midiMappingPublicId },
+              { ...apc, usbLocation: '2', midiMappingPublicId: UNKNOWN_PROJECT_PUBLIC_ID },
             ],
           },
-        },
+        ],
       });
 
-      expect(imported.errors).toBeUndefined();
+      expect(imported.statusCode).toBe(201);
       await expect(storedIoDevices(publicId)).resolves.toEqual([
         { ...apc, midiMappingPublicId },
         { ...apc, usbLocation: '2', midiMappingPublicId: null },
@@ -439,10 +397,9 @@ describe('Project input/output devices', () => {
       await updateIoDevices(publicId, [ftdi]);
       await activate(publicId);
 
-      await graphqlQuery(server, IMPORT_PROJECTS, {
-        variables: {
-          document: { schemaVersion: 11, projects: [{ publicId, name: 'IO Active Import Project', ioDevices: [apc] }] },
-        },
+      await importDocument(app, {
+        schemaVersion: 11,
+        projects: [{ publicId, name: 'IO Active Import Project', ioDevices: [apc] }],
       });
 
       await expectActiveDevices([{ ...apc, status: 'Missing' }]);

@@ -67,6 +67,7 @@ export function buildProjectFunctionProperties(
         dmxValues: step.dmxValues.map(entry => ({ channel: entry.channel, value: entry.value })),
       })),
       ...(sequence.fixturePublicIds ? { fixturePublicIds: [...new Set(sequence.fixturePublicIds)] } : {}),
+      ...(sequence.stopFadeOut ? { stopFadeOut: sequence.stopFadeOut } : {}),
     },
   };
 }
