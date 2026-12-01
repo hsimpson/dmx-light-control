@@ -66,7 +66,7 @@ Cues belong to the show, not to an audio clip: moving or removing audio leaves t
 3. Drag a clip to move it, also onto another light track, and drag its right edge to make it longer or shorter. Clip edges snap to a beat line close by.
 4. Click **Save**.
 
-Click a track name without a clip selected to rename the track (**Track name**) or delete it (**Remove track**). Use the magnifier icons or the mouse wheel over the timeline to zoom it in and out; the wheel keeps the spot under the pointer in place. Hold Shift while turning the wheel to scroll sideways.
+Click a track name without a clip selected to rename the track (**Track name**) or delete it (**Remove track**). Use the magnifier icons or the mouse wheel over the timeline to zoom it in and out; the wheel keeps the spot under the pointer in place. Hold Shift while turning the wheel to scroll sideways. Zoomed in far, the time ruler marks steps down to 10 ms and shows times as `m:ss.mmm`, for example `0:11.570`.
 
 ### Clip settings
 
@@ -77,6 +77,7 @@ Click a clip to change it:
 - **Function**: the function the clip plays.
 - **Follow beat** (on for new clips): the function starts dark and takes one step on every beat inside the clip. Off: the function runs from the start of the clip with its own timing.
 - **Remove clip**, or the Delete key, deletes the clip.
+- Next to it the clip's **Start**, **Duration** and **End** are shown to the millisecond. They follow the clip while you drag it.
 
 ### Overlapping clips
 

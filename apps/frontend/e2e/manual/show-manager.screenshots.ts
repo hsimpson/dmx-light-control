@@ -177,6 +177,7 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         page.locator('label').filter({ hasText: new RegExp(`^${labels.fn}$`) }),
         page.getByRole('combobox', { name: labels.fn, exact: true }),
         followBeat,
+        page.getByText(/^Start \d+:\d\d\.\d{3} · /),
       ]);
     });
 

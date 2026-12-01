@@ -12,6 +12,8 @@ import {
   type PointerEvent,
 } from 'react';
 import {
+  formatShowTime,
+  formatShowTimeMs,
   moveAudioClip,
   moveLightClipToTrack,
   removeCue,
@@ -32,9 +34,11 @@ const LABEL_WIDTH_PX = 140;
 /** Clip edges lock onto a beat this close on screen, whatever the zoom. */
 const SNAP_PX = 8;
 const MIN_TICK_SPACING_PX = 60;
-const TICK_STEPS_S = [1, 2, 5, 10, 15, 30, 60, 120, 300];
+const TICK_STEPS_MS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000];
+/** Width assumed before the timeline is laid out (and in tests, which have no layout). */
+const FALLBACK_VIEWPORT_PX = 2000;
 /** Room after the last clip to drag clips further out. */
-const TAIL_MS = 30_000;
+export const TIMELINE_TAIL_MS = 30_000;
 const MS_PER_SECOND = 1000;
 /** One mouse-wheel notch (about 100 px) zooms by about a fifth. */
 const WHEEL_ZOOM_PER_PX = 0.002;
@@ -87,15 +91,23 @@ const ShowTimeline = ({
   const [dragging, setDragging] = useState(false);
   // The marker while it is dragged; the seek itself waits for release, so a playing show jumps once.
   const [scrubMs, setScrubMs] = useState<number | null>(null);
+  const [viewport, setViewport] = useState({ left: 0, width: 0 });
   const markerMs = scrubMs ?? playheadMs;
   const beatsMs = showBeatsMs(show);
   const isSelected = (kind: SelectionKind, id: string) => selection?.kind === kind && selection.id === id;
   const toPx = (ms: number) => (ms / MS_PER_SECOND) * pixelsPerSecond;
   const toMs = (px: number) => (px / pixelsPerSecond) * MS_PER_SECOND;
   const snapMs = (ms: number, grid: readonly number[] = beatsMs) => snapToBeat(ms, grid, toMs(SNAP_PX));
-  const widthPx = toPx(showDurationMs(show) + TAIL_MS);
-  const tickStepS = TICK_STEPS_S.find(step => step * pixelsPerSecond >= MIN_TICK_SPACING_PX) ?? 300;
-  const ticks = Array.from({ length: Math.ceil(widthPx / (tickStepS * pixelsPerSecond)) }, (_, i) => i * tickStepS);
+  const widthPx = toPx(showDurationMs(show) + TIMELINE_TAIL_MS);
+  const tickStepMs = TICK_STEPS_MS.find(step => toPx(step) >= MIN_TICK_SPACING_PX) ?? 300_000;
+  // Only the marks around the visible part: zoomed in to 10 ms a long show would have tens of thousands.
+  const screenPx = viewport.width || FALLBACK_VIEWPORT_PX;
+  const ticks = tickRange(
+    tickStepMs,
+    toMs(viewport.left - LABEL_WIDTH_PX - screenPx),
+    toMs(Math.min(widthPx, viewport.left + 2 * screenPx)),
+  );
+  const tickLabel = tickStepMs >= MS_PER_SECOND ? formatShowTime : formatShowTimeMs;
 
   const startDrag = (drag: Omit<Drag, 'originX'>, event: PointerEvent<HTMLElement>) => {
     event.stopPropagation();
@@ -201,12 +213,33 @@ const ShowTimeline = ({
       scroll.removeEventListener('wheel', wheel);
     };
   }, []);
+  const measureViewport = useEffectEvent(() => {
+    const scroll = scrollRef.current;
+    if (scroll) setViewport({ left: scroll.scrollLeft, width: scroll.clientWidth });
+  });
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    const measure = () => {
+      measureViewport();
+    };
+    measure();
+    // The container, not the window: a panel opening beside it changes its width too.
+    const resize = new ResizeObserver(measure);
+    if (scroll) resize.observe(scroll);
+    scroll?.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      resize.disconnect();
+      scroll?.removeEventListener('scroll', measure);
+    };
+  }, []);
   useLayoutEffect(() => {
     const anchor = zoomAnchorRef.current;
     const scroll = scrollRef.current;
     if (!anchor || !scroll) return;
     scroll.scrollLeft = LABEL_WIDTH_PX + (anchor.ms / MS_PER_SECOND) * pixelsPerSecond - anchor.offsetPx;
     zoomAnchorRef.current = null;
+    // Now, before paint: waiting for the scroll event would draw one frame of ticks around the old position.
+    setViewport({ left: scroll.scrollLeft, width: scroll.clientWidth });
   }, [pixelsPerSecond]);
 
   const onActivate = (activate: () => void) => (event: KeyboardEvent<HTMLElement>) => {
@@ -238,9 +271,9 @@ const ShowTimeline = ({
             onPointerDown={startScrub}
           >
             <div className={classes.playheadGrip} style={{ left: toPx(markerMs) }} aria-hidden />
-            {ticks.map(seconds => (
-              <span key={seconds} className={classes.tick} style={{ left: seconds * pixelsPerSecond }}>
-                {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+            {ticks.map(ms => (
+              <span key={ms} className={classes.tick} style={{ left: toPx(ms) }}>
+                {tickLabel(ms)}
               </span>
             ))}
           </div>
@@ -372,6 +405,13 @@ function lightTrackAt(clientX: number, clientY: number): string | undefined {
     .map(element => element.closest<HTMLElement>('[data-track-id]'))
     .find(element => element !== null);
   return lane?.dataset.trackId;
+}
+
+/** Multiples of `stepMs` from `fromMs` (clamped to 0) up to, not including, `toMs`. */
+function tickRange(stepMs: number, fromMs: number, toMs: number): number[] {
+  const first = Math.max(0, Math.ceil(fromMs / stepMs));
+  const count = Math.max(0, Math.ceil(toMs / stepMs) - first);
+  return Array.from({ length: count }, (_, index) => (first + index) * stepMs);
 }
 
 // Delete in a text field edits the text, not the timeline.

@@ -45,6 +45,7 @@ import {
   addLightTrack,
   createLightClip,
   findLightClip,
+  formatShowTimeMs,
   removeCue,
   removeLightClip,
   removeLightTrack,
@@ -56,12 +57,15 @@ import {
   updateLightClip,
   type ShowDocument,
 } from './show-document';
-import ShowTimeline, { type ShowSelection } from './show-timeline';
+import ShowTimeline, { TIMELINE_TAIL_MS, type ShowSelection } from './show-timeline';
 import ShowTransport from './show-transport';
 
 const DEFAULT_PIXELS_PER_SECOND = 40;
 const MIN_PIXELS_PER_SECOND = 5;
-const MAX_PIXELS_PER_SECOND = 320;
+/** Ruler marks down to 10 ms. */
+const MAX_PIXELS_PER_SECOND = 6000;
+/** Firefox stops drawing elements wider than about 17.9M px; a long show zooms in less. */
+const MAX_LANE_PX = 15_000_000;
 /** Same snap distance on screen as the timeline's clip edges. */
 const CUE_SNAP_PX = 8;
 const AUDIO_ACCEPT = '.mp3,.wav,.flac,.ogg,.opus,audio/*';
@@ -232,12 +236,20 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
     setSelection({ kind: 'light', id: clip.id });
   };
 
+  // Capped at render too: audio added while zoomed in would otherwise make the lane too wide to draw.
+  const maxPixelsPerSecond = Math.min(
+    MAX_PIXELS_PER_SECOND,
+    MAX_LANE_PX / ((showDurationMs(draft) + TIMELINE_TAIL_MS) / 1000),
+  );
+  const shownPixelsPerSecond = Math.min(pixelsPerSecond, maxPixelsPerSecond);
   const zoom = (factor: number) => {
-    setPixelsPerSecond(pps => Math.min(MAX_PIXELS_PER_SECOND, Math.max(MIN_PIXELS_PER_SECOND, pps * factor)));
+    setPixelsPerSecond(pps =>
+      Math.min(maxPixelsPerSecond, Math.max(MIN_PIXELS_PER_SECOND, Math.min(pps, maxPixelsPerSecond) * factor)),
+    );
   };
 
   const addCueAtPlayhead = () => {
-    const ms = snapToBeat(playheadMs, showBeatsMs(draft), (CUE_SNAP_PX / pixelsPerSecond) * 1000);
+    const ms = snapToBeat(playheadMs, showBeatsMs(draft), (CUE_SNAP_PX / shownPixelsPerSecond) * 1000);
     const name = t(
       { id: 'ShowManager.cueDefaultName', defaultMessage: 'Cue {number}' },
       { number: draft.cues.length + 1 },
@@ -374,7 +386,7 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
       <ShowTimeline
         show={draft}
         functionNames={functionNames}
-        pixelsPerSecond={pixelsPerSecond}
+        pixelsPerSecond={shownPixelsPerSecond}
         playheadMs={playheadMs}
         selection={selection}
         selectedTrackId={selectedTrackId}
@@ -415,6 +427,16 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
             >
               {t({ id: 'ShowManager.removeClip', defaultMessage: 'Remove clip' })}
             </Button>
+            <Text size="sm" pb={6} ff="monospace">
+              {t(
+                { id: 'ShowManager.clipTimes', defaultMessage: 'Start {start} · Duration {duration} · End {end}' },
+                {
+                  start: formatShowTimeMs(selectedClip.startMs),
+                  duration: formatShowTimeMs(selectedClip.durationMs),
+                  end: formatShowTimeMs(selectedClip.startMs + selectedClip.durationMs),
+                },
+              )}
+            </Text>
           </Group>
         </Paper>
       ) : null}

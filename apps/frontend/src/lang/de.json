@@ -443,6 +443,7 @@
   "ShowManager.addTrack": "Lichtspur hinzufügen",
   "ShowManager.audioFailed": "Die Audiodatei konnte nicht verarbeitet werden.",
   "ShowManager.audioTrack": "Audio",
+  "ShowManager.clipTimes": "Start {start} · Dauer {duration} · Ende {end}",
   "ShowManager.cueDefaultName": "Cue {number}",
   "ShowManager.cueName": "Cue-Name",
   "ShowManager.delete": "Show löschen",

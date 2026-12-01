@@ -147,6 +147,16 @@ describe('ShowManagerView', () => {
     });
   });
 
+  it('GIVEN a show WHEN a clip is selected THEN its start, duration and end show to the millisecond', async () => {
+    renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [showsQuery([show]), projectQuery],
+    });
+
+    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Chase' }));
+
+    expect(await screen.findByText('Start 0:00.500 · Duration 0:04.000 · End 0:04.500')).toBeInTheDocument();
+  });
+
   it('GIVEN a show WHEN a cue is added THEN it appears at the playhead and can be renamed', async () => {
     const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
       apolloMocks: [showsQuery([show]), projectQuery],
