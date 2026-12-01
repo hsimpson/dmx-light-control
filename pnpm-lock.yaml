@@ -446,9 +446,6 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
-      '@types/plist':
-        specifier: ^3.0.5
-        version: 3.0.5
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -4761,9 +4758,6 @@ packages:
 
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
-
-  '@types/plist@3.0.5':
-    resolution: {integrity: sha512-E6OCaRmAe4WDmWNsL/9RMqdkkzDCY1etutkflWk4c+AcjDU07Pcz1fQwTX0TQz+Pxqn9i4L1TU3UFpjnrcDgxA==}
 
   '@types/qs@6.15.1':
     resolution: {integrity: sha512-GZHUBZR9hckSUhrxmp1nG6NwdpM9fCunJwyThLW1X3AyHgd9IlHb6VANpQQqDr2o/qQp6McZ3y/IA2rVzKzSbw==}
@@ -15821,11 +15815,6 @@ snapshots:
       '@types/node': 26.6.6
       pg-protocol: 1.16.0
       pg-types: 2.2.0
-
-  '@types/plist@3.0.5':
-    dependencies:
-      '@types/node': 26.6.6
-      xmlbuilder: 15.1.1
 
   '@types/qs@6.15.1':
     optional: true
