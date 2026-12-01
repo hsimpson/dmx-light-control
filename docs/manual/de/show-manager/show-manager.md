@@ -77,7 +77,7 @@ Klicken Sie einen Clip an, um ihn zu ändern:
 - **Funktion**: die Funktion, die der Clip abspielt.
 - **Dem Beat folgen** (bei neuen Clips an): Die Funktion startet dunkel und geht auf jedem Beat innerhalb des Clips einen Schritt weiter. Aus: Die Funktion läuft ab dem Anfang des Clips mit ihrem eigenen Timing.
 - **Clip entfernen** oder die Entf-Taste löscht den Clip.
-- Daneben stehen **Start**, **Dauer** und **Ende** des Clips auf die Millisekunde genau. Sie folgen dem Clip, während Sie ihn ziehen.
+- **Start**, **Dauer** und **Ende** zeigen die Zeiten des Clips auf die Millisekunde genau und folgen dem Clip, während Sie ihn ziehen. Geben Sie eine Zeit als `m:ss.mmm` ein, zum Beispiel `0:11.586` (auch mit Komma), und drücken Sie Enter oder verlassen Sie das Feld; Escape verwirft sie. **Start** verschiebt den Clip und behält seine Länge, **Dauer** und **Ende** ändern seine Länge und behalten seinen Anfang. Ein Clip ist mindestens 0,1 s lang, Zeiten reichen bis 12 Stunden. Eingegebene Zeiten rasten nicht an Beat-Linien ein.
 
 ### Überlappende Clips
 
@@ -116,4 +116,4 @@ Um eine Show aus der virtuellen Konsole zu starten, nutzen Sie das Steuerelement
 - Audio-Clips können sich nicht überlappen und werden daher nie gemischt.
 - Änderungen an einer laufenden Show gelten erst beim nächsten Start.
 - Während eine Funktion beim Stopp ausblendet, zählen ihre Shutter-, Strobe-, Makro- und anderen Nicht-Dimmer-Kanäle weiter: Nutzt eine andere Funktion denselben Kanal, gewinnt bis zum Ende des Ausblendens der höhere Wert.
-- Die Clips auf der Zeitleiste lassen sich nur mit Maus oder Touch verschieben und in der Länge ändern, nicht mit der Tastatur.
+- Die Clips auf der Zeitleiste lassen sich nur mit Maus oder Touch ziehen. Mit der Tastatur geben Sie ihre Zeiten in den [Clip-Einstellungen](#clip-einstellungen) ein.

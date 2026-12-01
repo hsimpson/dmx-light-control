@@ -8,6 +8,8 @@ export type ShowCue = ShowDocument['cues'][number];
 
 export const SHOW_DEFAULT_CLIP_MS = 8000;
 export const SHOW_MIN_CLIP_MS = 100;
+/** Same cap as the backend's `MAX_SHOW_MS` for clip starts and lengths. */
+export const SHOW_MAX_MS = 12 * 60 * 60 * 1000;
 /** Same rate as the backend's waveform peaks (`WAVEFORM_PEAKS_PER_SECOND`). */
 export const SHOW_PEAKS_PER_SECOND = 20;
 
@@ -135,6 +137,18 @@ export const formatShowTime = (ms: number): string => {
 export const formatShowTimeMs = (ms: number): string => {
   const whole = Math.max(0, Math.round(ms));
   return `${formatShowTime(whole)}.${String(whole % MS_PER_SECOND).padStart(3, '0')}`;
+};
+
+const SHOW_TIME_PATTERN = /^(?:(\d+):)?(\d+)(?:[.,](\d{1,3}))?$/;
+
+/** Reads `m:ss.mmm` (or `ss.mmm`, `m:ss`, `ss`; `,` as decimal mark too); `null` when it is not a time. */
+export const parseShowTimeMs = (text: string): number | null => {
+  const match = SHOW_TIME_PATTERN.exec(text.trim());
+  if (!match) return null;
+  const [, minutes, seconds = '', fraction = ''] = match;
+  if (minutes !== undefined && (seconds.length > 2 || Number(seconds) >= SECONDS_PER_MINUTE)) return null;
+  const totalSeconds = Number(minutes ?? 0) * SECONDS_PER_MINUTE + Number(seconds);
+  return totalSeconds * MS_PER_SECOND + Number(fraction.padEnd(3, '0'));
 };
 
 /** Built field by field: Apollo results carry `__typename`, which the input types reject. */

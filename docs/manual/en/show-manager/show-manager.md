@@ -77,7 +77,7 @@ Click a clip to change it:
 - **Function**: the function the clip plays.
 - **Follow beat** (on for new clips): the function starts dark and takes one step on every beat inside the clip. Off: the function runs from the start of the clip with its own timing.
 - **Remove clip**, or the Delete key, deletes the clip.
-- Next to it the clip's **Start**, **Duration** and **End** are shown to the millisecond. They follow the clip while you drag it.
+- **Start**, **Duration** and **End** show the clip's times to the millisecond and follow the clip while you drag it. Type a time as `m:ss.mmm`, for example `0:11.586` (a comma works too), and press Enter or leave the field; Escape discards it. **Start** moves the clip and keeps its length, **Duration** and **End** change its length and keep its start. A clip is at least 0.1 s long, and times go up to 12 hours. Typed times do not snap to beat lines.
 
 ### Overlapping clips
 
@@ -116,4 +116,4 @@ To start a show from the virtual console, use the [Show](../virtual-console/show
 - Audio clips cannot overlap, so they are never mixed.
 - Changes to a show that is playing apply the next time it starts.
 - While a function fades out on stop, its shutter, strobe, macro and other non-dimmer channels still count: where another function uses the same channel, the higher value wins until the fade is over.
-- The clips on the timeline can only be moved and resized with a mouse or touch, not with the keyboard.
+- The clips on the timeline can only be dragged with a mouse or touch. With the keyboard, type their times in the [clip settings](#clip-settings).

@@ -123,8 +123,22 @@ const demoProject = {
 };
 
 const LABELS = {
-  en: { followBeat: 'Follow beat', fn: 'Function', show: 'Show', cueName: 'Cue name', removeCue: 'Remove cue' },
-  de: { followBeat: 'Dem Beat folgen', fn: 'Funktion', show: 'Show', cueName: 'Cue-Name', removeCue: 'Cue entfernen' },
+  en: {
+    followBeat: 'Follow beat',
+    fn: 'Function',
+    show: 'Show',
+    cueName: 'Cue name',
+    removeCue: 'Remove cue',
+    clipEnd: 'End',
+  },
+  de: {
+    followBeat: 'Dem Beat folgen',
+    fn: 'Funktion',
+    show: 'Show',
+    cueName: 'Cue-Name',
+    removeCue: 'Cue entfernen',
+    clipEnd: 'Ende',
+  },
 } as const;
 
 type Locale = keyof typeof LABELS;
@@ -177,7 +191,7 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         page.locator('label').filter({ hasText: new RegExp(`^${labels.fn}$`) }),
         page.getByRole('combobox', { name: labels.fn, exact: true }),
         followBeat,
-        page.getByText(/^Start \d+:\d\d\.\d{3} · /),
+        page.getByRole('textbox', { name: labels.clipEnd }),
       ]);
     });
 

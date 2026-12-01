@@ -261,7 +261,8 @@ const ShowTimeline = ({
   });
 
   return (
-    <div ref={scrollRef} className={classes.scroll}>
+    // Blur first: selecting another clip unmounts the clip settings before a typed time could commit on its own blur.
+    <div ref={scrollRef} className={classes.scroll} onPointerDownCapture={blurTextEntry}>
       <div className={classes.content} style={{ width: LABEL_WIDTH_PX + widthPx }}>
         <div className={`${classes.row} ${classes.rulerRow}`}>
           <div className={classes.label} />
@@ -420,6 +421,11 @@ function isTextEntry(target: EventTarget | null): boolean {
     target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
   );
+}
+
+function blurTextEntry() {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && isTextEntry(focused)) focused.blur();
 }
 
 /** Mirrored peak envelope; one SVG unit per peak, stretched to the clip. */
