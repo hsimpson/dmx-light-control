@@ -55,8 +55,10 @@ describe('parseIoregUsbDevices', () => {
   it('GIVEN a single dictionary root or non-dictionary entries WHEN parsed THEN handled', () => {
     const single = `<?xml version="1.0"?><plist version="1.0">${apc(1)}</plist>`;
     const mixed = ioreg('<string>noise</string>', '<array/>', '<date>2026-01-01T00:00:00Z</date>', '<data>AA==</data>');
+    const nullRoot = '<?xml version="1.0"?><plist version="1.0"><null/></plist>';
 
     expect(parseIoregUsbDevices(single)).toHaveLength(1);
     expect(parseIoregUsbDevices(mixed)).toEqual([]);
+    expect(parseIoregUsbDevices(nullRoot)).toEqual([]);
   });
 });
