@@ -38,7 +38,7 @@ Mit der Liste oben links wechseln Sie zwischen den Shows. Die Symbole daneben le
 
 Klicken Sie auf **Audio hinzufügen** und wählen Sie eine Datei. Unterstützt werden MP3-, WAV-, FLAC-, Ogg- (Vorbis) und Opus-Dateien bis 200 MB und eine Stunde Länge. Der Server wandelt die Datei einmal um und analysiert sie; bei langen Dateien kann das einige Sekunden dauern. Neues Audio kommt direkt hinter den letzten Audio-Clip.
 
-- Ziehen Sie einen Audio-Clip, um ihn zu verschieben. Clips auf der Audiospur dürfen aneinanderstoßen, sich aber nicht überlappen; **Speichern** lehnt überlappende Clips ab.
+- Ziehen Sie einen Audio-Clip, um ihn zu verschieben. Sein Anfang rastet an einer nahen Beat-Linie der anderen Audio-Clips ein; halten Sie beim Ziehen Umschalt gedrückt, um ihn frei zu platzieren. Clips auf der Audiospur dürfen aneinanderstoßen, sich aber nicht überlappen; **Speichern** lehnt überlappende Clips ab.
 - Klicken Sie einen Audio-Clip an und dann auf **Audio entfernen**, um ihn zu löschen.
 - **Audio hinzufügen** und **Audio entfernen** gehen nur ohne ungespeicherte Änderungen: Speichern oder verwerfen Sie zuerst.
 
@@ -51,7 +51,7 @@ Die senkrechten Linien auf der Zeitleiste sind die Beats, die der Server im Audi
 Cues markieren Stellen der Show, zu denen Sie springen wollen, etwa den Refrain oder einen Drop.
 
 1. Setzen Sie den roten Abspielkopf an die Stelle und klicken Sie auf **Cue hinzufügen**. Der Cue rastet an einer nahen Beat-Linie ein und heißt **Cue 1**, **Cue 2** und so weiter.
-2. Klicken Sie auf die gelbe Fahne eines Cues auf der Audiospur, um dorthin zu springen; läuft die Show, spielt sie ab dem Cue weiter. Ziehen Sie die Fahne, um den Cue zu verschieben; er rastet an einer nahen Beat-Linie ein.
+2. Klicken Sie auf die gelbe Fahne eines Cues auf der Audiospur, um dorthin zu springen; läuft die Show, spielt sie ab dem Cue weiter. Ziehen Sie die Fahne, um den Cue zu verschieben; er rastet an einer nahen Beat-Linie ein. Halten Sie beim Ziehen Umschalt gedrückt, um ihn frei zu platzieren, ohne Einrasten.
 3. Ändern Sie den **Cue-Name** oder klicken Sie auf **Cue entfernen**; auch die Entf-Taste entfernt den ausgewählten Cue.
 4. Klicken Sie auf **Speichern**.
 
@@ -63,8 +63,10 @@ Cues gehören zur Show, nicht zu einem Audio-Clip: Verschieben oder Entfernen vo
 
 1. Klicken Sie auf **Lichtspur hinzufügen**. Klicken Sie auf einen Spurnamen, um die Spur auszuwählen.
 2. Klicken Sie auf **Funktion hinzufügen**: Auf der ausgewählten Spur erscheint am roten Abspielkopf ein Clip von 8 s mit der ersten Funktion des Projekts.
-3. Ziehen Sie einen Clip, um ihn zu verschieben, auch auf eine andere Lichtspur, und ziehen Sie seinen rechten Rand, um ihn länger oder kürzer zu machen. Clip-Ränder rasten an einer nahen Beat-Linie ein.
+3. Ziehen Sie einen Clip, um ihn zu verschieben, auch auf eine andere Lichtspur, und ziehen Sie seinen rechten Rand, um ihn länger oder kürzer zu machen. Clip-Ränder rasten an einer nahen Beat-Linie ein. Halten Sie beim Ziehen Umschalt gedrückt, um ihn frei zu platzieren, ohne Einrasten.
 4. Klicken Sie auf **Speichern**.
+
+Mit der Tastatur drücken Sie Tab, bis ein Clip den Fokus hat. Dann verschiebt ←/→ ihn um einen Schritt des Zeitlineals, Umschalt+←/→ macht ihn kürzer oder länger und ↑/↓ verschiebt ihn auf die Lichtspur darüber oder darunter. Pfeiltasten rasten nicht an Beat-Linien ein.
 
 Klicken Sie ohne ausgewählten Clip auf einen Spurnamen, um die Spur umzubenennen (**Spurname**) oder zu löschen (**Spur entfernen**). Mit den Lupen-Symbolen oder dem Mausrad über der Zeitleiste vergrößern und verkleinern Sie sie; beim Mausrad bleibt die Stelle unter dem Mauszeiger, wo sie ist. Halten Sie Umschalt gedrückt, um mit dem Mausrad seitwärts zu blättern. Weit vergrößert zeigt das Zeitlineal Schritte bis zu 10 ms und Zeiten als `m:ss.mmm`, zum Beispiel `0:11.570`.
 
@@ -116,4 +118,3 @@ Um eine Show aus der virtuellen Konsole zu starten, nutzen Sie das Steuerelement
 - Audio-Clips können sich nicht überlappen und werden daher nie gemischt.
 - Änderungen an einer laufenden Show gelten erst beim nächsten Start.
 - Während eine Funktion beim Stopp ausblendet, zählen ihre Shutter-, Strobe-, Makro- und anderen Nicht-Dimmer-Kanäle weiter: Nutzt eine andere Funktion denselben Kanal, gewinnt bis zum Ende des Ausblendens der höhere Wert.
-- Die Clips auf der Zeitleiste lassen sich nur mit Maus oder Touch ziehen. Mit der Tastatur geben Sie ihre Zeiten in den [Clip-Einstellungen](#clip-einstellungen) ein.

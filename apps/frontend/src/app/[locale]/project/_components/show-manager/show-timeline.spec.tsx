@@ -1,5 +1,6 @@
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ShowDocument } from './show-document';
 import ShowTimeline, { type ShowSelection } from './show-timeline';
@@ -54,6 +55,28 @@ function renderTimeline(selection: ShowSelection = null, pixelsPerSecond = 100) 
   return { ...view, onChange, onSelect, onSeek, onZoom, lastChange };
 }
 
+/** Feeds every change back in, like the show manager does. */
+function EditableTimeline() {
+  const [current, setCurrent] = useState(show);
+  return (
+    <ShowTimeline
+      show={current}
+      functionNames={new Map([['fn-1', 'Chase']])}
+      pixelsPerSecond={100}
+      playheadMs={0}
+      selection={null}
+      selectedTrackId={null}
+      onSelect={vi.fn()}
+      onSelectTrack={vi.fn()}
+      onChange={setCurrent}
+      onSeek={vi.fn()}
+      onZoom={vi.fn()}
+    />
+  );
+}
+
+const clipStart = (next: ShowDocument | undefined) => next?.lightTracks[0]?.clips[0]?.startMs;
+
 describe('ShowTimeline', () => {
   it('GIVEN the default zoom WHEN rendered THEN the ruler marks whole seconds', () => {
     renderTimeline();
@@ -87,6 +110,121 @@ describe('ShowTimeline', () => {
 
     expect(onSelect).toHaveBeenCalledWith({ kind: 'light', id: 'clip-1' });
     expect(lastChange()?.lightTracks[0]?.clips[0]?.startMs).toBe(2000);
+  });
+
+  it('GIVEN a light clip WHEN dragged near a beat with Shift held THEN it lands where the pointer is', () => {
+    const { lastChange } = renderTimeline();
+    const clip = screen.getByRole('button', { name: 'Chase' });
+
+    fireEvent.pointerDown(clip, { clientX: 0 });
+    fireEvent.pointerMove(clip, { clientX: 95, shiftKey: true });
+
+    expect(clipStart(lastChange())).toBe(1950);
+  });
+
+  it('GIVEN a light clip WHEN its right edge is dragged near a beat with Shift held THEN it does not snap', () => {
+    const { lastChange } = renderTimeline();
+    const handle = screen.getByRole('button', { name: 'Chase' }).querySelector('[aria-hidden="true"]');
+    if (!handle) throw new Error('resize handle missing');
+
+    fireEvent.pointerDown(handle, { clientX: 0 });
+    // -5 px: the end at 1950 ms would snap back onto the beat at 2000 ms.
+    fireEvent.pointerMove(handle, { clientX: -5 });
+    expect(lastChange()?.lightTracks[0]?.clips[0]?.durationMs).toBe(1000);
+    fireEvent.pointerMove(handle, { clientX: -5, shiftKey: true });
+
+    expect(lastChange()?.lightTracks[0]?.clips[0]?.durationMs).toBe(950);
+  });
+
+  it('GIVEN a cue WHEN dragged near a beat with Shift held THEN it does not snap', () => {
+    const { lastChange } = renderTimeline();
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Chorus' }), { clientX: 0 });
+    fireEvent.pointerMove(window, { clientX: 95, shiftKey: true });
+
+    expect(lastChange()?.cues[0]?.ms).toBe(3950);
+  });
+
+  it.each([
+    [100, 2000],
+    [6000, 1010],
+  ])('GIVEN a focused clip at %i px/s WHEN ArrowRight is pressed THEN it moves one ruler step', (zoom, startMs) => {
+    const { lastChange, onSelect } = renderTimeline(null, zoom);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Chase' }), { key: 'ArrowRight' });
+
+    expect(clipStart(lastChange())).toBe(startMs);
+    expect(onSelect).toHaveBeenCalledWith({ kind: 'light', id: 'clip-1' });
+  });
+
+  it('GIVEN a clip closer to the start than one step WHEN ArrowLeft is pressed THEN it stops at 0', () => {
+    // 30 px/s: one ruler step is 2 s, more than the clip's 1 s start.
+    const { lastChange } = renderTimeline(null, 30);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Chase' }), { key: 'ArrowLeft' });
+
+    expect(clipStart(lastChange())).toBe(0);
+  });
+
+  it.each([{ altKey: true }, { ctrlKey: true }, { metaKey: true }])(
+    'GIVEN a focused clip WHEN an arrow is pressed with %o THEN the clip is left alone for the browser shortcut',
+    modifier => {
+      const { onChange } = renderTimeline();
+
+      const handled = fireEvent.keyDown(screen.getByRole('button', { name: 'Chase' }), {
+        key: 'ArrowLeft',
+        ...modifier,
+      });
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(handled).toBe(true);
+    },
+  );
+
+  it('GIVEN a clip being dragged WHEN an arrow is pressed THEN the key does not edit it', () => {
+    const { onChange } = renderTimeline();
+    const clip = screen.getByRole('button', { name: 'Chase' });
+
+    fireEvent.pointerDown(clip, { clientX: 0 });
+    fireEvent.keyDown(clip, { key: 'ArrowRight' });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('GIVEN a 1 s clip WHEN Shift+ArrowRight or Shift+ArrowLeft is pressed THEN it gets one step longer, or shorter but not below the minimum', () => {
+    const { lastChange } = renderTimeline();
+    const clip = screen.getByRole('button', { name: 'Chase' });
+
+    fireEvent.keyDown(clip, { key: 'ArrowRight', shiftKey: true });
+    expect(lastChange()?.lightTracks[0]?.clips[0]).toMatchObject({ startMs: 1000, durationMs: 2000 });
+    fireEvent.keyDown(clip, { key: 'ArrowLeft', shiftKey: true });
+
+    expect(lastChange()?.lightTracks[0]?.clips[0]).toMatchObject({ startMs: 1000, durationMs: 100 });
+  });
+
+  it('GIVEN a clip on the first track WHEN ArrowUp and ArrowDown are pressed THEN only ArrowDown moves it to the next track', () => {
+    const { onChange, lastChange } = renderTimeline();
+    const clip = screen.getByRole('button', { name: 'Chase' });
+
+    fireEvent.keyDown(clip, { key: 'ArrowUp' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(clip, { key: 'ArrowDown' });
+
+    expect(lastChange()?.lightTracks.map(track => track.clips.map(c => [c.id, c.startMs]))).toEqual([
+      [],
+      [['clip-1', 1000]],
+    ]);
+  });
+
+  it('GIVEN a focused clip WHEN moved to another track by keyboard THEN it keeps the focus', () => {
+    const { container } = renderWithProviders(<EditableTimeline />);
+    screen.getByRole('button', { name: 'Chase' }).focus();
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Chase' }), { key: 'ArrowDown' });
+
+    const moved = screen.getByRole('button', { name: 'Chase' });
+    expect(container.querySelector('[data-track-id="track-2"]')).toContainElement(moved);
+    expect(moved).toHaveFocus();
   });
 
   it('GIVEN a light clip WHEN its right edge is dragged far from beats THEN only its length changes', () => {

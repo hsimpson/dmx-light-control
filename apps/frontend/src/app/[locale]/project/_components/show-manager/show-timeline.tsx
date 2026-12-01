@@ -26,6 +26,7 @@ import {
   updateLightClip,
   type ShowAudioClip,
   type ShowDocument,
+  type ShowLightClip,
 } from './show-document';
 import classes from './show-timeline.module.css';
 
@@ -43,6 +44,9 @@ const MS_PER_SECOND = 1000;
 /** One mouse-wheel notch (about 100 px) zooms by about a fifth. */
 const WHEEL_ZOOM_PER_PX = 0.002;
 const WHEEL_LINE_PX = 16;
+const ARROW_DIRECTION: Partial<Record<string, -1 | 1>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 };
+const hasCommandModifier = (event: KeyboardEvent<HTMLElement>) => event.altKey || event.ctrlKey || event.metaKey;
+const CLIP_KEY_SHORTCUTS = 'ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight ArrowUp ArrowDown';
 
 type SelectionKind = 'light' | 'audio' | 'cue';
 
@@ -88,6 +92,7 @@ const ShowTimeline = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   // The time under the cursor when the wheel zoomed, kept under it once the new zoom is laid out.
   const zoomAnchorRef = useRef<{ ms: number; offsetPx: number } | null>(null);
+  const pendingFocusRef = useRef<string | null>(null);
   const [dragging, setDragging] = useState(false);
   // The marker while it is dragged; the seek itself waits for release, so a playing show jumps once.
   const [scrubMs, setScrubMs] = useState<number | null>(null);
@@ -115,30 +120,32 @@ const ShowTimeline = ({
     setDragging(true);
   };
 
-  const moveClip = (drag: Drag, deltaMs: number, clientX: number, clientY: number) => {
-    const startMs = Math.max(0, Math.round(snapMs(drag.startMs + deltaMs)));
+  const moveClip = (drag: Drag, place: (ms: number) => number, deltaMs: number, clientX: number, clientY: number) => {
+    const startMs = Math.max(0, Math.round(place(drag.startMs + deltaMs)));
     const moved = updateLightClip(show, drag.id, { startMs });
     const trackId = lightTrackAt(clientX, clientY);
     onChange(trackId ? moveLightClipToTrack(moved, drag.id, trackId) : moved);
     if (trackId) onSelectTrack(trackId);
   };
 
-  const dragTo = (clientX: number, clientY: number) => {
+  /** `free` (Shift held) places at the pointer instead of snapping to a beat. */
+  const dragTo = (clientX: number, clientY: number, free: boolean) => {
     const drag = dragRef.current;
     if (!drag) return;
     const deltaMs = toMs(clientX - drag.originX);
+    const place = (ms: number, grid?: readonly number[]) => (free ? ms : snapMs(ms, grid));
     if (drag.kind === 'scrub') {
       setScrubMs(Math.max(0, Math.round(drag.startMs + deltaMs)));
     } else if (drag.kind === 'cue') {
-      onChange(updateCue(show, drag.id, { ms: Math.max(0, Math.round(snapMs(drag.startMs + deltaMs))) }));
+      onChange(updateCue(show, drag.id, { ms: Math.max(0, Math.round(place(drag.startMs + deltaMs))) }));
     } else if (drag.kind === 'audio') {
       // Its own beats move with it; snapping to them would hold it in place.
       const others = showBeatsMs({ ...show, audioClips: show.audioClips.filter(clip => clip.publicId !== drag.id) });
-      onChange(moveAudioClip(show, drag.id, snapMs(drag.startMs + deltaMs, others)));
+      onChange(moveAudioClip(show, drag.id, place(drag.startMs + deltaMs, others)));
     } else if (drag.kind === 'move') {
-      moveClip(drag, deltaMs, clientX, clientY);
+      moveClip(drag, place, deltaMs, clientX, clientY);
     } else {
-      const endMs = snapMs(drag.startMs + drag.durationMs + deltaMs);
+      const endMs = place(drag.startMs + drag.durationMs + deltaMs);
       onChange(
         updateLightClip(show, drag.id, { durationMs: Math.round(Math.max(SHOW_MIN_CLIP_MS, endMs - drag.startMs)) }),
       );
@@ -154,7 +161,7 @@ const ShowTimeline = ({
 
   // Followed on the window: a clip dragged onto another track is a new element, so its own pointer events stop.
   const onWindowPointerMove = useEffectEvent((event: globalThis.PointerEvent) => {
-    dragTo(event.clientX, event.clientY);
+    dragTo(event.clientX, event.clientY, event.shiftKey);
   });
   useEffect(() => {
     if (!dragging) return;
@@ -248,6 +255,42 @@ const ShowTimeline = ({
     activate();
   };
 
+  /** ←/→ move a clip one ruler step, Shift+←/→ change its length, ↑/↓ move it to the next track. */
+  const clipKeyChange = (event: KeyboardEvent<HTMLElement>, trackIndex: number, clip: ShowLightClip) => {
+    const direction = ARROW_DIRECTION[event.key];
+    if (direction === undefined) return null;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      const target = show.lightTracks[trackIndex + direction];
+      return target ? moveLightClipToTrack(show, clip.id, target.id) : null;
+    }
+    const stepMs = direction * tickStepMs;
+    return event.shiftKey
+      ? updateLightClip(show, clip.id, { durationMs: Math.max(SHOW_MIN_CLIP_MS, clip.durationMs + stepMs) })
+      : updateLightClip(show, clip.id, { startMs: Math.max(0, clip.startMs + stepMs) });
+  };
+
+  const onClipArrowKey = (trackIndex: number, clip: ShowLightClip, event: KeyboardEvent<HTMLElement>) => {
+    // Alt/Ctrl/Meta+arrow belong to the browser and OS; during a drag the next pointer move would undo the key.
+    if (hasCommandModifier(event) || dragRef.current !== null) return;
+    const changed = clipKeyChange(event, trackIndex, clip);
+    if (ARROW_DIRECTION[event.key] !== undefined) event.preventDefault();
+    if (!changed) return;
+    const track = changed.lightTracks.find(candidate => candidate.clips.some(c => c.id === clip.id));
+    pendingFocusRef.current = clip.id;
+    onChange(changed);
+    if (track) onSelectTrack(track.id);
+    onSelect({ kind: 'light', id: clip.id });
+  };
+
+  // A clip moved to another track is a new element; give it back the focus it had.
+  useLayoutEffect(() => {
+    const clipId = pendingFocusRef.current;
+    if (clipId === null) return;
+    pendingFocusRef.current = null;
+    const element = scrollRef.current?.querySelector(`[data-clip-id="${CSS.escape(clipId)}"]`);
+    if (element instanceof HTMLElement) element.focus();
+  });
+
   /** Pressing on the ruler puts the marker there; dragging moves it on. */
   const startScrub = (event: PointerEvent<HTMLDivElement>) => {
     const ms = Math.max(0, Math.round(toMs(event.clientX - event.currentTarget.getBoundingClientRect().left)));
@@ -331,7 +374,7 @@ const ShowTimeline = ({
             ))}
           </div>
         </div>
-        {show.lightTracks.map(track => (
+        {show.lightTracks.map((track, trackIndex) => (
           <div key={track.id} className={classes.row}>
             <div
               role="button"
@@ -355,6 +398,8 @@ const ShowTimeline = ({
                   tabIndex={0}
                   aria-pressed={isSelected('light', clip.id)}
                   aria-label={functionNames.get(clip.functionPublicId) ?? clip.functionPublicId}
+                  aria-keyshortcuts={CLIP_KEY_SHORTCUTS}
+                  data-clip-id={clip.id}
                   className={`${classes.clip} ${isSelected('light', clip.id) ? classes.clipSelected : ''}`}
                   style={clipBox(clip.startMs, clip.durationMs)}
                   onPointerDown={event => {
@@ -362,10 +407,13 @@ const ShowTimeline = ({
                     onSelect({ kind: 'light', id: clip.id });
                     startDrag({ kind: 'move', id: clip.id, startMs: clip.startMs, durationMs: clip.durationMs }, event);
                   }}
-                  onKeyDown={onActivate(() => {
-                    onSelectTrack(track.id);
-                    onSelect({ kind: 'light', id: clip.id });
-                  })}
+                  onKeyDown={event => {
+                    onActivate(() => {
+                      onSelectTrack(track.id);
+                      onSelect({ kind: 'light', id: clip.id });
+                    })(event);
+                    onClipArrowKey(trackIndex, clip, event);
+                  }}
                 >
                   {functionNames.get(clip.functionPublicId) ?? '?'}
                   <div

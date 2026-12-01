@@ -38,7 +38,7 @@ Switch between shows with the list at the top left. The icons next to it create,
 
 Click **Add audio** and choose a file. Supported are MP3, WAV, FLAC, Ogg (Vorbis) and Opus files up to 200 MB and one hour long. The server converts the file once and analyses it; a long file can take a few seconds. New audio goes right after the last audio clip.
 
-- Drag an audio clip to move it. Clips on the audio track may touch but not overlap; **Save** refuses overlapping clips.
+- Drag an audio clip to move it. Its start snaps to a beat line of the other audio clips close by; hold Shift while dragging to place it freely. Clips on the audio track may touch but not overlap; **Save** refuses overlapping clips.
 - Click an audio clip and **Remove audio** to delete it.
 - **Add audio** and **Remove audio** only work without unsaved changes: save or cancel first.
 
@@ -51,7 +51,7 @@ The vertical lines on the timeline are the beats the server found in the audio. 
 Cue points mark places in the show you want to jump to, such as the chorus or a drop.
 
 1. Move the red playhead to the place and click **Add cue**. The cue snaps to a beat line close by and is named **Cue 1**, **Cue 2** and so on.
-2. Click a cue's yellow flag on the audio track to jump there; while the show plays, it continues from the cue. Drag the flag to move the cue; it snaps to a beat line close by.
+2. Click a cue's yellow flag on the audio track to jump there; while the show plays, it continues from the cue. Drag the flag to move the cue; it snaps to a beat line close by. Hold Shift while dragging to place it freely, without snapping.
 3. Change the **Cue name** or click **Remove cue**; the Delete key removes the selected cue too.
 4. Click **Save**.
 
@@ -63,8 +63,10 @@ Cues belong to the show, not to an audio clip: moving or removing audio leaves t
 
 1. Click **Add light track**. Click a track name to select the track.
 2. Click **Add function**: a clip of 8 s with the project's first function appears on the selected track at the red playhead.
-3. Drag a clip to move it, also onto another light track, and drag its right edge to make it longer or shorter. Clip edges snap to a beat line close by.
+3. Drag a clip to move it, also onto another light track, and drag its right edge to make it longer or shorter. Clip edges snap to a beat line close by. Hold Shift while dragging to place it freely, without snapping.
 4. Click **Save**.
+
+With the keyboard, press Tab until a clip has focus. Then ←/→ moves it by one step of the time ruler, Shift+←/→ makes it shorter or longer, and ↑/↓ moves it to the light track above or below. Arrow keys do not snap to beat lines.
 
 Click a track name without a clip selected to rename the track (**Track name**) or delete it (**Remove track**). Use the magnifier icons or the mouse wheel over the timeline to zoom it in and out; the wheel keeps the spot under the pointer in place. Hold Shift while turning the wheel to scroll sideways. Zoomed in far, the time ruler marks steps down to 10 ms and shows times as `m:ss.mmm`, for example `0:11.570`.
 
@@ -116,4 +118,3 @@ To start a show from the virtual console, use the [Show](../virtual-console/show
 - Audio clips cannot overlap, so they are never mixed.
 - Changes to a show that is playing apply the next time it starts.
 - While a function fades out on stop, its shutter, strobe, macro and other non-dimmer channels still count: where another function uses the same channel, the higher value wins until the fade is over.
-- The clips on the timeline can only be dragged with a mouse or touch. With the keyboard, type their times in the [clip settings](#clip-settings).
