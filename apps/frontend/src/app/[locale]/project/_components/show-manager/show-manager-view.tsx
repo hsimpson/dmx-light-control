@@ -45,11 +45,11 @@ import {
   addLightTrack,
   createLightClip,
   findLightClip,
-  formatShowTimeMs,
   removeCue,
   removeLightClip,
   removeLightTrack,
   showBeatsMs,
+  SHOW_MIN_CLIP_MS,
   showDurationMs,
   snapToBeat,
   toUpdateShowInput,
@@ -57,6 +57,7 @@ import {
   updateLightClip,
   type ShowDocument,
 } from './show-document';
+import ShowTimeInput from './show-time-input';
 import ShowTimeline, { TIMELINE_TAIL_MS, type ShowSelection } from './show-timeline';
 import ShowTransport from './show-transport';
 
@@ -427,16 +428,31 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
             >
               {t({ id: 'ShowManager.removeClip', defaultMessage: 'Remove clip' })}
             </Button>
-            <Text size="sm" pb={6} ff="monospace">
-              {t(
-                { id: 'ShowManager.clipTimes', defaultMessage: 'Start {start} · Duration {duration} · End {end}' },
-                {
-                  start: formatShowTimeMs(selectedClip.startMs),
-                  duration: formatShowTimeMs(selectedClip.durationMs),
-                  end: formatShowTimeMs(selectedClip.startMs + selectedClip.durationMs),
-                },
-              )}
-            </Text>
+            <ShowTimeInput
+              key={`start-${selectedClip.id}`}
+              label={t({ id: 'ShowManager.clipStart', defaultMessage: 'Start' })}
+              valueMs={selectedClip.startMs}
+              onCommit={ms => {
+                edit(updateLightClip(draft, selectedClip.id, { startMs: ms }));
+              }}
+            />
+            <ShowTimeInput
+              key={`duration-${selectedClip.id}`}
+              label={t({ id: 'ShowManager.clipDuration', defaultMessage: 'Duration' })}
+              valueMs={selectedClip.durationMs}
+              onCommit={ms => {
+                edit(updateLightClip(draft, selectedClip.id, { durationMs: Math.max(SHOW_MIN_CLIP_MS, ms) }));
+              }}
+            />
+            <ShowTimeInput
+              key={`end-${selectedClip.id}`}
+              label={t({ id: 'ShowManager.clipEnd', defaultMessage: 'End' })}
+              valueMs={selectedClip.startMs + selectedClip.durationMs}
+              onCommit={ms => {
+                const durationMs = Math.max(SHOW_MIN_CLIP_MS, ms - selectedClip.startMs);
+                edit(updateLightClip(draft, selectedClip.id, { durationMs }));
+              }}
+            />
           </Group>
         </Paper>
       ) : null}

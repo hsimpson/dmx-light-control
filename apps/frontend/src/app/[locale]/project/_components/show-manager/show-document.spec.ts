@@ -9,6 +9,7 @@ import {
   formatShowTime,
   formatShowTimeMs,
   moveAudioClip,
+  parseShowTimeMs,
   removeCue,
   removeLightClip,
   showBeatsMs,
@@ -111,6 +112,26 @@ describe('show document', () => {
     [-20, '0:00.000'],
   ])('GIVEN %i ms WHEN formatted to the millisecond THEN it reads %s', (ms, text) => {
     expect(formatShowTimeMs(ms)).toBe(text);
+  });
+
+  it.each([
+    ['0:11.586', 11_586],
+    ['0:11,586', 11_586],
+    ['0:11.5', 11_500],
+    ['11.586', 11_586],
+    ['11', 11_000],
+    ['1:01', 61_000],
+    [' 125:00.000 ', 7_500_000],
+  ])('GIVEN %s WHEN parsed THEN it is %i ms', (text, ms) => {
+    expect(parseShowTimeMs(text)).toBe(ms);
+  });
+
+  it.each(['', 'abc', '1:75', '0:11.5867', '-0:01', '1:2:03'])('GIVEN %j WHEN parsed THEN it is rejected', text => {
+    expect(parseShowTimeMs(text)).toBeNull();
+  });
+
+  it.each([0, 11_586, 61_005, 7_500_123])('GIVEN %i ms WHEN formatted and parsed back THEN it is unchanged', ms => {
+    expect(parseShowTimeMs(formatShowTimeMs(ms))).toBe(ms);
   });
 
   it('GIVEN a loaded show with typenames WHEN turned into input THEN only input fields remain', () => {

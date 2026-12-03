@@ -147,14 +147,119 @@ describe('ShowManagerView', () => {
     });
   });
 
-  it('GIVEN a show WHEN a clip is selected THEN its start, duration and end show to the millisecond', async () => {
-    renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+  const selectClip = async () => {
+    const rendered = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
       apolloMocks: [showsQuery([show]), projectQuery],
     });
-
     fireEvent.pointerDown(await screen.findByRole('button', { name: 'Chase' }));
+    const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
+    await screen.findByRole('textbox', { name: 'Start' });
+    return { ...rendered, field };
+  };
 
-    expect(await screen.findByText('Start 0:00.500 · Duration 0:04.000 · End 0:04.500')).toBeInTheDocument();
+  const retype = async (user: ReturnType<typeof renderWithProviders>['user'], input: HTMLElement, text: string) => {
+    await user.clear(input);
+    await user.type(input, text);
+  };
+
+  it('GIVEN a show WHEN a clip is selected THEN its start, duration and end show to the millisecond', async () => {
+    const { field } = await selectClip();
+
+    expect(field('Start')).toHaveValue('0:00.500');
+    expect(field('Duration')).toHaveValue('0:04.000');
+    expect(field('End')).toHaveValue('0:04.500');
+  });
+
+  it('GIVEN a selected clip WHEN a start is typed THEN the clip moves and keeps its duration', async () => {
+    const { user, field } = await selectClip();
+
+    await retype(user, field('Start'), '0:02{Enter}');
+
+    expect(field('Start')).toHaveValue('0:02.000');
+    expect(field('Duration')).toHaveValue('0:04.000');
+    expect(field('End')).toHaveValue('0:06.000');
+    expect(screen.getByText('Unsaved changes play after saving')).toBeInTheDocument();
+  });
+
+  it('GIVEN a selected clip WHEN an end is typed THEN the clip resizes and keeps its start', async () => {
+    const { user, field } = await selectClip();
+
+    await retype(user, field('End'), '0:10,250');
+    await user.tab();
+
+    expect(field('Start')).toHaveValue('0:00.500');
+    expect(field('Duration')).toHaveValue('0:09.750');
+    expect(field('End')).toHaveValue('0:10.250');
+  });
+
+  it('GIVEN a selected clip WHEN a too short duration is typed THEN it is clamped to the minimum', async () => {
+    const { user, field } = await selectClip();
+
+    await retype(user, field('Duration'), '0:00.050{Enter}');
+
+    expect(field('Duration')).toHaveValue('0:00.100');
+  });
+
+  it('GIVEN a selected clip WHEN an invalid time is typed THEN an error shows and the clip stays', async () => {
+    const { user, field } = await selectClip();
+
+    await retype(user, field('Start'), 'abc{Enter}');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Use m:ss.mmm, e.g. 0:11.586');
+    expect(field('End')).toHaveValue('0:04.500');
+    expect(screen.queryByText('Unsaved changes play after saving')).not.toBeInTheDocument();
+  });
+
+  it('GIVEN a typed time WHEN Escape is pressed THEN the clip time shows again', async () => {
+    const { user, field } = await selectClip();
+
+    await retype(user, field('Start'), '0:09{Escape}');
+
+    expect(field('Start')).toHaveValue('0:00.500');
+    expect(field('End')).toHaveValue('0:04.500');
+  });
+
+  it('GIVEN a typed start WHEN another clip is clicked THEN the typed start is kept', async () => {
+    const twoClips = {
+      ...show,
+      lightTracks: show.lightTracks.map(track => ({
+        ...track,
+        clips: [...track.clips, ...track.clips.map(clip => ({ ...clip, id: 'clip-2', startMs: 8000 }))],
+      })),
+    };
+    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [showsQuery([twoClips]), projectQuery],
+    });
+    const clips = await screen.findAllByRole('button', { name: 'Chase' });
+    const press = (index: number) => {
+      const clip = clips[index];
+      if (!clip) throw new Error(`no clip ${index}`);
+      fireEvent.pointerDown(clip);
+      fireEvent.pointerUp(window);
+    };
+    press(0);
+
+    await retype(user, await screen.findByRole('textbox', { name: 'Start' }), '0:02');
+    press(1);
+    press(0);
+
+    expect(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('0:02.000');
+  });
+
+  it('GIVEN a selected clip WHEN a time past the show limit is typed THEN it is capped at 12 hours', async () => {
+    const { user, field } = await selectClip();
+
+    await retype(user, field('Start'), '1000:00{Enter}');
+
+    expect(field('Start')).toHaveValue('720:00.000');
+  });
+
+  it('GIVEN a time field WHEN Delete is pressed in it THEN the clip stays', async () => {
+    const { user, field } = await selectClip();
+
+    await user.type(field('Start'), '{Delete}');
+
+    expect(screen.getByRole('button', { name: 'Chase' })).toBeInTheDocument();
   });
 
   it('GIVEN a show WHEN a cue is added THEN it appears at the playhead and can be renamed', async () => {
