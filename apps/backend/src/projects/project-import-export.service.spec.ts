@@ -57,10 +57,11 @@ describe('ProjectImportExportService', () => {
       projectRepository as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(service.exportProjects()).resolves.toEqual({
-      schemaVersion: 13,
+      schemaVersion: 14,
       projects: [
         {
           publicId: 'proj-1',
@@ -74,6 +75,7 @@ describe('ProjectImportExportService', () => {
           projectFixtures: [],
           project3dObjects: [],
           projectFunctions: [],
+          shows: [],
           ...timestamps,
         },
       ],
@@ -87,6 +89,7 @@ describe('ProjectImportExportService', () => {
       { findMany: vi.fn() } as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -105,6 +108,7 @@ describe('ProjectImportExportService', () => {
       { findMany: vi.fn().mockResolvedValue([]) } as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -133,6 +137,7 @@ describe('ProjectImportExportService', () => {
       projectRepository as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -165,6 +170,7 @@ describe('ProjectImportExportService', () => {
       projectRepository as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -201,6 +207,7 @@ describe('ProjectImportExportService', () => {
       { findMany: vi.fn() } as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -230,6 +237,7 @@ describe('ProjectImportExportService', () => {
       { findMany: vi.fn() } as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -265,6 +273,7 @@ describe('ProjectImportExportService', () => {
       { findMany: vi.fn() } as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -315,6 +324,7 @@ describe('ProjectImportExportService', () => {
       projectRepository as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(
@@ -374,6 +384,7 @@ describe('ProjectImportExportService', () => {
       { findMany: vi.fn() } as unknown as ProjectRepository,
       {} as unknown as ProjectFixtureRepository,
       {} as never,
+      { emit: vi.fn() } as never,
     );
 
     await expect(

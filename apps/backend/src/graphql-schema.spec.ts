@@ -60,7 +60,7 @@ describe('GraphQL schema generation', () => {
     expect(fixtureDto?.getFields().beamAngle).toBeDefined();
     expect(fixtureDto?.getFields().picturePath).toBeDefined();
     expect(schema.getMutationType()?.getFields().createProject).toBeDefined();
-    expect(schema.getQueryType()?.getFields().exportProjects).toBeDefined();
+    expect(schema.getQueryType()?.getFields().exportProjects).toBeUndefined();
     expect(schema.getQueryType()?.getFields().availableIoDevices).toBeDefined();
     expect(schema.getQueryType()?.getFields().ioDevices).toBeDefined();
     expect(schema.getMutationType()?.getFields().activateProject).toBeDefined();
@@ -70,7 +70,7 @@ describe('GraphQL schema generation', () => {
     expect(schema.getQueryType()?.getFields().midiMappings).toBeDefined();
     expect(schema.getMutationType()?.getFields().addMidiMappingEntry).toBeDefined();
     expect(schema.getType('MidiControlType')).toBeDefined();
-    expect(schema.getMutationType()?.getFields().importProjects).toBeDefined();
+    expect(schema.getMutationType()?.getFields().importProjects).toBeUndefined();
     expect(schema.getMutationType()?.getFields().updateProject).toBeDefined();
     expect(schema.getMutationType()?.getFields().updateProjectVirtualConsole).toBeDefined();
     expect(schema.getType('VirtualConsoleDto')).toBeDefined();

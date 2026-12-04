@@ -1,4 +1,5 @@
 import { InjectDb } from '@/db/drizzle-db/drizzle-db.provider';
+import { AppEventEmitter } from '@/events/app-event-emitter';
 import { optionalImportTimestamps } from '@/db/import-timestamps.input';
 import { relations } from '@/db/relations';
 import { fixture, fixtureChannelAssignment, fixtureChannelMode } from '@/fixtures/entities';
@@ -30,6 +31,7 @@ import {
   assertVirtualConsoleChannelBindings,
   assertVirtualConsoleFunctionBindings,
   remapVirtualConsoleBindingsForImport,
+  keepShowBindings,
   remapVirtualConsoleFunctionsForImport,
   sanitizeVirtualConsoleForImport,
   stripVirtualConsoleBindingHints,
@@ -37,6 +39,8 @@ import {
   type VirtualConsoleImportBindingHints,
 } from '@/projects/virtual-console.validation';
 import { VirtualConsoleDocument } from '@/projects/virtual-console';
+import { show, showAudioClip } from '@/shows/entities';
+import { audioClipsOverlap, clipFunctionIds } from '@/shows/show';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { eq, InferSelectModel } from 'drizzle-orm';
@@ -94,6 +98,7 @@ export class ProjectImportExportService {
     private readonly projectRepository: ProjectRepository,
     private readonly projectFixtureRepository: ProjectFixtureRepository,
     private readonly midiMappingRepository: MidiMappingRepository,
+    private readonly eventEmitter: AppEventEmitter,
   ) {}
 
   public async exportProjects(): Promise<ProjectExportDocument> {
@@ -107,18 +112,24 @@ export class ProjectImportExportService {
   }> {
     assertImportDocument(document);
 
-    const importedPublicIds = await this.db.transaction(async tx => {
+    const { importedPublicIds, removedShowPublicIds } = await this.db.transaction(async tx => {
       const publicIds: string[] = [];
+      const removedShows: string[] = [];
       for (const incoming of document.projects) {
         this.assignFunctionPublicIds(incoming);
+        this.assignShowPublicIds(incoming);
         const row = await this.upsertProject(tx, incoming);
         await this.replaceProjectFixtures(tx, row, incoming);
         await this.replaceProject3dObjects(tx, row, incoming);
         await this.replaceProjectFunctions(tx, row, incoming);
+        removedShows.push(...(await this.replaceProjectShows(tx, row, incoming)));
         publicIds.push(row.publicId ?? incoming.publicId ?? incoming.name);
       }
-      return publicIds;
+      return { importedPublicIds: publicIds, removedShowPublicIds: removedShows };
     });
+    if (removedShowPublicIds.length > 0) {
+      this.eventEmitter.emit('shows.removed', { showPublicIds: removedShowPublicIds });
+    }
 
     const projects = await this.projectRepository.findMany();
     const imported = new Set(importedPublicIds);
@@ -360,6 +371,10 @@ export class ProjectImportExportService {
       return virtualConsole;
     }
     const bindingFixtures = await this.bindingFixturesForImport(tx, incoming);
+    // A show control keeps its show only when the project has it after the import.
+    const existingShows = incoming.shows
+      ? new Set(incoming.shows.flatMap(entry => (entry.publicId ? [entry.publicId] : [])))
+      : await this.existingShowIds(tx, incoming.publicId);
     const importHints = this.importBindingHints(incoming);
     const sanitized = sanitizeVirtualConsoleForImport(virtualConsole);
     const functionsRemapped = remapVirtualConsoleFunctionsForImport(sanitized, this.importFunctions(incoming));
@@ -369,16 +384,107 @@ export class ProjectImportExportService {
       async assignmentPublicId => await this.findAssignmentChannelNumber(tx, assignmentPublicId),
       importHints,
     );
-    const stored = stripVirtualConsoleBindingHints(remapped);
+    const stored = keepShowBindings(stripVirtualConsoleBindingHints(remapped), id => existingShows.has(id));
     assertValidVirtualConsole(stored);
     assertVirtualConsoleChannelBindings(stored, bindingFixtures);
     assertVirtualConsoleFunctionBindings(stored, new Set(this.importFunctions(incoming).map(fn => fn.publicId)));
     return stored;
   }
 
+  private async existingShowIds(tx: Tx, projectPublicId: string | null | undefined): Promise<Set<string>> {
+    if (!projectPublicId) return new Set();
+    const existing = await tx.query.project.findFirst({
+      where: { publicId: projectPublicId },
+      with: { shows: { columns: { publicId: true } } },
+    });
+    return new Set((existing?.shows ?? []).flatMap(entry => (entry.publicId ? [entry.publicId] : [])));
+  }
+
   private assignFunctionPublicIds(incoming: ImportProjectsInput['projects'][number]): void {
     for (const fn of incoming.projectFunctions ?? []) {
       fn.publicId ??= randomUUID();
+    }
+  }
+
+  private assignShowPublicIds(incoming: ImportProjectsInput['projects'][number]): void {
+    for (const entry of incoming.shows ?? []) {
+      entry.publicId ??= randomUUID();
+    }
+  }
+
+  /** Replaces the project's shows when the document has them; returns the shows that are gone. */
+  private async replaceProjectShows(
+    tx: Tx,
+    projectRow: ProjectRow,
+    incoming: ImportProjectsInput['projects'][number],
+  ): Promise<string[]> {
+    const projectId = projectRow.id;
+    if (!incoming.shows || projectId === null) {
+      return [];
+    }
+    const stored = await tx.select({ publicId: show.publicId }).from(show).where(eq(show.projectId, projectId));
+    await tx.delete(show).where(eq(show.projectId, projectId));
+
+    const functionIds = new Set(this.importFunctions(incoming).map(fn => fn.publicId));
+    for (const entry of incoming.shows) {
+      this.assertImportShow(entry, functionIds, incoming.name);
+      try {
+        const [row] = await tx
+          .insert(show)
+          .values({
+            projectId,
+            name: entry.name.trim(),
+            lightTracks: entry.lightTracks,
+            cues: entry.cues.toSorted((a, b) => a.ms - b.ms),
+            ...optionalPublicId(entry.publicId),
+            ...optionalImportTimestamps(entry),
+          })
+          .returning({ id: show.id });
+        const showId = row?.id;
+        if (showId === undefined || showId === null) {
+          throw new ProjectImportConflictException(`Failed to import show "${entry.name}"`);
+        }
+        for (const clip of entry.audioClips) {
+          await tx.insert(showAudioClip).values({
+            showId,
+            publicId: clip.publicId,
+            fileName: clip.fileName,
+            startMs: clip.startMs,
+            durationMs: clip.durationMs,
+            beatsMs: clip.beatsMs,
+            peaks: clip.peaks,
+            ...optionalImportTimestamps(clip),
+          });
+        }
+      } catch (error) {
+        if (isPostgresUniqueViolation(error)) {
+          throw new ProjectImportConflictException(
+            `Show "${entry.name}" or one of its audio clips already exists in another project or twice in "${incoming.name}"`,
+          );
+        }
+        throw error;
+      }
+    }
+
+    const kept = new Set(incoming.shows.map(entry => entry.publicId));
+    return stored.flatMap(row => (row.publicId && !kept.has(row.publicId) ? [row.publicId] : []));
+  }
+
+  private assertImportShow(
+    entry: NonNullable<ImportProjectsInput['projects'][number]['shows']>[number],
+    functionIds: ReadonlySet<string>,
+    projectName: string,
+  ): void {
+    const unknown = [...clipFunctionIds(entry.lightTracks)].filter(id => !functionIds.has(id));
+    if (unknown.length > 0) {
+      throw new ProjectImportConflictException(
+        `Show "${entry.name}" in project "${projectName}" uses unknown functions ${unknown.join(', ')}`,
+      );
+    }
+    if (audioClipsOverlap(entry.audioClips)) {
+      throw new ProjectImportConflictException(
+        `Show "${entry.name}" in project "${projectName}" has overlapping audio clips`,
+      );
     }
   }
 

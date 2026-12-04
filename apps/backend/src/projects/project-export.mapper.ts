@@ -4,8 +4,9 @@ import { ProjectEnvironmentType } from '@/projects/project-environment';
 import { ProjectFunctionType, SequenceProperties } from '@/projects/project-function';
 import { VirtualConsoleDocument } from '@/projects/virtual-console';
 import { enrichVirtualConsoleForExport } from '@/projects/virtual-console.validation';
+import type { ShowCue, ShowLightTrack } from '@/shows/show';
 
-export const PROJECT_EXPORT_SCHEMA_VERSION = 13;
+export const PROJECT_EXPORT_SCHEMA_VERSION = 14;
 
 export type ProjectExportFixtureChannelAssignment = {
   publicId: string;
@@ -40,6 +41,23 @@ export type ProjectExportFunction = {
   sequence: SequenceProperties;
 } & ExportTimestamps;
 
+export type ProjectExportShowAudioClip = {
+  publicId: string;
+  fileName: string;
+  startMs: number;
+  durationMs: number;
+  beatsMs: number[];
+  peaks: number[];
+} & ExportTimestamps;
+
+export type ProjectExportShow = {
+  publicId: string;
+  name: string;
+  lightTracks: ShowLightTrack[];
+  cues: ShowCue[];
+  audioClips: ProjectExportShowAudioClip[];
+} & ExportTimestamps;
+
 export type ProjectExportProject = {
   publicId: string;
   name: string;
@@ -52,6 +70,7 @@ export type ProjectExportProject = {
   projectFixtures: ProjectExportFixture[];
   project3dObjects: ProjectExport3dObject[];
   projectFunctions: ProjectExportFunction[];
+  shows: ProjectExportShow[];
 } & ExportTimestamps;
 
 export type ProjectExportDocument = {
@@ -91,6 +110,21 @@ export type ProjectExportFunctionSource = {
   properties: { sequence: SequenceProperties };
 } & ExportTimestampSource;
 
+export type ProjectExportShowSource = {
+  publicId: string | null;
+  name: string;
+  lightTracks: ShowLightTrack[];
+  cues: ShowCue[];
+  audioClips: ({
+    publicId: string | null;
+    fileName: string;
+    startMs: number;
+    durationMs: number;
+    beatsMs: number[];
+    peaks: number[];
+  } & ExportTimestampSource)[];
+} & ExportTimestampSource;
+
 export type ProjectExportSource = {
   publicId: string | null;
   name: string;
@@ -103,6 +137,7 @@ export type ProjectExportSource = {
   projectFixtures?: ProjectExportFixtureSource[];
   project3dObjects?: ProjectExport3dObjectSource[];
   projectFunctions?: ProjectExportFunctionSource[];
+  shows?: ProjectExportShowSource[];
 } & ExportTimestampSource;
 
 function mapProjectFixtureToExport(fixture: ProjectExportFixtureSource): ProjectExportFixture {
@@ -154,6 +189,27 @@ function mapProject3dObjectToExport(object: ProjectExport3dObjectSource): Projec
   };
 }
 
+function mapShowToExport(show: ProjectExportShowSource): ProjectExportShow {
+  return {
+    publicId: show.publicId ?? '',
+    name: show.name,
+    lightTracks: show.lightTracks,
+    cues: show.cues,
+    audioClips: show.audioClips
+      .map(clip => ({
+        publicId: clip.publicId ?? '',
+        fileName: clip.fileName,
+        startMs: clip.startMs,
+        durationMs: clip.durationMs,
+        beatsMs: clip.beatsMs,
+        peaks: clip.peaks,
+        ...mapExportTimestamps(clip),
+      }))
+      .sort((left, right) => left.startMs - right.startMs),
+    ...mapExportTimestamps(show),
+  };
+}
+
 export function mapProjectsToExportDocument(projects: ProjectExportSource[]): ProjectExportDocument {
   return {
     schemaVersion: PROJECT_EXPORT_SCHEMA_VERSION,
@@ -180,6 +236,9 @@ export function mapProjectsToExportDocument(projects: ProjectExportSource[]): Pr
         projectFunctions: [...(project.projectFunctions ?? [])]
           .map(mapProjectFunctionToExport)
           .sort((left, right) => left.name.localeCompare(right.name) || left.publicId.localeCompare(right.publicId)),
+        shows: [...(project.shows ?? [])]
+          .map(mapShowToExport)
+          .sort((left, right) => left.name.localeCompare(right.name)),
         ...mapExportTimestamps(project),
       }))
       .sort((left, right) => left.name.localeCompare(right.name) || left.publicId.localeCompare(right.publicId)),

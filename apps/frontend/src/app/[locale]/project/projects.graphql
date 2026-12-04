@@ -83,6 +83,7 @@ fragment VirtualConsoleControlFields on VirtualConsoleControlDto {
     fadeOut
   }
   fadeMaxMs
+  showPublicId
 }
 
 fragment VirtualConsoleFields on VirtualConsoleDto {
@@ -225,6 +226,7 @@ fragment ProjectFunctionFields on ProjectFunctionDto {
     direction
     runOrder
     fixturePublicIds
+    stopFadeOut
     steps {
       fadeIn
       hold
@@ -300,84 +302,6 @@ mutation DeleteProject3dObject($publicId: UUID!) {
   }
 }
 
-query ExportProjects {
-  exportProjects {
-    schemaVersion
-    projects {
-      publicId
-      name
-      environmentType
-      roomWidth
-      roomLength
-      roomHeight
-      createdAt
-      updatedAt
-      projectFixtures {
-        publicId
-        startAddress
-        fixturePublicId
-        channelModePublicId
-        transform
-        createdAt
-        updatedAt
-        channelAssignments {
-          publicId
-          channelNumber
-          channelDefinitionPublicId
-        }
-      }
-      project3dObjects {
-        publicId
-        name
-        sceneObjectTypePublicId
-        sceneObjectTypeName
-        sizeX
-        sizeY
-        sizeZ
-        transform
-        createdAt
-        updatedAt
-      }
-      projectFunctions {
-        publicId
-        name
-        type
-        createdAt
-        updatedAt
-        sequence {
-          direction
-          runOrder
-          fixturePublicIds
-          steps {
-            fadeIn
-            hold
-            fadeOut
-            dmxValues {
-              channel
-              value
-            }
-          }
-        }
-      }
-      virtualConsole {
-        ...VirtualConsoleFields
-      }
-      ioDevices {
-        kind
-        name
-        manufacturer
-        serial
-        vendorId
-        productId
-        usbLocation
-        customName
-        midiMappingPublicId
-        audioChannels
-      }
-    }
-  }
-}
-
 mutation AddProjectFunction($input: AddProjectFunctionInput!) {
   addProjectFunction(input: $input) {
     ...ProjectFunctionFields
@@ -394,15 +318,6 @@ mutation DeleteProjectFunction($publicId: UUID!) {
   deleteProjectFunction(publicId: $publicId) {
     publicId
     deleted
-  }
-}
-
-mutation ImportProjects($document: ImportProjectsInput!) {
-  importProjects(document: $document) {
-    importedCount
-    projects {
-      ...ProjectFields
-    }
   }
 }
 

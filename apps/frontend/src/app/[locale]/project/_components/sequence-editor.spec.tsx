@@ -36,6 +36,7 @@ const initial = (): ProjectFunctionDraft => ({
   runOrder: 'loop',
   steps: [{ key: 's1', fadeIn: 0, hold: 0, fadeOut: 0, dmxValues: [] }],
   fixturePublicIds: ['par'],
+  stopFadeOut: 0,
 });
 
 describe('SequenceEditor', () => {
@@ -61,6 +62,20 @@ describe('SequenceEditor', () => {
         steps: [expect.objectContaining({ dmxValues: [expect.objectContaining({ channel: 1, value: 200 })] })],
       }),
     );
+  });
+
+  it('GIVEN a fade-out on stop WHEN saved THEN the draft carries it', async () => {
+    const onSave = vi.fn().mockResolvedValue(true);
+    const { user } = renderWithProviders(
+      <SequenceEditor fixtures={fixtures} initial={initial()} saving={false} onSave={onSave} onLeave={vi.fn()} />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Fade out on stop (ms)' });
+
+    await user.clear(input);
+    await user.type(input, '500');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ stopFadeOut: 500 }));
   });
 
   it('shows the selected step on channel sliders while live', async () => {

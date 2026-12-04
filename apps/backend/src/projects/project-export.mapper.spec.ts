@@ -36,7 +36,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 13,
+      schemaVersion: 14,
       projects: [
         {
           publicId: 'a',
@@ -50,6 +50,7 @@ describe('mapProjectsToExportDocument', () => {
           projectFixtures: [],
           project3dObjects: [],
           projectFunctions: [],
+          shows: [],
           ...timestamps,
         },
         {
@@ -64,6 +65,7 @@ describe('mapProjectsToExportDocument', () => {
           projectFixtures: [],
           project3dObjects: [],
           projectFunctions: [],
+          shows: [],
           ...timestamps,
         },
       ],
@@ -106,7 +108,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 13,
+      schemaVersion: 14,
       projects: [
         {
           publicId: '',
@@ -141,6 +143,7 @@ describe('mapProjectsToExportDocument', () => {
             },
           ],
           projectFunctions: [],
+          shows: [],
           ...timestamps,
         },
       ],
@@ -258,7 +261,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 13,
+      schemaVersion: 14,
       projects: [
         {
           publicId: 'p',
@@ -312,6 +315,7 @@ describe('mapProjectsToExportDocument', () => {
             },
           ],
           projectFunctions: [],
+          shows: [],
           ...timestamps,
         },
       ],

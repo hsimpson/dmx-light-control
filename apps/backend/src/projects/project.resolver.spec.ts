@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { identityTransform } from './project-3d-object.transform';
 import { ProjectEnvironmentType } from './project-environment';
-import { ProjectImportExportService } from './project-import-export.service';
 import { ProjectResolver } from './project.resolver';
 import { ProjectService } from './project.service';
 
@@ -21,17 +20,9 @@ describe('ProjectResolver', () => {
       addProject3dObject: vi.fn(),
       updateProject3dObject: vi.fn(),
       deleteProject3dObjectByPublicId: vi.fn(),
-      refreshActiveProject: vi.fn(),
     };
-    const projectImportExportService = {
-      exportProjects: vi.fn(),
-      importProjects: vi.fn(),
-    };
-    const resolver = new ProjectResolver(
-      projectService as unknown as ProjectService,
-      projectImportExportService as unknown as ProjectImportExportService,
-    );
-    return { resolver, projectService, projectImportExportService };
+    const resolver = new ProjectResolver(projectService as unknown as ProjectService);
+    return { resolver, projectService };
   }
 
   it('getAllProjects maps service rows to DTOs', async () => {
@@ -56,12 +47,6 @@ describe('ProjectResolver', () => {
     const { resolver, projectService } = build();
     projectService.getSceneObjectTypes.mockResolvedValue([{ publicId: 'type', name: 'Box' }]);
     await expect(resolver.getSceneObjectTypes()).resolves.toEqual([{ publicId: 'type', name: 'Box' }]);
-  });
-
-  it('exportProjects maps the versioned document', async () => {
-    const { resolver, projectImportExportService } = build();
-    projectImportExportService.exportProjects.mockResolvedValue({ schemaVersion: 9, projects: [] });
-    await expect(resolver.exportProjects()).resolves.toEqual({ schemaVersion: 9, projects: [] });
   });
 
   it('createProject and updateProject map service rows to DTOs', async () => {
@@ -99,21 +84,6 @@ describe('ProjectResolver', () => {
     const { resolver, projectService } = build();
     projectService.deleteProjectByPublicId.mockResolvedValue({ publicId: 'p', deleted: true });
     await expect(resolver.deleteProjectByPublicId('p')).resolves.toEqual({ publicId: 'p', deleted: true });
-  });
-
-  it('importProjects maps imported projects into the payload', async () => {
-    const { resolver, projectService, projectImportExportService } = build();
-    projectImportExportService.importProjects.mockResolvedValue({
-      importedCount: 1,
-      projects: [{ publicId: 'p', name: 'Imported' }],
-    });
-    await expect(
-      resolver.importProjects({ schemaVersion: 1, projects: [{ publicId: 'p', name: 'Imported' }] }),
-    ).resolves.toEqual({
-      importedCount: 1,
-      projects: [{ publicId: 'p', name: 'Imported' }],
-    });
-    expect(projectService.refreshActiveProject).toHaveBeenCalled();
   });
 
   it('fixture mutations map service rows to DTOs', async () => {

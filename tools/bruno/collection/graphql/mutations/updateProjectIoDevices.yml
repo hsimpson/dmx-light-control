@@ -1,7 +1,7 @@
 info:
   name: updateProjectIoDevices
   type: graphql
-  seq: 29
+  seq: 30
 
 graphql:
   method: POST
@@ -95,6 +95,7 @@ graphql:
                 fadeOut
                 hold
               }
+              stopFadeOut
             }
             type
             updatedAt
@@ -132,6 +133,7 @@ graphql:
                 midiDeviceSerials
                 midiEntryPublicId
                 orientation
+                showPublicId
                 tapTiming
                 type
                 upperLimit

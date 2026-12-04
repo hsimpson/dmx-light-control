@@ -235,6 +235,36 @@ const ledPalettesDto = ({ rgb, single }: { rgb?: MockedLedPalette; single?: Mock
   return { __typename: 'MidiLedPalettesDto', rgb: palette(rgb), single: palette(single) };
 };
 
+type MockedShow = {
+  publicId: string;
+  name: string;
+  lightTracks: {
+    id: string;
+    name: string;
+    clips: { id: string; functionPublicId: string; startMs: number; durationMs: number; followBeat: boolean }[];
+  }[];
+  cues: { id: string; name: string; ms: number }[];
+};
+
+// Audio clips need the backend's decoder, so mocked shows have none.
+const showDto = (show: MockedShow) => ({
+  __typename: 'ShowDto',
+  publicId: show.publicId,
+  name: show.name,
+  durationMs: Math.max(
+    0,
+    ...show.lightTracks.flatMap(track => track.clips.map(clip => clip.startMs + clip.durationMs)),
+  ),
+  beatsMs: [],
+  audioClips: [],
+  lightTracks: show.lightTracks.map(track => ({
+    __typename: 'ShowLightTrackDto',
+    ...track,
+    clips: track.clips.map(clip => ({ __typename: 'ShowLightClipDto', ...clip })),
+  })),
+  cues: show.cues.map(cue => ({ __typename: 'ShowCueDto', ...cue })),
+});
+
 export const mockGraphql = async (page: Page) => {
   const fixtures = [mockedFixture];
   const projects: (typeof mockedProject)[] = [{ ...mockedProject }];
@@ -245,6 +275,7 @@ export const mockGraphql = async (page: Page) => {
   const projectIoDevices: Record<string, MockedIoDevice[]> = { [mockedProject.publicId]: [] };
   let activeProjectPublicId: string | null = null;
   const midiMappings = [{ ...mockedMidiMapping, entries: [] as MockedMidiMappingEntry[] }];
+  const shows: MockedShow[] = [];
 
   await page.route('**/graphql', async route => {
     if (route.request().method() === 'OPTIONS') {
@@ -281,6 +312,8 @@ export const mockGraphql = async (page: Page) => {
           feedback?: MockedMidiMappingEntry['feedback'];
           ledType?: string | null;
           ledPalettes?: { rgb?: MockedLedPalette; single?: MockedLedPalette };
+          lightTracks?: MockedShow['lightTracks'];
+          cues?: MockedShow['cues'];
         };
         document?: { schemaVersion: number; projects: { publicId?: string; name: string }[] };
       };
@@ -337,6 +370,30 @@ export const mockGraphql = async (page: Page) => {
       };
       mapping?.entries.push(entry);
       body = { data: { addMidiMappingEntry: entry } };
+    } else if (postData.operationName === 'GetShows') {
+      body = { data: { shows: shows.map(showDto) } };
+    } else if (postData.operationName === 'AddShow') {
+      const show: MockedShow = {
+        publicId: `show-${shows.length + 1}`,
+        name: postData.variables?.input?.name ?? '',
+        lightTracks: [],
+        cues: [],
+      };
+      shows.push(show);
+      body = { data: { addShow: showDto(show) } };
+    } else if (postData.operationName === 'UpdateShow') {
+      const input = postData.variables?.input;
+      const show = shows.find(candidate => candidate.publicId === input?.publicId);
+      if (show) {
+        show.name = input?.name ?? show.name;
+        show.lightTracks = input?.lightTracks ?? show.lightTracks;
+        show.cues = input?.cues ?? show.cues;
+      }
+      body = { data: { updateShow: show ? showDto(show) : null } };
+    } else if (postData.operationName === 'DeleteShow') {
+      const index = shows.findIndex(show => show.publicId === postData.variables?.publicId);
+      if (index >= 0) shows.splice(index, 1);
+      body = { data: { deleteShow: { publicId: postData.variables?.publicId, deleted: index >= 0 } } };
     } else if (postData.operationName === 'ActivateProject') {
       activeProjectPublicId = postData.variables?.publicId ?? null;
       body = { data: { activateProject: { __typename: 'ProjectDto', publicId: activeProjectPublicId } } };
@@ -375,56 +432,6 @@ export const mockGraphql = async (page: Page) => {
             __typename: 'ProjectDto',
             publicId,
             ioDevices: projectIoDevices[publicId].map(ioDeviceDto),
-          },
-        },
-      };
-    } else if (postData.operationName === 'ExportProjects' || postData.query?.includes('exportProjects')) {
-      body = {
-        data: {
-          exportProjects: {
-            schemaVersion: 7,
-            projects: projects.map(project => ({
-              publicId: project.publicId,
-              name: project.name,
-              environmentType: project.environmentType,
-              roomWidth: project.roomWidth,
-              roomLength: project.roomLength,
-              roomHeight: project.roomHeight,
-              createdAt: project.createdAt,
-              updatedAt: project.updatedAt,
-              projectFixtures: projectFixtures[project.publicId] ?? [],
-              project3dObjects: [],
-            })),
-          },
-        },
-      };
-    } else if (postData.operationName === 'ImportProjects' || postData.query?.includes('importProjects')) {
-      const incoming = postData.variables?.document?.projects ?? [];
-      for (const item of incoming) {
-        const existing = item.publicId
-          ? projects.find(project => project.publicId === item.publicId)
-          : projects.find(project => project.name === item.name);
-        if (existing) {
-          existing.name = item.name;
-        } else {
-          projects.push({
-            __typename: 'ProjectDto',
-            publicId: item.publicId ?? `proj-${projects.length + 1}`,
-            name: item.name,
-            environmentType: 'Room',
-            roomWidth: 10,
-            roomLength: 8,
-            roomHeight: 5,
-            createdAt: now,
-            updatedAt: now,
-          });
-        }
-      }
-      body = {
-        data: {
-          importProjects: {
-            importedCount: incoming.length,
-            projects: [...projects],
           },
         },
       };

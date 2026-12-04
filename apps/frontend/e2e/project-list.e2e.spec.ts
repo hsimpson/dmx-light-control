@@ -11,11 +11,21 @@ test.describe('project list', () => {
     await expect(page.getByText(mockedProject.name)).toBeVisible();
   });
 
-  test('exports mocked projects', async ({ page }) => {
+  test('exports the projects as a zip download', async ({ page }) => {
+    await page.route('**/projects/export.zip', async route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/zip',
+        headers: { 'content-disposition': 'attachment; filename="projects.zip"' },
+        body: Buffer.from('PK'),
+      }),
+    );
     await page.goto('/de/project/list');
-    await expect(page.getByRole('button', { name: 'Projekte exportieren' })).toBeVisible();
-    await page.getByRole('button', { name: 'Projekte exportieren' }).click();
-    await expect(page.getByText('Projekte exportiert')).toBeVisible();
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Projekte exportieren' }).click();
+
+    expect((await download).suggestedFilename()).toBe('projects.zip');
   });
 
   test('creates a project from the dialog', async ({ page }) => {

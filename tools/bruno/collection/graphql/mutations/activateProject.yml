@@ -95,6 +95,7 @@ graphql:
                 fadeOut
                 hold
               }
+              stopFadeOut
             }
             type
             updatedAt
@@ -132,6 +133,7 @@ graphql:
                 midiDeviceSerials
                 midiEntryPublicId
                 orientation
+                showPublicId
                 tapTiming
                 type
                 upperLimit

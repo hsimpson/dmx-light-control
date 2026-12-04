@@ -1,9 +1,9 @@
 /* eslint-disable */
+import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 export type AddMidiMappingEntryInput = {
   /** MIDI channel (0-15) */
   channel: number;
@@ -60,6 +60,13 @@ export type AddProjectFunctionInput = {
   sequence?: SequencePropertiesInput | null | undefined;
   /** The function type */
   type: ProjectFunctionType;
+};
+
+export type AddShowInput = {
+  /** Unique name within the project */
+  name: string;
+  /** The public ID of the project */
+  projectPublicId: string;
 };
 
 export type CreateFixtureInput = {
@@ -259,114 +266,12 @@ export type ImportMidiMappingsInput = {
   schemaVersion: number;
 };
 
-export type ImportProject3dObjectInput = {
-  /** The date and time when the entity was created */
-  createdAt?: Date | null | undefined;
-  /** The display name of the 3D object instance */
-  name?: string | null | undefined;
-  /** The public ID of the project 3D object instance */
-  publicId?: string | null | undefined;
-  /** The display name of the scene object type; used when publicId is not found on import */
-  sceneObjectTypeName?: string | null | undefined;
-  /** The public ID of the scene object type */
-  sceneObjectTypePublicId: string;
-  /** Width in meters for scalable objects */
-  sizeX?: number | null | undefined;
-  /** Height in meters for scalable objects */
-  sizeY?: number | null | undefined;
-  /** Length in meters for scalable objects */
-  sizeZ?: number | null | undefined;
-  /** Column-major 4×4 transform (16 values) */
-  transform: Array<number>;
-  /** The date and time when the entity was last updated */
-  updatedAt?: Date | null | undefined;
-};
-
-export type ImportProjectFixtureChannelAssignmentInput = {
-  /** The public ID of the catalog channel definition */
-  channelDefinitionPublicId?: string | null | undefined;
-  /** The 1-based channel number within the fixture mode */
-  channelNumber: number;
-  /** The public ID of the channel assignment at export time */
-  publicId: string;
-};
-
-export type ImportProjectFixtureInput = {
-  /** Channel assignment snapshot from export; used to remap virtual console bindings on import */
-  channelAssignments?: Array<ImportProjectFixtureChannelAssignmentInput> | null | undefined;
-  /** The public ID of the channel mode */
-  channelModePublicId: string;
-  /** The date and time when the entity was created */
-  createdAt?: Date | null | undefined;
-  /** The public ID of the catalog fixture */
-  fixturePublicId: string;
-  /** The public ID of the project fixture instance */
-  publicId?: string | null | undefined;
-  /** The DMX start address of the patched fixture instance */
-  startAddress: number;
-  /** Column-major 4×4 transform (16 values); omitted documents use identity */
-  transform?: Array<number> | null | undefined;
-  /** The date and time when the entity was last updated */
-  updatedAt?: Date | null | undefined;
-};
-
-export type ImportProjectFunctionInput = {
-  /** The date and time when the entity was created */
-  createdAt?: Date | null | undefined;
-  /** Unique name within the project */
-  name: string;
-  /** The public ID of the project function */
-  publicId?: string | null | undefined;
-  /** Sequence properties, required when type is Sequence */
-  sequence?: SequencePropertiesInput | null | undefined;
-  /** The function type */
-  type: ProjectFunctionType;
-  /** The date and time when the entity was last updated */
-  updatedAt?: Date | null | undefined;
-};
-
-export type ImportProjectInput = {
-  /** The date and time when the entity was created */
-  createdAt?: Date | null | undefined;
-  /** The 3D environment used by the project */
-  environmentType?: ProjectEnvironmentType | null | undefined;
-  /** The input/output devices used by this project (schema v11+) */
-  ioDevices?: Array<IoDeviceInput> | null | undefined;
-  /** The name of the project */
-  name: string;
-  /** The 3D scene objects placed in this project */
-  project3dObjects?: Array<ImportProject3dObjectInput> | null | undefined;
-  /** The fixture instances patched into this project */
-  projectFixtures?: Array<ImportProjectFixtureInput> | null | undefined;
-  /** The functions configured in this project */
-  projectFunctions?: Array<ImportProjectFunctionInput> | null | undefined;
-  /** The public ID of the project */
-  publicId?: string | null | undefined;
-  /** Room height in meters */
-  roomHeight?: number | null | undefined;
-  /** Room length in meters */
-  roomLength?: number | null | undefined;
-  /** Room width in meters */
-  roomWidth?: number | null | undefined;
-  /** The date and time when the entity was last updated */
-  updatedAt?: Date | null | undefined;
-  /** The virtual console layout stored with this project */
-  virtualConsole?: VirtualConsoleInput | null | undefined;
-};
-
-export type ImportProjectsInput = {
-  /** The projects to import */
-  projects: Array<ImportProjectInput>;
-  /** The project export document schema version */
-  schemaVersion: number;
-};
-
 export type IoDeviceInput = {
   /** Captured channels of a sound input: 1 (mono) or 2 (stereo) */
   audioChannels?: number | null | undefined;
   /** User-chosen name of this device in the project */
   customName?: string | null | undefined;
-  /** Device kind (DMX serial output, MIDI controller or sound input) */
+  /** Device kind (DMX serial output, MIDI controller, sound input or audio output) */
   kind: IoDeviceKind;
   /** USB manufacturer name */
   manufacturer?: string | null | undefined;
@@ -386,6 +291,7 @@ export type IoDeviceInput = {
 
 /** Kind of input/output device */
 export const enum IoDeviceKind {
+  AudioOutput = 'AudioOutput',
   DmxSerial = 'DmxSerial',
   Midi = 'Midi',
   SoundInput = 'SoundInput',
@@ -497,6 +403,8 @@ export type SequencePropertiesInput = {
   runOrder: SequenceRunOrder;
   /** Steps in order */
   steps: Array<SequenceStepInput>;
+  /** Fade-out in milliseconds when the function stops: intensity channels fade to 0, the others hold. Omit or 0 to stop at once. */
+  stopFadeOut?: number | null | undefined;
 };
 
 /** How a sequence repeats after its last step */
@@ -522,6 +430,44 @@ export type SequenceStepInput = {
   fadeOut: number;
   /** Hold time in milliseconds */
   hold: number;
+};
+
+export type ShowAudioClipPositionInput = {
+  /** The public ID of an audio clip of this show */
+  publicId: string;
+  /** New start on the show timeline in milliseconds */
+  startMs: number;
+};
+
+export type ShowCueInput = {
+  /** Client-generated id of the cue, unique within the show */
+  id: string;
+  /** Position on the show timeline in milliseconds */
+  ms: number;
+  /** Display name of the cue */
+  name: string;
+};
+
+export type ShowLightClipInput = {
+  /** Length of the clip in milliseconds */
+  durationMs: number;
+  /** True steps the function on every beat of the show instead of letting it run free */
+  followBeat: boolean;
+  /** The project function this clip plays */
+  functionPublicId: string;
+  /** Client-generated id of the clip, unique within the show */
+  id: string;
+  /** Start on the show timeline in milliseconds */
+  startMs: number;
+};
+
+export type ShowLightTrackInput = {
+  /** Function clips on this track; they may overlap */
+  clips: Array<ShowLightClipInput>;
+  /** Client-generated id of the track, unique within the show */
+  id: string;
+  /** Display name of the track */
+  name: string;
 };
 
 export type UpdateFixtureChannelAssignmentInput = {
@@ -684,6 +630,19 @@ export type UpdateProjectVirtualConsoleInput = {
   virtualConsole: VirtualConsoleInput;
 };
 
+export type UpdateShowInput = {
+  /** New start positions of audio clips; clips not listed keep their position */
+  audioClips?: Array<ShowAudioClipPositionInput> | null | undefined;
+  /** Replacement cue points. Replaces every cue. */
+  cues?: Array<ShowCueInput> | null | undefined;
+  /** Replacement light tracks. Replaces every track and clip. */
+  lightTracks?: Array<ShowLightTrackInput> | null | undefined;
+  /** Unique name within the project */
+  name?: string | null | undefined;
+  /** The public ID of the show */
+  publicId: string;
+};
+
 export type VirtualConsoleAudioBarInput = {
   /** Fixture channels this bar drives */
   channelBindings?: Array<VirtualConsoleChannelBindingInput> | null | undefined;
@@ -792,6 +751,8 @@ export type VirtualConsoleControlInput = {
   midiEntryPublicId?: string | null | undefined;
   /** Slider orientation */
   orientation?: VirtualConsoleSliderOrientation | null | undefined;
+  /** The show a show control plays */
+  showPublicId?: string | null | undefined;
   /** Step timing of a global tap control, in percent of the time between taps. Null: sequence timing. */
   tapTiming?: VirtualConsoleBeatTimingInput | null | undefined;
   /** Control kind */
@@ -815,6 +776,7 @@ export const enum VirtualConsoleControlType {
   Frame = 'frame',
   GlobalFade = 'globalFade',
   GlobalTap = 'globalTap',
+  Show = 'show',
   Slider = 'slider',
 }
 
@@ -1777,6 +1739,7 @@ export type VirtualConsoleControlFieldsFragment = {
   midiDeviceSerials: Array<string> | null;
   bandCount: number | null;
   fadeMaxMs: number | null;
+  showPublicId: string | null;
   channelBindings: Array<{
     projectFixturePublicId: string;
     channelAssignmentPublicId: string;
@@ -1844,6 +1807,7 @@ export type VirtualConsoleFieldsFragment = {
       midiDeviceSerials: Array<string> | null;
       bandCount: number | null;
       fadeMaxMs: number | null;
+      showPublicId: string | null;
       children: Array<{
         id: string;
         type: VirtualConsoleControlType;
@@ -1870,6 +1834,7 @@ export type VirtualConsoleFieldsFragment = {
         midiDeviceSerials: Array<string> | null;
         bandCount: number | null;
         fadeMaxMs: number | null;
+        showPublicId: string | null;
         children: Array<{
           id: string;
           type: VirtualConsoleControlType;
@@ -1896,6 +1861,7 @@ export type VirtualConsoleFieldsFragment = {
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
           fadeMaxMs: number | null;
+          showPublicId: string | null;
           children: Array<{
             id: string;
             type: VirtualConsoleControlType;
@@ -1922,6 +1888,7 @@ export type VirtualConsoleFieldsFragment = {
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
             fadeMaxMs: number | null;
+            showPublicId: string | null;
             children: Array<{
               id: string;
               type: VirtualConsoleControlType;
@@ -1948,6 +1915,7 @@ export type VirtualConsoleFieldsFragment = {
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
               fadeMaxMs: number | null;
+              showPublicId: string | null;
               children: Array<{
                 id: string;
                 type: VirtualConsoleControlType;
@@ -1974,6 +1942,7 @@ export type VirtualConsoleFieldsFragment = {
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
                 fadeMaxMs: number | null;
+                showPublicId: string | null;
                 children: Array<{
                   id: string;
                   type: VirtualConsoleControlType;
@@ -2000,6 +1969,7 @@ export type VirtualConsoleFieldsFragment = {
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
                   fadeMaxMs: number | null;
+                  showPublicId: string | null;
                   children: Array<{
                     id: string;
                     type: VirtualConsoleControlType;
@@ -2026,6 +1996,7 @@ export type VirtualConsoleFieldsFragment = {
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
                     fadeMaxMs: number | null;
+                    showPublicId: string | null;
                     channelBindings: Array<{
                       projectFixturePublicId: string;
                       channelAssignmentPublicId: string;
@@ -2416,6 +2387,7 @@ export type GetProjectQuery = {
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
           fadeMaxMs: number | null;
+          showPublicId: string | null;
           children: Array<{
             id: string;
             type: VirtualConsoleControlType;
@@ -2442,6 +2414,7 @@ export type GetProjectQuery = {
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
             fadeMaxMs: number | null;
+            showPublicId: string | null;
             children: Array<{
               id: string;
               type: VirtualConsoleControlType;
@@ -2468,6 +2441,7 @@ export type GetProjectQuery = {
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
               fadeMaxMs: number | null;
+              showPublicId: string | null;
               children: Array<{
                 id: string;
                 type: VirtualConsoleControlType;
@@ -2494,6 +2468,7 @@ export type GetProjectQuery = {
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
                 fadeMaxMs: number | null;
+                showPublicId: string | null;
                 children: Array<{
                   id: string;
                   type: VirtualConsoleControlType;
@@ -2520,6 +2495,7 @@ export type GetProjectQuery = {
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
                   fadeMaxMs: number | null;
+                  showPublicId: string | null;
                   children: Array<{
                     id: string;
                     type: VirtualConsoleControlType;
@@ -2546,6 +2522,7 @@ export type GetProjectQuery = {
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
                     fadeMaxMs: number | null;
+                    showPublicId: string | null;
                     children: Array<{
                       id: string;
                       type: VirtualConsoleControlType;
@@ -2572,6 +2549,7 @@ export type GetProjectQuery = {
                       midiDeviceSerials: Array<string> | null;
                       bandCount: number | null;
                       fadeMaxMs: number | null;
+                      showPublicId: string | null;
                       children: Array<{
                         id: string;
                         type: VirtualConsoleControlType;
@@ -2598,6 +2576,7 @@ export type GetProjectQuery = {
                         midiDeviceSerials: Array<string> | null;
                         bandCount: number | null;
                         fadeMaxMs: number | null;
+                        showPublicId: string | null;
                         channelBindings: Array<{
                           projectFixturePublicId: string;
                           channelAssignmentPublicId: string;
@@ -2913,6 +2892,7 @@ export type GetProjectQuery = {
         direction: SequenceDirection;
         runOrder: SequenceRunOrder;
         fixturePublicIds: Array<string> | null;
+        stopFadeOut: number | null;
         steps: Array<{
           fadeIn: number;
           hold: number;
@@ -2932,6 +2912,7 @@ export type ProjectFunctionFieldsFragment = {
     direction: SequenceDirection;
     runOrder: SequenceRunOrder;
     fixturePublicIds: Array<string> | null;
+    stopFadeOut: number | null;
     steps: Array<{
       fadeIn: number;
       hold: number;
@@ -3136,554 +3117,6 @@ export type DeleteProject3dObjectMutationVariables = Exact<{
 
 export type DeleteProject3dObjectMutation = { deleteProject3dObject: { publicId: string; deleted: boolean } };
 
-export type ExportProjectsQueryVariables = Exact<{ [key: string]: never }>;
-
-export type ExportProjectsQuery = {
-  exportProjects: {
-    schemaVersion: number;
-    projects: Array<{
-      publicId: string;
-      name: string;
-      environmentType: ProjectEnvironmentType;
-      roomWidth: number;
-      roomLength: number;
-      roomHeight: number;
-      createdAt: Date;
-      updatedAt: Date;
-      projectFixtures: Array<{
-        publicId: string;
-        startAddress: number;
-        fixturePublicId: string;
-        channelModePublicId: string;
-        transform: Array<number>;
-        createdAt: Date;
-        updatedAt: Date;
-        channelAssignments: Array<{
-          publicId: string;
-          channelNumber: number;
-          channelDefinitionPublicId: string;
-        }> | null;
-      }>;
-      project3dObjects: Array<{
-        publicId: string;
-        name: string;
-        sceneObjectTypePublicId: string;
-        sceneObjectTypeName: string;
-        sizeX: number | null;
-        sizeY: number | null;
-        sizeZ: number | null;
-        transform: Array<number>;
-        createdAt: Date;
-        updatedAt: Date;
-      }>;
-      projectFunctions: Array<{
-        publicId: string;
-        name: string;
-        type: ProjectFunctionType;
-        createdAt: Date;
-        updatedAt: Date;
-        sequence: {
-          direction: SequenceDirection;
-          runOrder: SequenceRunOrder;
-          fixturePublicIds: Array<string> | null;
-          steps: Array<{
-            fadeIn: number;
-            hold: number;
-            fadeOut: number;
-            dmxValues: Array<{ channel: number; value: number }>;
-          }>;
-        };
-      }>;
-      virtualConsole: {
-        schemaVersion: number;
-        width: number;
-        height: number;
-        snap: number | null;
-        pages: Array<{
-          id: string;
-          name: string;
-          controls: Array<{
-            id: string;
-            type: VirtualConsoleControlType;
-            x: number;
-            y: number;
-            width: number;
-            height: number;
-            label: string;
-            backgroundColor: string;
-            borderWidth: number | null;
-            borderColor: string | null;
-            orientation: VirtualConsoleSliderOrientation | null;
-            foregroundColor: string | null;
-            fontFamily: string | null;
-            fontSize: number | null;
-            fontWeight: number | null;
-            valueType: VirtualConsoleSliderValueType | null;
-            lowerLimit: number | null;
-            upperLimit: number | null;
-            buttonMode: VirtualConsoleButtonMode | null;
-            functionPublicId: string | null;
-            functionName: string | null;
-            midiEntryPublicId: string | null;
-            midiDeviceSerials: Array<string> | null;
-            bandCount: number | null;
-            fadeMaxMs: number | null;
-            children: Array<{
-              id: string;
-              type: VirtualConsoleControlType;
-              x: number;
-              y: number;
-              width: number;
-              height: number;
-              label: string;
-              backgroundColor: string;
-              borderWidth: number | null;
-              borderColor: string | null;
-              orientation: VirtualConsoleSliderOrientation | null;
-              foregroundColor: string | null;
-              fontFamily: string | null;
-              fontSize: number | null;
-              fontWeight: number | null;
-              valueType: VirtualConsoleSliderValueType | null;
-              lowerLimit: number | null;
-              upperLimit: number | null;
-              buttonMode: VirtualConsoleButtonMode | null;
-              functionPublicId: string | null;
-              functionName: string | null;
-              midiEntryPublicId: string | null;
-              midiDeviceSerials: Array<string> | null;
-              bandCount: number | null;
-              fadeMaxMs: number | null;
-              children: Array<{
-                id: string;
-                type: VirtualConsoleControlType;
-                x: number;
-                y: number;
-                width: number;
-                height: number;
-                label: string;
-                backgroundColor: string;
-                borderWidth: number | null;
-                borderColor: string | null;
-                orientation: VirtualConsoleSliderOrientation | null;
-                foregroundColor: string | null;
-                fontFamily: string | null;
-                fontSize: number | null;
-                fontWeight: number | null;
-                valueType: VirtualConsoleSliderValueType | null;
-                lowerLimit: number | null;
-                upperLimit: number | null;
-                buttonMode: VirtualConsoleButtonMode | null;
-                functionPublicId: string | null;
-                functionName: string | null;
-                midiEntryPublicId: string | null;
-                midiDeviceSerials: Array<string> | null;
-                bandCount: number | null;
-                fadeMaxMs: number | null;
-                children: Array<{
-                  id: string;
-                  type: VirtualConsoleControlType;
-                  x: number;
-                  y: number;
-                  width: number;
-                  height: number;
-                  label: string;
-                  backgroundColor: string;
-                  borderWidth: number | null;
-                  borderColor: string | null;
-                  orientation: VirtualConsoleSliderOrientation | null;
-                  foregroundColor: string | null;
-                  fontFamily: string | null;
-                  fontSize: number | null;
-                  fontWeight: number | null;
-                  valueType: VirtualConsoleSliderValueType | null;
-                  lowerLimit: number | null;
-                  upperLimit: number | null;
-                  buttonMode: VirtualConsoleButtonMode | null;
-                  functionPublicId: string | null;
-                  functionName: string | null;
-                  midiEntryPublicId: string | null;
-                  midiDeviceSerials: Array<string> | null;
-                  bandCount: number | null;
-                  fadeMaxMs: number | null;
-                  children: Array<{
-                    id: string;
-                    type: VirtualConsoleControlType;
-                    x: number;
-                    y: number;
-                    width: number;
-                    height: number;
-                    label: string;
-                    backgroundColor: string;
-                    borderWidth: number | null;
-                    borderColor: string | null;
-                    orientation: VirtualConsoleSliderOrientation | null;
-                    foregroundColor: string | null;
-                    fontFamily: string | null;
-                    fontSize: number | null;
-                    fontWeight: number | null;
-                    valueType: VirtualConsoleSliderValueType | null;
-                    lowerLimit: number | null;
-                    upperLimit: number | null;
-                    buttonMode: VirtualConsoleButtonMode | null;
-                    functionPublicId: string | null;
-                    functionName: string | null;
-                    midiEntryPublicId: string | null;
-                    midiDeviceSerials: Array<string> | null;
-                    bandCount: number | null;
-                    fadeMaxMs: number | null;
-                    children: Array<{
-                      id: string;
-                      type: VirtualConsoleControlType;
-                      x: number;
-                      y: number;
-                      width: number;
-                      height: number;
-                      label: string;
-                      backgroundColor: string;
-                      borderWidth: number | null;
-                      borderColor: string | null;
-                      orientation: VirtualConsoleSliderOrientation | null;
-                      foregroundColor: string | null;
-                      fontFamily: string | null;
-                      fontSize: number | null;
-                      fontWeight: number | null;
-                      valueType: VirtualConsoleSliderValueType | null;
-                      lowerLimit: number | null;
-                      upperLimit: number | null;
-                      buttonMode: VirtualConsoleButtonMode | null;
-                      functionPublicId: string | null;
-                      functionName: string | null;
-                      midiEntryPublicId: string | null;
-                      midiDeviceSerials: Array<string> | null;
-                      bandCount: number | null;
-                      fadeMaxMs: number | null;
-                      children: Array<{
-                        id: string;
-                        type: VirtualConsoleControlType;
-                        x: number;
-                        y: number;
-                        width: number;
-                        height: number;
-                        label: string;
-                        backgroundColor: string;
-                        borderWidth: number | null;
-                        borderColor: string | null;
-                        orientation: VirtualConsoleSliderOrientation | null;
-                        foregroundColor: string | null;
-                        fontFamily: string | null;
-                        fontSize: number | null;
-                        fontWeight: number | null;
-                        valueType: VirtualConsoleSliderValueType | null;
-                        lowerLimit: number | null;
-                        upperLimit: number | null;
-                        buttonMode: VirtualConsoleButtonMode | null;
-                        functionPublicId: string | null;
-                        functionName: string | null;
-                        midiEntryPublicId: string | null;
-                        midiDeviceSerials: Array<string> | null;
-                        bandCount: number | null;
-                        fadeMaxMs: number | null;
-                        children: Array<{
-                          id: string;
-                          type: VirtualConsoleControlType;
-                          x: number;
-                          y: number;
-                          width: number;
-                          height: number;
-                          label: string;
-                          backgroundColor: string;
-                          borderWidth: number | null;
-                          borderColor: string | null;
-                          orientation: VirtualConsoleSliderOrientation | null;
-                          foregroundColor: string | null;
-                          fontFamily: string | null;
-                          fontSize: number | null;
-                          fontWeight: number | null;
-                          valueType: VirtualConsoleSliderValueType | null;
-                          lowerLimit: number | null;
-                          upperLimit: number | null;
-                          buttonMode: VirtualConsoleButtonMode | null;
-                          functionPublicId: string | null;
-                          functionName: string | null;
-                          midiEntryPublicId: string | null;
-                          midiDeviceSerials: Array<string> | null;
-                          bandCount: number | null;
-                          fadeMaxMs: number | null;
-                          channelBindings: Array<{
-                            projectFixturePublicId: string;
-                            channelAssignmentPublicId: string;
-                            channelNumber: number | null;
-                            channelDefinitionPublicId: string | null;
-                          }> | null;
-                          feedback: {
-                            off: { behavior: number; color: number };
-                            on: { behavior: number; color: number };
-                            monitor: { behavior: number; color: number } | null;
-                          } | null;
-                          audioBars: Array<{
-                            mode: VirtualConsoleAudioBarMode;
-                            minThreshold: number;
-                            maxThreshold: number;
-                            functionPublicId: string | null;
-                            functionName: string | null;
-                            channelBindings: Array<{
-                              projectFixturePublicId: string;
-                              channelAssignmentPublicId: string;
-                              channelNumber: number | null;
-                              channelDefinitionPublicId: string | null;
-                            }> | null;
-                          }> | null;
-                          beatBar: {
-                            minThreshold: number;
-                            functionPublicId: string | null;
-                            functionName: string | null;
-                            timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-                          } | null;
-                          tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-                        }> | null;
-                        channelBindings: Array<{
-                          projectFixturePublicId: string;
-                          channelAssignmentPublicId: string;
-                          channelNumber: number | null;
-                          channelDefinitionPublicId: string | null;
-                        }> | null;
-                        feedback: {
-                          off: { behavior: number; color: number };
-                          on: { behavior: number; color: number };
-                          monitor: { behavior: number; color: number } | null;
-                        } | null;
-                        audioBars: Array<{
-                          mode: VirtualConsoleAudioBarMode;
-                          minThreshold: number;
-                          maxThreshold: number;
-                          functionPublicId: string | null;
-                          functionName: string | null;
-                          channelBindings: Array<{
-                            projectFixturePublicId: string;
-                            channelAssignmentPublicId: string;
-                            channelNumber: number | null;
-                            channelDefinitionPublicId: string | null;
-                          }> | null;
-                        }> | null;
-                        beatBar: {
-                          minThreshold: number;
-                          functionPublicId: string | null;
-                          functionName: string | null;
-                          timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-                        } | null;
-                        tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-                      }> | null;
-                      channelBindings: Array<{
-                        projectFixturePublicId: string;
-                        channelAssignmentPublicId: string;
-                        channelNumber: number | null;
-                        channelDefinitionPublicId: string | null;
-                      }> | null;
-                      feedback: {
-                        off: { behavior: number; color: number };
-                        on: { behavior: number; color: number };
-                        monitor: { behavior: number; color: number } | null;
-                      } | null;
-                      audioBars: Array<{
-                        mode: VirtualConsoleAudioBarMode;
-                        minThreshold: number;
-                        maxThreshold: number;
-                        functionPublicId: string | null;
-                        functionName: string | null;
-                        channelBindings: Array<{
-                          projectFixturePublicId: string;
-                          channelAssignmentPublicId: string;
-                          channelNumber: number | null;
-                          channelDefinitionPublicId: string | null;
-                        }> | null;
-                      }> | null;
-                      beatBar: {
-                        minThreshold: number;
-                        functionPublicId: string | null;
-                        functionName: string | null;
-                        timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-                      } | null;
-                      tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-                    }> | null;
-                    channelBindings: Array<{
-                      projectFixturePublicId: string;
-                      channelAssignmentPublicId: string;
-                      channelNumber: number | null;
-                      channelDefinitionPublicId: string | null;
-                    }> | null;
-                    feedback: {
-                      off: { behavior: number; color: number };
-                      on: { behavior: number; color: number };
-                      monitor: { behavior: number; color: number } | null;
-                    } | null;
-                    audioBars: Array<{
-                      mode: VirtualConsoleAudioBarMode;
-                      minThreshold: number;
-                      maxThreshold: number;
-                      functionPublicId: string | null;
-                      functionName: string | null;
-                      channelBindings: Array<{
-                        projectFixturePublicId: string;
-                        channelAssignmentPublicId: string;
-                        channelNumber: number | null;
-                        channelDefinitionPublicId: string | null;
-                      }> | null;
-                    }> | null;
-                    beatBar: {
-                      minThreshold: number;
-                      functionPublicId: string | null;
-                      functionName: string | null;
-                      timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-                    } | null;
-                    tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-                  }> | null;
-                  channelBindings: Array<{
-                    projectFixturePublicId: string;
-                    channelAssignmentPublicId: string;
-                    channelNumber: number | null;
-                    channelDefinitionPublicId: string | null;
-                  }> | null;
-                  feedback: {
-                    off: { behavior: number; color: number };
-                    on: { behavior: number; color: number };
-                    monitor: { behavior: number; color: number } | null;
-                  } | null;
-                  audioBars: Array<{
-                    mode: VirtualConsoleAudioBarMode;
-                    minThreshold: number;
-                    maxThreshold: number;
-                    functionPublicId: string | null;
-                    functionName: string | null;
-                    channelBindings: Array<{
-                      projectFixturePublicId: string;
-                      channelAssignmentPublicId: string;
-                      channelNumber: number | null;
-                      channelDefinitionPublicId: string | null;
-                    }> | null;
-                  }> | null;
-                  beatBar: {
-                    minThreshold: number;
-                    functionPublicId: string | null;
-                    functionName: string | null;
-                    timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-                  } | null;
-                  tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-                }> | null;
-                channelBindings: Array<{
-                  projectFixturePublicId: string;
-                  channelAssignmentPublicId: string;
-                  channelNumber: number | null;
-                  channelDefinitionPublicId: string | null;
-                }> | null;
-                feedback: {
-                  off: { behavior: number; color: number };
-                  on: { behavior: number; color: number };
-                  monitor: { behavior: number; color: number } | null;
-                } | null;
-                audioBars: Array<{
-                  mode: VirtualConsoleAudioBarMode;
-                  minThreshold: number;
-                  maxThreshold: number;
-                  functionPublicId: string | null;
-                  functionName: string | null;
-                  channelBindings: Array<{
-                    projectFixturePublicId: string;
-                    channelAssignmentPublicId: string;
-                    channelNumber: number | null;
-                    channelDefinitionPublicId: string | null;
-                  }> | null;
-                }> | null;
-                beatBar: {
-                  minThreshold: number;
-                  functionPublicId: string | null;
-                  functionName: string | null;
-                  timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-                } | null;
-                tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-              }> | null;
-              channelBindings: Array<{
-                projectFixturePublicId: string;
-                channelAssignmentPublicId: string;
-                channelNumber: number | null;
-                channelDefinitionPublicId: string | null;
-              }> | null;
-              feedback: {
-                off: { behavior: number; color: number };
-                on: { behavior: number; color: number };
-                monitor: { behavior: number; color: number } | null;
-              } | null;
-              audioBars: Array<{
-                mode: VirtualConsoleAudioBarMode;
-                minThreshold: number;
-                maxThreshold: number;
-                functionPublicId: string | null;
-                functionName: string | null;
-                channelBindings: Array<{
-                  projectFixturePublicId: string;
-                  channelAssignmentPublicId: string;
-                  channelNumber: number | null;
-                  channelDefinitionPublicId: string | null;
-                }> | null;
-              }> | null;
-              beatBar: {
-                minThreshold: number;
-                functionPublicId: string | null;
-                functionName: string | null;
-                timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-              } | null;
-              tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-            }> | null;
-            channelBindings: Array<{
-              projectFixturePublicId: string;
-              channelAssignmentPublicId: string;
-              channelNumber: number | null;
-              channelDefinitionPublicId: string | null;
-            }> | null;
-            feedback: {
-              off: { behavior: number; color: number };
-              on: { behavior: number; color: number };
-              monitor: { behavior: number; color: number } | null;
-            } | null;
-            audioBars: Array<{
-              mode: VirtualConsoleAudioBarMode;
-              minThreshold: number;
-              maxThreshold: number;
-              functionPublicId: string | null;
-              functionName: string | null;
-              channelBindings: Array<{
-                projectFixturePublicId: string;
-                channelAssignmentPublicId: string;
-                channelNumber: number | null;
-                channelDefinitionPublicId: string | null;
-              }> | null;
-            }> | null;
-            beatBar: {
-              minThreshold: number;
-              functionPublicId: string | null;
-              functionName: string | null;
-              timing: { fadeIn: number; hold: number; fadeOut: number } | null;
-            } | null;
-            tapTiming: { fadeIn: number; hold: number; fadeOut: number } | null;
-          }>;
-        }>;
-      } | null;
-      ioDevices: Array<{
-        kind: IoDeviceKind;
-        name: string;
-        manufacturer: string | null;
-        serial: string | null;
-        vendorId: string | null;
-        productId: string | null;
-        usbLocation: string | null;
-        customName: string | null;
-        midiMappingPublicId: string | null;
-        audioChannels: number | null;
-      }>;
-    }>;
-  };
-};
-
 export type AddProjectFunctionMutationVariables = Exact<{
   input: AddProjectFunctionInput;
 }>;
@@ -3697,6 +3130,7 @@ export type AddProjectFunctionMutation = {
       direction: SequenceDirection;
       runOrder: SequenceRunOrder;
       fixturePublicIds: Array<string> | null;
+      stopFadeOut: number | null;
       steps: Array<{
         fadeIn: number;
         hold: number;
@@ -3720,6 +3154,7 @@ export type UpdateProjectFunctionMutation = {
       direction: SequenceDirection;
       runOrder: SequenceRunOrder;
       fixturePublicIds: Array<string> | null;
+      stopFadeOut: number | null;
       steps: Array<{
         fadeIn: number;
         hold: number;
@@ -3735,26 +3170,6 @@ export type DeleteProjectFunctionMutationVariables = Exact<{
 }>;
 
 export type DeleteProjectFunctionMutation = { deleteProjectFunction: { publicId: string; deleted: boolean } };
-
-export type ImportProjectsMutationVariables = Exact<{
-  document: ImportProjectsInput;
-}>;
-
-export type ImportProjectsMutation = {
-  importProjects: {
-    importedCount: number;
-    projects: Array<{
-      publicId: string;
-      name: string;
-      environmentType: ProjectEnvironmentType;
-      roomWidth: number;
-      roomLength: number;
-      roomHeight: number;
-      createdAt: Date;
-      updatedAt: Date;
-    }>;
-  };
-};
 
 export type IoDeviceFieldsFragment = {
   kind: IoDeviceKind;
@@ -3856,6 +3271,114 @@ export type ActivateProjectMutationVariables = Exact<{
 }>;
 
 export type ActivateProjectMutation = { activateProject: { publicId: string } };
+
+export type ShowFieldsFragment = {
+  publicId: string;
+  name: string;
+  durationMs: number;
+  beatsMs: Array<number>;
+  audioClips: Array<{
+    publicId: string;
+    fileName: string;
+    startMs: number;
+    durationMs: number;
+    beatsMs: Array<number>;
+    peaks: Array<number>;
+  }>;
+  lightTracks: Array<{
+    id: string;
+    name: string;
+    clips: Array<{ id: string; functionPublicId: string; startMs: number; durationMs: number; followBeat: boolean }>;
+  }>;
+  cues: Array<{ id: string; name: string; ms: number }>;
+};
+
+export type GetShowsQueryVariables = Exact<{
+  projectPublicId: string;
+}>;
+
+export type GetShowsQuery = {
+  shows: Array<{
+    publicId: string;
+    name: string;
+    durationMs: number;
+    beatsMs: Array<number>;
+    audioClips: Array<{
+      publicId: string;
+      fileName: string;
+      startMs: number;
+      durationMs: number;
+      beatsMs: Array<number>;
+      peaks: Array<number>;
+    }>;
+    lightTracks: Array<{
+      id: string;
+      name: string;
+      clips: Array<{ id: string; functionPublicId: string; startMs: number; durationMs: number; followBeat: boolean }>;
+    }>;
+    cues: Array<{ id: string; name: string; ms: number }>;
+  }>;
+};
+
+export type AddShowMutationVariables = Exact<{
+  input: AddShowInput;
+}>;
+
+export type AddShowMutation = {
+  addShow: {
+    publicId: string;
+    name: string;
+    durationMs: number;
+    beatsMs: Array<number>;
+    audioClips: Array<{
+      publicId: string;
+      fileName: string;
+      startMs: number;
+      durationMs: number;
+      beatsMs: Array<number>;
+      peaks: Array<number>;
+    }>;
+    lightTracks: Array<{
+      id: string;
+      name: string;
+      clips: Array<{ id: string; functionPublicId: string; startMs: number; durationMs: number; followBeat: boolean }>;
+    }>;
+    cues: Array<{ id: string; name: string; ms: number }>;
+  };
+};
+
+export type UpdateShowMutationVariables = Exact<{
+  input: UpdateShowInput;
+}>;
+
+export type UpdateShowMutation = {
+  updateShow: {
+    publicId: string;
+    name: string;
+    durationMs: number;
+    beatsMs: Array<number>;
+    audioClips: Array<{
+      publicId: string;
+      fileName: string;
+      startMs: number;
+      durationMs: number;
+      beatsMs: Array<number>;
+      peaks: Array<number>;
+    }>;
+    lightTracks: Array<{
+      id: string;
+      name: string;
+      clips: Array<{ id: string; functionPublicId: string; startMs: number; durationMs: number; followBeat: boolean }>;
+    }>;
+    cues: Array<{ id: string; name: string; ms: number }>;
+  };
+};
+
+export type DeleteShowMutationVariables = Exact<{
+  publicId: string;
+}>;
+
+export type DeleteShowMutation = { deleteShow: { publicId: string; deleted: boolean } };
 
 export const FixtureChannelRangeFieldsFragmentDoc = {
   kind: 'Document',
@@ -4704,6 +4227,7 @@ export const VirtualConsoleControlFieldsFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'fadeMaxMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'showPublicId' } },
         ],
       },
     },
@@ -4991,6 +4515,7 @@ export const VirtualConsoleFieldsFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'fadeMaxMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'showPublicId' } },
         ],
       },
     },
@@ -5149,6 +4674,7 @@ export const ProjectFunctionFieldsFragmentDoc = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },
@@ -5206,6 +4732,77 @@ export const IoDeviceFieldsFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<IoDeviceFieldsFragment, unknown>;
+export const ShowFieldsFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ShowFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'ShowDto' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'audioClips' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fileName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'peaks' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'lightTracks' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'clips' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'followBeat' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'cues' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'ms' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ShowFieldsFragment, unknown>;
 export const GetFixturesDocument = {
   kind: 'Document',
   definitions: [
@@ -8183,6 +7780,7 @@ export const GetProjectDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'fadeMaxMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'showPublicId' } },
         ],
       },
     },
@@ -8473,6 +8071,7 @@ export const GetProjectDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },
@@ -9206,455 +8805,6 @@ export const DeleteProject3dObjectDocument = {
     },
   ],
 } as unknown as DocumentNode<DeleteProject3dObjectMutation, DeleteProject3dObjectMutationVariables>;
-export const ExportProjectsDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'ExportProjects' },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'exportProjects' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'schemaVersion' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'projects' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'name' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'environmentType' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'roomWidth' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'roomLength' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'roomHeight' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'projectFixtures' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'startAddress' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'channelModePublicId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'transform' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'channelAssignments' },
-                              selectionSet: {
-                                kind: 'SelectionSet',
-                                selections: [
-                                  { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'channelNumber' } },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'channelDefinitionPublicId' } },
-                                ],
-                              },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'project3dObjects' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'name' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'sceneObjectTypePublicId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'sceneObjectTypeName' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'sizeX' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'sizeY' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'sizeZ' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'transform' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'projectFunctions' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'name' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'type' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'sequence' },
-                              selectionSet: {
-                                kind: 'SelectionSet',
-                                selections: [
-                                  { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
-                                  { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'steps' },
-                                    selectionSet: {
-                                      kind: 'SelectionSet',
-                                      selections: [
-                                        { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
-                                        { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
-                                        { kind: 'Field', name: { kind: 'Name', value: 'fadeOut' } },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'dmxValues' },
-                                          selectionSet: {
-                                            kind: 'SelectionSet',
-                                            selections: [
-                                              { kind: 'Field', name: { kind: 'Name', value: 'channel' } },
-                                              { kind: 'Field', name: { kind: 'Name', value: 'value' } },
-                                            ],
-                                          },
-                                        },
-                                      ],
-                                    },
-                                  },
-                                ],
-                              },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'virtualConsole' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'FragmentSpread', name: { kind: 'Name', value: 'VirtualConsoleFields' } },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'ioDevices' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'Field', name: { kind: 'Name', value: 'kind' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'name' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'manufacturer' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'serial' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'vendorId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'productId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'usbLocation' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'customName' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'midiMappingPublicId' } },
-                            { kind: 'Field', name: { kind: 'Name', value: 'audioChannels' } },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-    {
-      kind: 'FragmentDefinition',
-      name: { kind: 'Name', value: 'VirtualConsoleControlFields' },
-      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'VirtualConsoleControlDto' } },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'type' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'x' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'y' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'width' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'height' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'label' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'backgroundColor' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'borderWidth' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'borderColor' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'foregroundColor' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'fontFamily' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'fontSize' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'fontWeight' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'valueType' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'lowerLimit' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'upperLimit' } },
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'channelBindings' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'projectFixturePublicId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'channelAssignmentPublicId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'channelNumber' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'channelDefinitionPublicId' } },
-              ],
-            },
-          },
-          { kind: 'Field', name: { kind: 'Name', value: 'buttonMode' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionName' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'midiEntryPublicId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'midiDeviceSerials' } },
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'feedback' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'off' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'behavior' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'color' } },
-                    ],
-                  },
-                },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'on' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'behavior' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'color' } },
-                    ],
-                  },
-                },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'monitor' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'behavior' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'color' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-          { kind: 'Field', name: { kind: 'Name', value: 'bandCount' } },
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'audioBars' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'mode' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'minThreshold' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'maxThreshold' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'channelBindings' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'projectFixturePublicId' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'channelAssignmentPublicId' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'channelNumber' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'channelDefinitionPublicId' } },
-                    ],
-                  },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'functionName' } },
-              ],
-            },
-          },
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'beatBar' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'minThreshold' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'functionName' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'timing' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'fadeOut' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'tapTiming' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'fadeOut' } },
-              ],
-            },
-          },
-          { kind: 'Field', name: { kind: 'Name', value: 'fadeMaxMs' } },
-        ],
-      },
-    },
-    {
-      kind: 'FragmentDefinition',
-      name: { kind: 'Name', value: 'VirtualConsoleFields' },
-      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'VirtualConsoleDto' } },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          { kind: 'Field', name: { kind: 'Name', value: 'schemaVersion' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'width' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'height' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'snap' } },
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'pages' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'controls' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'FragmentSpread', name: { kind: 'Name', value: 'VirtualConsoleControlFields' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'children' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            { kind: 'FragmentSpread', name: { kind: 'Name', value: 'VirtualConsoleControlFields' } },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'children' },
-                              selectionSet: {
-                                kind: 'SelectionSet',
-                                selections: [
-                                  {
-                                    kind: 'FragmentSpread',
-                                    name: { kind: 'Name', value: 'VirtualConsoleControlFields' },
-                                  },
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'children' },
-                                    selectionSet: {
-                                      kind: 'SelectionSet',
-                                      selections: [
-                                        {
-                                          kind: 'FragmentSpread',
-                                          name: { kind: 'Name', value: 'VirtualConsoleControlFields' },
-                                        },
-                                        {
-                                          kind: 'Field',
-                                          name: { kind: 'Name', value: 'children' },
-                                          selectionSet: {
-                                            kind: 'SelectionSet',
-                                            selections: [
-                                              {
-                                                kind: 'FragmentSpread',
-                                                name: { kind: 'Name', value: 'VirtualConsoleControlFields' },
-                                              },
-                                              {
-                                                kind: 'Field',
-                                                name: { kind: 'Name', value: 'children' },
-                                                selectionSet: {
-                                                  kind: 'SelectionSet',
-                                                  selections: [
-                                                    {
-                                                      kind: 'FragmentSpread',
-                                                      name: { kind: 'Name', value: 'VirtualConsoleControlFields' },
-                                                    },
-                                                    {
-                                                      kind: 'Field',
-                                                      name: { kind: 'Name', value: 'children' },
-                                                      selectionSet: {
-                                                        kind: 'SelectionSet',
-                                                        selections: [
-                                                          {
-                                                            kind: 'FragmentSpread',
-                                                            name: {
-                                                              kind: 'Name',
-                                                              value: 'VirtualConsoleControlFields',
-                                                            },
-                                                          },
-                                                          {
-                                                            kind: 'Field',
-                                                            name: { kind: 'Name', value: 'children' },
-                                                            selectionSet: {
-                                                              kind: 'SelectionSet',
-                                                              selections: [
-                                                                {
-                                                                  kind: 'FragmentSpread',
-                                                                  name: {
-                                                                    kind: 'Name',
-                                                                    value: 'VirtualConsoleControlFields',
-                                                                  },
-                                                                },
-                                                              ],
-                                                            },
-                                                          },
-                                                        ],
-                                                      },
-                                                    },
-                                                  ],
-                                                },
-                                              },
-                                            ],
-                                          },
-                                        },
-                                      ],
-                                    },
-                                  },
-                                ],
-                              },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<ExportProjectsQuery, ExportProjectsQueryVariables>;
 export const AddProjectFunctionDocument = {
   kind: 'Document',
   definitions: [
@@ -9712,6 +8862,7 @@ export const AddProjectFunctionDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },
@@ -9800,6 +8951,7 @@ export const UpdateProjectFunctionDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fixturePublicIds' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'steps' },
@@ -9871,74 +9023,6 @@ export const DeleteProjectFunctionDocument = {
     },
   ],
 } as unknown as DocumentNode<DeleteProjectFunctionMutation, DeleteProjectFunctionMutationVariables>;
-export const ImportProjectsDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'ImportProjects' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'document' } },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ImportProjectsInput' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'importProjects' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'document' },
-                value: { kind: 'Variable', name: { kind: 'Name', value: 'document' } },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'importedCount' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'projects' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [{ kind: 'FragmentSpread', name: { kind: 'Name', value: 'ProjectFields' } }],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-    {
-      kind: 'FragmentDefinition',
-      name: { kind: 'Name', value: 'ProjectFields' },
-      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'ProjectDto' } },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'environmentType' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'roomWidth' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'roomLength' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'roomHeight' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<ImportProjectsMutation, ImportProjectsMutationVariables>;
 export const GetProjectIoDevicesDocument = {
   kind: 'Document',
   definitions: [
@@ -10193,3 +9277,352 @@ export const ActivateProjectDocument = {
     },
   ],
 } as unknown as DocumentNode<ActivateProjectMutation, ActivateProjectMutationVariables>;
+export const GetShowsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetShows' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'projectPublicId' } },
+          type: { kind: 'NonNullType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'shows' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'projectPublicId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'projectPublicId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [{ kind: 'FragmentSpread', name: { kind: 'Name', value: 'ShowFields' } }],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ShowFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'ShowDto' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'audioClips' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fileName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'peaks' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'lightTracks' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'clips' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'followBeat' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'cues' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'ms' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetShowsQuery, GetShowsQueryVariables>;
+export const AddShowDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'AddShow' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: { kind: 'NonNullType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'AddShowInput' } } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'addShow' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [{ kind: 'FragmentSpread', name: { kind: 'Name', value: 'ShowFields' } }],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ShowFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'ShowDto' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'audioClips' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fileName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'peaks' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'lightTracks' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'clips' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'followBeat' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'cues' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'ms' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<AddShowMutation, AddShowMutationVariables>;
+export const UpdateShowDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateShow' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: { kind: 'NonNullType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'UpdateShowInput' } } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updateShow' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [{ kind: 'FragmentSpread', name: { kind: 'Name', value: 'ShowFields' } }],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ShowFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'ShowDto' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'audioClips' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fileName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'beatsMs' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'peaks' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'lightTracks' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'clips' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'startMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'durationMs' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'followBeat' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'cues' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'ms' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<UpdateShowMutation, UpdateShowMutationVariables>;
+export const DeleteShowDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'DeleteShow' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'publicId' } },
+          type: { kind: 'NonNullType', type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'deleteShow' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'publicId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'publicId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'deleted' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<DeleteShowMutation, DeleteShowMutationVariables>;

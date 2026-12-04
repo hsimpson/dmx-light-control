@@ -1,6 +1,7 @@
 import { identityTransform } from '@/projects/project-3d-object.transform';
 import { createE2eApp } from '@/testhelpers/e2e-app';
 import { graphqlQuery } from '@/testhelpers/graphql-test-client';
+import { importDocument } from '@/testhelpers/project-bundle';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import gql from 'graphql-tag';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -86,18 +87,6 @@ const DELETE_PROJECT_FIXTURE = gql`
     deleteProjectFixture(publicId: $publicId) {
       publicId
       deleted
-    }
-  }
-`;
-
-const IMPORT_PROJECTS = gql`
-  mutation ($document: ImportProjectsInput!) {
-    importProjects(document: $document) {
-      importedCount
-      projects {
-        publicId
-        name
-      }
     }
   }
 `;
@@ -326,32 +315,29 @@ describe('Project fixture mutations', () => {
   });
 
   it('should reject an import whose patched fixtures overlap', async () => {
-    const body = await graphqlQuery(app.getHttpAdapter().getInstance().server, IMPORT_PROJECTS, {
-      variables: {
-        document: {
-          schemaVersion: 2,
-          projects: [
+    const body = await importDocument(app, {
+      schemaVersion: 2,
+      projects: [
+        {
+          publicId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          name: 'Imported Overlap Show',
+          projectFixtures: [
             {
-              publicId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-              name: 'Imported Overlap Show',
-              projectFixtures: [
-                {
-                  fixturePublicId: catalog.fixturePublicId,
-                  channelModePublicId: catalog.fourChannelModePublicId,
-                  startAddress: 1,
-                },
-                {
-                  fixturePublicId: catalog.fixturePublicId,
-                  channelModePublicId: catalog.fourChannelModePublicId,
-                  startAddress: 4,
-                },
-              ],
+              fixturePublicId: catalog.fixturePublicId,
+              channelModePublicId: catalog.fourChannelModePublicId,
+              startAddress: 1,
+            },
+            {
+              fixturePublicId: catalog.fixturePublicId,
+              channelModePublicId: catalog.fourChannelModePublicId,
+              startAddress: 4,
             },
           ],
         },
-      },
+      ],
     });
 
-    expect(body.errors?.[0]?.message).toContain('overlaps');
+    expect(body.statusCode).toBe(409);
+    expect(body.body.message).toContain('overlaps');
   });
 });
