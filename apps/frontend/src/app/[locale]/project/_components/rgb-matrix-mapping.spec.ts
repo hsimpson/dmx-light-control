@@ -85,7 +85,7 @@ describe('rgb matrix mapping', () => {
       },
     };
 
-    const draft = functionToRgbMatrixDraft(row);
+    const draft = functionToRgbMatrixDraft(row, [fixture('a', 1)]);
     expect(draft.name).toBe('Wall');
     expect(draft.stopFadeOut).toBe(0);
     expect(draftToRgbMatrixInput(draft)).toEqual({
@@ -105,6 +105,25 @@ describe('rgb matrix mapping', () => {
     });
   });
 
+  it('GIVEN a stored cell whose fixture is gone or not RGB WHEN loaded THEN the cell is empty', () => {
+    const row = {
+      publicId: 'fn-1',
+      name: 'Wall',
+      type: ProjectFunctionType.RgbMatrix,
+      sequence: null,
+      rgbMatrix: {
+        ...draftToRgbMatrixInput(newRgbMatrixDraft()),
+        cells: ['a', 'gone', 'dimmer', null],
+        stopFadeOut: null,
+      },
+    };
+    const dimmerOnly = fixture('dimmer', 9, [
+      { channelNumber: 1, name: 'Red', preset: FixtureChannelPreset.IntensityRed },
+    ]);
+
+    expect(functionToRgbMatrixDraft(row, [fixture('a', 1), dimmerOnly]).cells).toEqual(['a', null, null, null]);
+  });
+
   it('GIVEN a grid WHEN resized THEN cells keep their column and row and new cells are empty', () => {
     const draft = { ...newRgbMatrixDraft(), width: 2, height: 2, cells: ['a', 'b', 'c', 'd'] };
 
@@ -120,6 +139,15 @@ describe('rgb matrix mapping', () => {
     ];
 
     expect(matrixFixtures(fixtures).map(entry => entry.publicId)).toEqual(['early', 'late']);
+  });
+
+  it('GIVEN a fixture with several red, green and blue channels WHEN listing matrix fixtures THEN it is left out', () => {
+    const bar = fixture('bar', 1, [
+      ...rgbChannels,
+      ...rgbChannels.map(channel => ({ ...channel, channelNumber: channel.channelNumber + 3 })),
+    ]);
+
+    expect(matrixFixtures([bar, fixture('par', 10)]).map(entry => entry.publicId)).toEqual(['par']);
   });
 
   it('GIVEN more cells than fixtures WHEN filled in patch order THEN the rest stays empty, extra fixtures are left out', () => {

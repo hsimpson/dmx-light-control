@@ -29,7 +29,7 @@ const RgbMatrixGrid = ({ draft, fixtures, onChange }: RgbMatrixGridProperties) =
     index,
     column: (index % draft.width) + 1,
     row: Math.floor(index / draft.width) + 1,
-    publicId: fixtures.some(fixture => fixture.publicId === publicId) ? publicId : null,
+    publicId,
   }));
 
   const setCell = (index: number, publicId: string | null) => {
@@ -86,29 +86,31 @@ const RgbMatrixGrid = ({ draft, fixtures, onChange }: RgbMatrixGridProperties) =
           {t({ id: 'RgbMatrix.noFixtures', defaultMessage: 'Patch fixtures with red, green and blue channels first.' })}
         </Text>
       ) : null}
-      <SimpleGrid cols={draft.width} spacing={4} verticalSpacing={4}>
-        {cells.map(cell => (
-          <Select
-            key={cell.index}
-            size="xs"
-            clearable
-            aria-label={t(
-              { id: 'RgbMatrix.cell', defaultMessage: 'Cell {column}, {row}' },
-              { column: cell.column, row: cell.row },
-            )}
-            placeholder={t({ id: 'RgbMatrix.emptyCell', defaultMessage: 'Empty' })}
-            data={fixtures.map(fixture => ({
-              value: fixture.publicId,
-              label: `${fixture.name} [${fixture.startAddress}]`,
-              disabled: fixture.publicId !== cell.publicId && used.has(fixture.publicId),
-            }))}
-            value={cell.publicId}
-            onChange={value => {
-              setCell(cell.index, value);
-            }}
-          />
-        ))}
-      </SimpleGrid>
+      {tooLarge ? null : (
+        <SimpleGrid cols={draft.width} spacing={4} verticalSpacing={4}>
+          {cells.map(cell => (
+            <Select
+              key={cell.index}
+              size="xs"
+              clearable
+              aria-label={t(
+                { id: 'RgbMatrix.cell', defaultMessage: 'Cell {column}, {row}' },
+                { column: cell.column, row: cell.row },
+              )}
+              placeholder={t({ id: 'RgbMatrix.emptyCell', defaultMessage: 'Empty' })}
+              data={fixtures.map(fixture => ({
+                value: fixture.publicId,
+                label: `${fixture.name} [${fixture.startAddress}]`,
+                disabled: fixture.publicId !== cell.publicId && used.has(fixture.publicId),
+              }))}
+              value={cell.publicId}
+              onChange={value => {
+                setCell(cell.index, value);
+              }}
+            />
+          ))}
+        </SimpleGrid>
+      )}
     </Stack>
   );
 };

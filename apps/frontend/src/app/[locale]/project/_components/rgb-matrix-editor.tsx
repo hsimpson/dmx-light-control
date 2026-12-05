@@ -6,7 +6,7 @@ import { ActionIcon, Box, Button, Group, NumberInput, Select, Stack, TextInput, 
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import RgbMatrixGrid from './rgb-matrix-grid';
-import { draftToRgbMatrixLook, matrixFixtures, type RgbMatrixDraft } from './rgb-matrix-mapping';
+import { draftToRgbMatrixLook, matrixFixtures, RGB_MATRIX_MAX_CELLS, type RgbMatrixDraft } from './rgb-matrix-mapping';
 import RgbMatrixPatternSettings from './rgb-matrix-pattern-settings';
 import RgbMatrixPreview from './rgb-matrix-preview';
 import type { SequenceFixtureChannel } from './sequence-steps';
@@ -157,6 +157,7 @@ const RgbMatrixEditor = ({ fixtures, initial, saving, onSave, onLeave }: RgbMatr
         <Box flex={1} />
         <Button
           loading={saving}
+          disabled={draft.width * draft.height > RGB_MATRIX_MAX_CELLS}
           onClick={() => {
             void save();
           }}

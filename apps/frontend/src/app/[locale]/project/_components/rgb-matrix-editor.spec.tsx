@@ -82,4 +82,19 @@ describe('RgbMatrixEditor', () => {
       }),
     );
   });
+
+  it('GIVEN more than 512 cells WHEN editing THEN the cell grid is hidden and Save is disabled', async () => {
+    const { user } = renderEditor();
+    const rows = screen.getByRole('textbox', { name: 'Rows' });
+
+    await user.clear(rows);
+    await user.type(rows, '32');
+    const columns = screen.getByRole('textbox', { name: 'Columns' });
+    await user.clear(columns);
+    await user.type(columns, '32');
+
+    expect(screen.getByText('A matrix can have at most 512 cells.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Cell 1, 1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
 });

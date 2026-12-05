@@ -47,4 +47,20 @@ describe('RgbMatrixPreview', () => {
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
+
+  it('GIVEN a shown preview WHEN a colour is half typed THEN it asks nothing and keeps showing the last steps', async () => {
+    const { rerender } = renderWithProviders(<RgbMatrixPreview look={look} stepMs={500} />, {
+      apolloMocks: [
+        {
+          request: { query: RgbMatrixPreviewDocument, variables: { input: look } },
+          result: { data: { rgbMatrixPreview: [['#ff0000', '#0000ff']] } },
+        },
+      ],
+    });
+    await screen.findByRole('img', { name: 'Cell 1: #ff0000' });
+
+    rerender(<RgbMatrixPreview look={{ ...look, colors: ['#ff00', '#0000ff'] }} stepMs={500} />);
+
+    expect(screen.getByRole('img', { name: 'Cell 1: #ff0000' })).toBeInTheDocument();
+  });
 });

@@ -49,18 +49,25 @@ export const newRgbMatrixDraft = (): RgbMatrixDraft => ({
   stopFadeOut: 0,
 });
 
-/** Copies field by field: query results carry `__typename`, which a mutation input must not send back. */
-export const functionToRgbMatrixDraft = (fn: ProjectFunctionRow): RgbMatrixDraft => {
+/**
+ * Copies field by field: query results carry `__typename`, which a mutation input must not send back. Cells whose
+ * fixture is no longer patched or no longer a single RGB head load empty, so the editor can show and clear them.
+ */
+export const functionToRgbMatrixDraft = (
+  fn: ProjectFunctionRow,
+  fixtures: SequenceFixtureChannel[],
+): RgbMatrixDraft => {
   const matrix = fn.rgbMatrix;
   if (!matrix) {
     return { ...newRgbMatrixDraft(), name: fn.name };
   }
   const { alternate, gradient } = matrix;
+  const known = new Set(matrixFixtures(fixtures).map(fixture => fixture.publicId));
   return {
     name: fn.name,
     width: matrix.width,
     height: matrix.height,
-    cells: matrix.cells.map(cell => cell ?? null),
+    cells: matrix.cells.map(cell => (cell && known.has(cell) ? cell : null)),
     pattern: matrix.pattern,
     alternate: {
       orientation: alternate.orientation,
@@ -111,10 +118,15 @@ export const resizeGrid = (draft: RgbMatrixDraft, width: number, height: number)
   }),
 });
 
-/** Fixtures a cell can hold: those with red, green and blue channels, in patch order. */
+/**
+ * Fixtures a cell can hold: exactly one red, green and blue channel each, in patch order. Multi-segment fixtures
+ * (several of each) are left out because a cell drives only one head.
+ */
 export const matrixFixtures = (fixtures: SequenceFixtureChannel[]): SequenceFixtureChannel[] =>
   fixtures
-    .filter(fixture => RGB_PRESETS.every(preset => fixture.channels.some(channel => channel.preset === preset)))
+    .filter(fixture =>
+      RGB_PRESETS.every(preset => fixture.channels.filter(channel => channel.preset === preset).length === 1),
+    )
     .sort((left, right) => left.startAddress - right.startAddress);
 
 export const fillCellsInPatchOrder = (draft: RgbMatrixDraft, fixtures: SequenceFixtureChannel[]): RgbMatrixDraft => ({

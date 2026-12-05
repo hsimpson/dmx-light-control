@@ -9,6 +9,7 @@ import { RGB_MATRIX_MAX_CELLS } from './rgb-matrix-mapping';
 
 const MIN_STEP_MS = 100;
 const CELL_SIZE = 24;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 type RgbMatrixPreviewProperties = {
   look: RgbMatrixLookInput;
@@ -19,8 +20,13 @@ type RgbMatrixPreviewProperties = {
 const RgbMatrixPreview = ({ look, stepMs }: RgbMatrixPreviewProperties) => {
   const { t } = useTranslation();
   const valid = look.width >= 1 && look.height >= 1 && look.width * look.height <= RGB_MATRIX_MAX_CELLS;
-  const { data } = useQuery(RgbMatrixPreviewDocument, valid ? { variables: { input: look } } : skipToken);
-  const frames = data?.rgbMatrixPreview ?? [];
+  const askable = valid && look.colors.every(color => HEX_COLOR.test(color));
+  const { data, previousData } = useQuery(
+    RgbMatrixPreviewDocument,
+    askable ? { variables: { input: look } } : skipToken,
+  );
+  // Keeps the last steps on screen while new ones load or a colour is still being typed.
+  const frames = (data ?? previousData)?.rgbMatrixPreview ?? [];
   const [step, setStep] = useState(0);
 
   useEffect(() => {

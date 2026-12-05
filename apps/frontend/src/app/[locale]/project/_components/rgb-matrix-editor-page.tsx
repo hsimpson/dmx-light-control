@@ -62,6 +62,8 @@ const RgbMatrixEditorPage = ({ projectPublicId, functionPublicId }: RgbMatrixEdi
             input: { projectPublicId, name: draft.name.trim(), type: ProjectFunctionType.RgbMatrix, rgbMatrix },
           },
           refetchQueries,
+          // The edit route picks the editor by the function's type, so the new function must be in the cache first.
+          awaitRefetchQueries: true,
         });
         const createdId = result.data?.addProjectFunction.publicId;
         if (createdId) {
@@ -85,7 +87,7 @@ const RgbMatrixEditorPage = ({ projectPublicId, functionPublicId }: RgbMatrixEdi
     <RgbMatrixEditor
       key={functionPublicId ?? 'new'}
       fixtures={fixtures}
-      initial={existing ? functionToRgbMatrixDraft(existing) : newRgbMatrixDraft()}
+      initial={existing ? functionToRgbMatrixDraft(existing, fixtures) : newRgbMatrixDraft()}
       saving={adding || updating}
       onSave={save}
       onLeave={() => {
