@@ -10,7 +10,13 @@ import {
   type StepTiming,
   steppedFrame,
 } from '@/io/function-playback/sequence-runner';
-import { ProjectFunctionType, SequenceProperties, SequenceRunOrder } from '@/projects/project-function';
+import { expandRgbMatrix } from '@/io/function-playback/rgb-matrix-expander';
+import {
+  ProjectFunctionProperties,
+  ProjectFunctionType,
+  SequenceProperties,
+  SequenceRunOrder,
+} from '@/projects/project-function';
 import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
@@ -103,7 +109,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     const row = await this.functions.findOneByPublicId(functionPublicId);
-    const sequence = row?.properties.type === ProjectFunctionType.Sequence ? row.properties.sequence : undefined;
+    const sequence = row ? await this.playableSequence(row) : undefined;
     const intensity = row && sequence?.stopFadeOut ? await this.intensityChannels(row.projectId) : undefined;
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
       return;
@@ -229,6 +235,17 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (deltas.length > 0) {
       this.eventEmitter.emit('dmx.channelValues', deltas);
     }
+  }
+
+  /** A matrix is turned into steps against the patch at start, so address changes apply without re-saving it. */
+  private async playableSequence(row: {
+    projectId: number;
+    properties: ProjectFunctionProperties;
+  }): Promise<SequenceProperties> {
+    if (row.properties.type === ProjectFunctionType.Sequence) {
+      return row.properties.sequence;
+    }
+    return expandRgbMatrix(row.properties.rgbMatrix, await this.fixtures.findManyByProjectId(row.projectId));
   }
 
   private async intensityChannels(projectId: number): Promise<ReadonlySet<number>> {
