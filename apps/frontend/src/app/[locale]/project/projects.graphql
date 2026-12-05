@@ -237,6 +237,34 @@ fragment ProjectFunctionFields on ProjectFunctionDto {
       }
     }
   }
+  rgbMatrix {
+    width
+    height
+    cells
+    pattern
+    alternate {
+      orientation
+      align
+      blockSize
+      offset
+    }
+    gradient {
+      preset
+      size
+      orientation
+    }
+    colors
+    fadeIn
+    hold
+    fadeOut
+    direction
+    runOrder
+    stopFadeOut
+  }
+}
+
+query RgbMatrixPreview($input: RgbMatrixLookInput!) {
+  rgbMatrixPreview(input: $input)
 }
 
 mutation CreateProject($name: String!) {

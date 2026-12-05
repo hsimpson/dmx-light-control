@@ -18,7 +18,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ProjectFunctionDraft } from './project-function-mapping';
 import { appendCapturedStep, mergeCapturedIntoStep } from './sequence-capture';
 import SequenceFixtureList from './sequence-fixture-list';
@@ -28,6 +28,7 @@ import { sequenceSliderGroups } from './sequence-slider-channels';
 import SequenceSliderPanel from './sequence-slider-panel';
 import { fixtureAbsoluteChannels, removeChannelValues, type SequenceFixtureChannel } from './sequence-steps';
 import { useSequenceCapture } from './use-sequence-capture';
+import { UnsavedChangesModal, useBeforeUnloadWarning } from './unsaved-changes';
 import { useSequenceLivePreview } from './use-sequence-live-preview';
 
 const noChannels: readonly number[] = [];
@@ -144,18 +145,7 @@ const SequenceEditor = ({
     capture.clear();
   };
 
-  useEffect(() => {
-    if (!dirty) {
-      return;
-    }
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-    };
-  }, [dirty]);
+  useBeforeUnloadWarning(dirty);
 
   const save = async () => {
     if (await onSave(draft)) {
@@ -348,35 +338,13 @@ const SequenceEditor = ({
           </Group>
         </Stack>
       </Modal>
-      <Modal
+      <UnsavedChangesModal
         opened={confirmLeave}
-        title={t({ id: 'ProjectFunction.unsavedTitle', defaultMessage: 'Unsaved changes' })}
-        onClose={() => {
+        onCancel={() => {
           setConfirmLeave(false);
         }}
-      >
-        <Stack>
-          <Text>
-            {t({
-              id: 'ProjectFunction.unsavedMessage',
-              defaultMessage: 'You have unsaved changes. Leave without saving?',
-            })}
-          </Text>
-          <Group justify="flex-end">
-            <Button
-              variant="default"
-              onClick={() => {
-                setConfirmLeave(false);
-              }}
-            >
-              {t({ id: 'ProjectFunction.cancel', defaultMessage: 'Cancel' })}
-            </Button>
-            <Button color="red" onClick={onLeave}>
-              {t({ id: 'ProjectFunction.leave', defaultMessage: 'Leave' })}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+        onLeave={onLeave}
+      />
     </Stack>
   );
 };

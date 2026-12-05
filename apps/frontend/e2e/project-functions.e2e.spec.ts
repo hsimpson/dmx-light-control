@@ -9,6 +9,7 @@ test.describe('project functions', () => {
   test('creates a sequence in the full-page editor', async ({ page }) => {
     await page.goto(`/de/project/${mockedProject.publicId}/functions`);
     await page.getByRole('button', { name: 'Funktion hinzufügen' }).click();
+    await page.getByRole('menuitem', { name: 'Sequenz' }).click();
     await expect(page).toHaveURL(new RegExp(`/de/project/${mockedProject.publicId}/functions/new$`));
 
     await page.getByRole('textbox', { name: 'Name' }).fill('Chase');
@@ -26,5 +27,28 @@ test.describe('project functions', () => {
     await page.getByRole('button', { name: 'Zurück' }).click();
     await expect(page).toHaveURL(new RegExp(`/de/project/${mockedProject.publicId}/functions$`));
     await expect(page.getByRole('cell', { name: 'Chase' })).toBeVisible();
+  });
+
+  test('creates an RGB matrix with a preview and reopens it in the matrix editor', async ({ page }) => {
+    await page.goto(`/de/project/${mockedProject.publicId}/functions`);
+    await page.getByRole('button', { name: 'Funktion hinzufügen' }).click();
+    await page.getByRole('menuitem', { name: 'RGB-Matrix' }).click();
+    await expect(page).toHaveURL(new RegExp(`/de/project/${mockedProject.publicId}/functions/new\\?type=rgbMatrix$`));
+
+    await page.getByRole('textbox', { name: 'Name' }).fill('Wall');
+    await page.getByRole('textbox', { name: 'Spalten' }).fill('2');
+    await expect(page.getByRole('img', { name: /^Zelle \d: #/ })).toHaveCount(2);
+    await expect(page.getByRole('img', { name: 'Zelle 1: #ff0000' })).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Verlauf' }).check({ force: true });
+    await expect(page.getByRole('combobox', { name: 'Vorlage' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/de/project/${mockedProject.publicId}/functions/fn-1$`));
+    await expect(page.getByRole('combobox', { name: 'Vorlage' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await expect(page.getByRole('cell', { name: 'Wall' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'RGB-Matrix' })).toBeVisible();
   });
 });

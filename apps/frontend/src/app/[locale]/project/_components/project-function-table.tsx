@@ -3,14 +3,15 @@
 import { Loading } from '@/components/loading';
 import { ICON_SIZE } from '@/lib/constants';
 import { useTranslation } from '@/lib/i18n/use-translation';
-import { DeleteProjectFunctionDocument, GetProjectDocument } from '@/shared/types/graphql/graphql';
+import { DeleteProjectFunctionDocument, GetProjectDocument, ProjectFunctionType } from '@/shared/types/graphql/graphql';
 import { skipToken, useMutation, useQuery } from '@apollo/client/react';
-import { ActionIcon, Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { ActionIcon, Button, Group, Menu, Modal, Stack, Text } from '@mantine/core';
 import { PencilSimpleIcon, PlusCircleIcon, TrashIcon } from '@phosphor-icons/react';
 import { DataTable } from 'mantine-datatable';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ProjectFunctionRow } from './project-function-mapping';
+import { RGB_MATRIX_TYPE_PARAM } from './rgb-matrix-mapping';
 import { findFunctionBindings } from './virtual-console-document';
 
 type ProjectFunctionTableProperties = {
@@ -32,6 +33,10 @@ const ProjectFunctionTable = ({ projectPublicId }: ProjectFunctionTablePropertie
   }
 
   const functions = data?.project?.projectFunctions ?? [];
+  const typeLabels: Record<ProjectFunctionType, string> = {
+    [ProjectFunctionType.Sequence]: t({ id: 'ProjectFunction.typeSequence', defaultMessage: 'Sequence' }),
+    [ProjectFunctionType.RgbMatrix]: t({ id: 'ProjectFunction.typeRgbMatrix', defaultMessage: 'RGB Matrix' }),
+  };
   const bindings = functionToDelete
     ? findFunctionBindings(data?.project?.virtualConsole, functionToDelete.publicId)
     : [];
@@ -39,35 +44,54 @@ const ProjectFunctionTable = ({ projectPublicId }: ProjectFunctionTablePropertie
   return (
     <Stack>
       <Group justify="flex-end">
-        <Button
-          leftSection={<PlusCircleIcon size={ICON_SIZE} />}
-          onClick={() => {
-            router.push(`/project/${projectPublicId}/functions/new`);
-          }}
-        >
-          {t({ id: 'ProjectFunction.add', defaultMessage: 'Add function' })}
-        </Button>
+        <Menu position="bottom-end">
+          <Menu.Target>
+            <Button leftSection={<PlusCircleIcon size={ICON_SIZE} />}>
+              {t({ id: 'ProjectFunction.add', defaultMessage: 'Add function' })}
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item
+              onClick={() => {
+                router.push(`/project/${projectPublicId}/functions/new`);
+              }}
+            >
+              {typeLabels[ProjectFunctionType.Sequence]}
+            </Menu.Item>
+            <Menu.Item
+              onClick={() => {
+                router.push(`/project/${projectPublicId}/functions/new?type=${RGB_MATRIX_TYPE_PARAM}`);
+              }}
+            >
+              {typeLabels[ProjectFunctionType.RgbMatrix]}
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Group>
       <DataTable
         records={functions}
         idAccessor="publicId"
         columns={[
           { accessor: 'name', title: t({ id: 'ProjectFunction.name', defaultMessage: 'Name' }) },
-          { accessor: 'type', title: t({ id: 'ProjectFunction.type', defaultMessage: 'Type' }) },
+          {
+            accessor: 'type',
+            title: t({ id: 'ProjectFunction.type', defaultMessage: 'Type' }),
+            render: fn => typeLabels[fn.type],
+          },
           {
             accessor: 'direction',
             title: t({ id: 'ProjectFunction.direction', defaultMessage: 'Direction' }),
-            render: fn => fn.sequence?.direction ?? '',
+            render: fn => (fn.sequence ?? fn.rgbMatrix)?.direction ?? '',
           },
           {
             accessor: 'runOrder',
             title: t({ id: 'ProjectFunction.runOrder', defaultMessage: 'Run order' }),
-            render: fn => fn.sequence?.runOrder ?? '',
+            render: fn => (fn.sequence ?? fn.rgbMatrix)?.runOrder ?? '',
           },
           {
             accessor: 'steps',
             title: t({ id: 'ProjectFunction.steps', defaultMessage: 'Steps' }),
-            render: fn => fn.sequence?.steps.length ?? 0,
+            render: fn => fn.sequence?.steps.length ?? '',
           },
           {
             accessor: 'actions',

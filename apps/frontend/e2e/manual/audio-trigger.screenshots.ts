@@ -130,6 +130,7 @@ const demoProject = {
         fixturePublicIds: [PAR_ID],
         steps: [],
       },
+      rgbMatrix: null,
     },
   ],
 };
