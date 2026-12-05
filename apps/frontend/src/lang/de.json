@@ -447,7 +447,7 @@
   "RgbMatrix.fill": "In Patch-Reihenfolge füllen",
   "RgbMatrix.noFixtures": "Patche zuerst Fixtures mit Rot-, Grün- und Blau-Kanälen.",
   "RgbMatrix.offset": "Versatz",
-  "RgbMatrix.orientation": "Richtung",
+  "RgbMatrix.orientation": "Anordnung",
   "RgbMatrix.orientation.checker": "Schachbrett",
   "RgbMatrix.orientation.horizontal": "Horizontal",
   "RgbMatrix.orientation.radial": "Radial",
