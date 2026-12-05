@@ -1,10 +1,12 @@
 import {
   ProjectFunctionProperties,
   ProjectFunctionType,
+  RgbMatrixProperties,
   SequenceProperties,
   SequenceStep,
 } from '@/projects/project-function';
 import { ProjectFunctionPropertiesException } from '@/projects/project.exceptions';
+import { normalizeRgbMatrixProperties } from '@/projects/rgb-matrix/rgb-matrix.validation';
 
 const DMX_CHANNEL_MIN = 1;
 const DMX_CHANNEL_MAX = 512;
@@ -47,27 +49,42 @@ export function assertSequenceProperties(sequence: SequenceProperties): void {
   });
 }
 
+export type ProjectFunctionPropertiesInput = {
+  sequence?: SequenceProperties | null;
+  rgbMatrix?: RgbMatrixProperties | null;
+};
+
+/** Validated properties for `type`; the properties of the other type must be absent. */
 export function buildProjectFunctionProperties(
   type: ProjectFunctionType,
-  sequence: SequenceProperties | null | undefined,
+  input: ProjectFunctionPropertiesInput,
 ): ProjectFunctionProperties {
-  if (!sequence) {
-    throw new ProjectFunctionPropertiesException('A sequence function requires sequence properties.');
+  switch (type) {
+    case ProjectFunctionType.Sequence:
+      if (!input.sequence || input.rgbMatrix) {
+        throw new ProjectFunctionPropertiesException('A sequence function requires sequence properties only.');
+      }
+      return { type, sequence: buildSequenceProperties(input.sequence) };
+    case ProjectFunctionType.RgbMatrix:
+      if (!input.rgbMatrix || input.sequence) {
+        throw new ProjectFunctionPropertiesException('An RGB matrix function requires RGB matrix properties only.');
+      }
+      return { type, rgbMatrix: normalizeRgbMatrixProperties(input.rgbMatrix) };
   }
+}
+
+function buildSequenceProperties(sequence: SequenceProperties): SequenceProperties {
   assertSequenceProperties(sequence);
   return {
-    type,
-    sequence: {
-      direction: sequence.direction,
-      runOrder: sequence.runOrder,
-      steps: sequence.steps.map(step => ({
-        fadeIn: step.fadeIn,
-        hold: step.hold,
-        fadeOut: step.fadeOut,
-        dmxValues: step.dmxValues.map(entry => ({ channel: entry.channel, value: entry.value })),
-      })),
-      ...(sequence.fixturePublicIds ? { fixturePublicIds: [...new Set(sequence.fixturePublicIds)] } : {}),
-      ...(sequence.stopFadeOut ? { stopFadeOut: sequence.stopFadeOut } : {}),
-    },
+    direction: sequence.direction,
+    runOrder: sequence.runOrder,
+    steps: sequence.steps.map(step => ({
+      fadeIn: step.fadeIn,
+      hold: step.hold,
+      fadeOut: step.fadeOut,
+      dmxValues: step.dmxValues.map(entry => ({ channel: entry.channel, value: entry.value })),
+    })),
+    ...(sequence.fixturePublicIds ? { fixturePublicIds: [...new Set(sequence.fixturePublicIds)] } : {}),
+    ...(sequence.stopFadeOut ? { stopFadeOut: sequence.stopFadeOut } : {}),
   };
 }

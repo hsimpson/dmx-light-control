@@ -18,6 +18,14 @@ function sequence(overrides: Partial<SequenceProperties> = {}): SequenceProperti
   };
 }
 
+function builtSequence(input: SequenceProperties): SequenceProperties {
+  const built = buildProjectFunctionProperties(ProjectFunctionType.Sequence, { sequence: input });
+  if (built.type !== ProjectFunctionType.Sequence) {
+    throw new Error('expected sequence properties');
+  }
+  return built.sequence;
+}
+
 describe('project function validation', () => {
   it('accepts steps in array order', () => {
     expect(() => {
@@ -137,29 +145,18 @@ describe('project function validation', () => {
 
   it('requires sequence properties for a sequence function', () => {
     expect(() => {
-      buildProjectFunctionProperties(ProjectFunctionType.Sequence, undefined);
+      buildProjectFunctionProperties(ProjectFunctionType.Sequence, {});
     }).toThrow(/requires sequence properties/);
   });
 
   it('stores fixture public IDs without duplicates and leaves them unset when omitted', () => {
     const fixtureId = '0b9a7c55-3f3e-4f8e-9d43-2f6f0c1a2b3c';
-    expect(
-      buildProjectFunctionProperties(
-        ProjectFunctionType.Sequence,
-        sequence({ fixturePublicIds: [fixtureId, fixtureId] }),
-      ).sequence.fixturePublicIds,
-    ).toEqual([fixtureId]);
-    expect(buildProjectFunctionProperties(ProjectFunctionType.Sequence, sequence()).sequence).not.toHaveProperty(
-      'fixturePublicIds',
-    );
+    expect(builtSequence(sequence({ fixturePublicIds: [fixtureId, fixtureId] })).fixturePublicIds).toEqual([fixtureId]);
+    expect(builtSequence(sequence())).not.toHaveProperty('fixturePublicIds');
   });
 
   it('GIVEN a stop fade WHEN the properties are built THEN it is stored, and left unset when 0', () => {
-    expect(
-      buildProjectFunctionProperties(ProjectFunctionType.Sequence, sequence({ stopFadeOut: 500 })).sequence.stopFadeOut,
-    ).toBe(500);
-    expect(
-      buildProjectFunctionProperties(ProjectFunctionType.Sequence, sequence({ stopFadeOut: 0 })).sequence,
-    ).not.toHaveProperty('stopFadeOut');
+    expect(builtSequence(sequence({ stopFadeOut: 500 })).stopFadeOut).toBe(500);
+    expect(builtSequence(sequence({ stopFadeOut: 0 }))).not.toHaveProperty('stopFadeOut');
   });
 });

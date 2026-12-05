@@ -1,12 +1,17 @@
 import { ExportTimestamps, ExportTimestampSource, mapExportTimestamps } from '@/db/export-timestamps';
 import type { ProjectIoDevice } from '@/io/devices/match-io-devices';
 import { ProjectEnvironmentType } from '@/projects/project-environment';
-import { ProjectFunctionType, SequenceProperties } from '@/projects/project-function';
+import {
+  ProjectFunctionProperties,
+  ProjectFunctionType,
+  RgbMatrixProperties,
+  SequenceProperties,
+} from '@/projects/project-function';
 import { VirtualConsoleDocument } from '@/projects/virtual-console';
 import { enrichVirtualConsoleForExport } from '@/projects/virtual-console.validation';
 import type { ShowCue, ShowLightTrack } from '@/shows/show';
 
-export const PROJECT_EXPORT_SCHEMA_VERSION = 14;
+export const PROJECT_EXPORT_SCHEMA_VERSION = 15;
 
 export type ProjectExportFixtureChannelAssignment = {
   publicId: string;
@@ -38,8 +43,8 @@ export type ProjectExportFunction = {
   publicId: string;
   name: string;
   type: ProjectFunctionType;
-  sequence: SequenceProperties;
-} & ExportTimestamps;
+} & ({ sequence: SequenceProperties } | { rgbMatrix: RgbMatrixProperties }) &
+  ExportTimestamps;
 
 export type ProjectExportShowAudioClip = {
   publicId: string;
@@ -107,7 +112,7 @@ export type ProjectExportFunctionSource = {
   publicId: string | null;
   name: string;
   type: ProjectFunctionType;
-  properties: { sequence: SequenceProperties };
+  properties: ProjectFunctionProperties;
 } & ExportTimestampSource;
 
 export type ProjectExportShowSource = {
@@ -170,7 +175,9 @@ function mapProjectFunctionToExport(fn: ProjectExportFunctionSource): ProjectExp
     publicId: fn.publicId ?? '',
     name: fn.name,
     type: fn.type,
-    sequence: fn.properties.sequence,
+    ...(fn.properties.type === ProjectFunctionType.Sequence
+      ? { sequence: fn.properties.sequence }
+      : { rgbMatrix: fn.properties.rgbMatrix }),
     ...mapExportTimestamps(fn),
   };
 }

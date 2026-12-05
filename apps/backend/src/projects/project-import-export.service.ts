@@ -515,7 +515,7 @@ export class ProjectImportExportService {
         );
       }
       usedNames.add(name);
-      const properties = buildProjectFunctionProperties(fn.type, fn.sequence);
+      const properties = buildProjectFunctionProperties(fn.type, fn);
       try {
         await tx.insert(projectFunction).values({
           projectId,
