@@ -168,6 +168,22 @@ describe('FunctionPlaybackService', () => {
     });
   });
 
+  describe('rgb matrix with a stop fade', () => {
+    it('GIVEN a matrix with a stop fade WHEN started THEN the patch is loaded once', async () => {
+      const { service, functions, fixtures } = build();
+      const row = matrixRow();
+      functions.findOneByPublicId.mockResolvedValue({
+        ...row,
+        properties: { ...row.properties, rgbMatrix: { ...row.properties.rgbMatrix, stopFadeOut: 300 } },
+      });
+
+      await service.start(FUNCTION_ID);
+
+      expect(fixtures.findManyByProjectId).toHaveBeenCalledTimes(1);
+      service.stop(FUNCTION_ID, false);
+    });
+  });
+
   describe('stop fade', () => {
     it('GIVEN a stop fade WHEN stopped THEN the dimmer fades out while the shutter holds, then both clear', async () => {
       const { service, functions, universe, states } = build();

@@ -109,8 +109,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     const row = await this.functions.findOneByPublicId(functionPublicId);
-    const sequence = row ? await this.playableSequence(row) : undefined;
-    const intensity = row && sequence?.stopFadeOut ? await this.intensityChannels(row.projectId) : undefined;
+    const { sequence, intensity } = row ? await this.playable(row) : {};
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
       return;
     }
@@ -237,20 +236,23 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** A matrix is turned into steps against the patch at start, so address changes apply without re-saving it. */
-  private async playableSequence(row: {
+  /**
+   * The steps to play, plus the channels a stop fade takes to 0. A matrix is turned into steps against the patch at
+   * start, so address changes apply without re-saving it; the patch is loaded at most once per start.
+   */
+  private async playable(row: {
     projectId: number;
     properties: ProjectFunctionProperties;
-  }): Promise<SequenceProperties> {
-    if (row.properties.type === ProjectFunctionType.Sequence) {
-      return row.properties.sequence;
-    }
-    return expandRgbMatrix(row.properties.rgbMatrix, await this.fixtures.findManyByProjectId(row.projectId));
-  }
-
-  private async intensityChannels(projectId: number): Promise<ReadonlySet<number>> {
-    // shortcut: one fixture query per start with a stop fade; cache per project if starts show up in a profile.
-    return intensityChannelsOf(await this.fixtures.findManyByProjectId(projectId));
+  }): Promise<{ sequence: SequenceProperties; intensity?: ReadonlySet<number> }> {
+    const { properties } = row;
+    const needsPatch = properties.type === ProjectFunctionType.RgbMatrix || Boolean(properties.sequence.stopFadeOut);
+    // shortcut: one fixture query per start that needs the patch; cache per project if starts show up in a profile.
+    const fixtures = needsPatch ? await this.fixtures.findManyByProjectId(row.projectId) : [];
+    const sequence =
+      properties.type === ProjectFunctionType.Sequence
+        ? properties.sequence
+        : expandRgbMatrix(properties.rgbMatrix, fixtures);
+    return { sequence, ...(sequence.stopFadeOut ? { intensity: intensityChannelsOf(fixtures) } : {}) };
   }
 
   private takePendingSteps(functionPublicId: string): number {

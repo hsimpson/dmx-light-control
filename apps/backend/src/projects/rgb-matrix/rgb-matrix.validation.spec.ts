@@ -11,7 +11,7 @@ import {
 } from '@/projects/project-function';
 import { buildProjectFunctionProperties } from '@/projects/project-function.validation';
 import { describe, expect, it } from 'vitest';
-import { assertRgbMatrixProperties } from './rgb-matrix.validation';
+import { assertRgbMatrixLook, assertRgbMatrixProperties } from './rgb-matrix.validation';
 
 const FIXTURE_A = '0b9a7c55-3f3e-4f8e-9d43-2f6f0c1a2b3c';
 const FIXTURE_B = '5d1e2f3a-4b5c-4d6e-8f70-112233445566';
@@ -58,6 +58,14 @@ describe('assertRgbMatrixProperties', () => {
     expect(() => {
       assertRgbMatrixProperties(matrix(overrides));
     }).toThrow(message);
+  });
+});
+
+describe('assertRgbMatrixLook', () => {
+  it('GIVEN three colours WHEN validated THEN it is rejected', () => {
+    expect(() => {
+      assertRgbMatrixLook({ ...matrix(), colors: ['#ff0000', '#00ff00', '#0000ff'] });
+    }).toThrow(/two #rrggbb/);
   });
 });
 

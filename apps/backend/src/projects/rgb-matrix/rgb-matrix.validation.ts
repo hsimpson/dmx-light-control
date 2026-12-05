@@ -31,13 +31,13 @@ function assertCells(matrix: RgbMatrixProperties): void {
 }
 
 /** Checks what the pattern needs to render: grid size, colours and pattern settings. */
-export function assertRgbMatrixLook(look: RgbMatrixLook): void {
+export function assertRgbMatrixLook(look: Omit<RgbMatrixLook, 'colors'> & { colors: readonly string[] }): void {
   assertIntInRange(look.width, 1, RGB_MATRIX_MAX_SIDE, 'width');
   assertIntInRange(look.height, 1, RGB_MATRIX_MAX_SIDE, 'height');
   if (look.width * look.height > RGB_MATRIX_MAX_CELLS) {
     throw new ProjectFunctionPropertiesException(`RGB matrix can have at most ${RGB_MATRIX_MAX_CELLS} cells.`);
   }
-  if (!look.colors.every(color => HEX_COLOR.test(color))) {
+  if (look.colors.length !== 2 || !look.colors.every(color => HEX_COLOR.test(color))) {
     throw new ProjectFunctionPropertiesException('RGB matrix colors must be two #rrggbb values.');
   }
   assertIntInRange(look.alternate.blockSize, 1, RGB_MATRIX_MAX_BLOCK_SIZE, 'blockSize');
