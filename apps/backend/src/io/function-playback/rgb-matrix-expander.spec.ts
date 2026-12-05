@@ -55,12 +55,12 @@ describe('expandRgbMatrix', () => {
   const rgbPar = fixture(PAR_A, 1, ['IntensityRed', 'IntensityGreen', 'IntensityBlue']);
   const dimmedPar = fixture(PAR_B, 10, ['IntensityDimmer', 'IntensityRed', 'IntensityGreen', 'IntensityBlue']);
 
-  it('GIVEN two RGB fixtures WHEN expanded THEN each step writes their colour channels and full dimmer', () => {
+  it('GIVEN two RGB fixtures WHEN expanded THEN each step writes only their colour channels, never the dimmer', () => {
     const sequence = expandRgbMatrix(matrix([PAR_A, PAR_B]), [rgbPar, dimmedPar]);
 
     expect(sequence.steps).toHaveLength(2);
-    expect(valuesOf(sequence.steps[0])).toEqual({ 1: 255, 2: 0, 3: 0, 10: 255, 11: 0, 12: 0, 13: 255 });
-    expect(valuesOf(sequence.steps[1])).toEqual({ 1: 0, 2: 0, 3: 255, 10: 255, 11: 255, 12: 0, 13: 0 });
+    expect(valuesOf(sequence.steps[0])).toEqual({ 1: 255, 2: 0, 3: 0, 11: 0, 12: 0, 13: 255 });
+    expect(valuesOf(sequence.steps[1])).toEqual({ 1: 0, 2: 0, 3: 255, 11: 255, 12: 0, 13: 0 });
   });
 
   it('GIVEN matrix timing and order WHEN expanded THEN every step and the sequence carry them', () => {

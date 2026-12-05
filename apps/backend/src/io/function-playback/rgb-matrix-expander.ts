@@ -11,15 +11,9 @@ export type MatrixFixture = {
   } | null;
 };
 
-type CellChannels = { rgb: readonly [number, number, number]; dimmers: number[] };
+type RgbChannels = readonly [red: number, green: number, blue: number];
 
-const DIMMER_PRESETS: ReadonlySet<string> = new Set([
-  FixtureChannelPreset.IntensityMasterDimmer,
-  FixtureChannelPreset.IntensityDimmer,
-]);
-const DMX_FULL = 255;
-
-function channelsOf(fixture: MatrixFixture): CellChannels | undefined {
+function channelsOf(fixture: MatrixFixture): RgbChannels | undefined {
   const assignments = fixture.fixtureChannelMode?.fixtureChannelAssignments ?? [];
   const channelOf = (preset: string) => {
     const assignment = assignments.find(entry => entry.fixtureChannelDefinition?.preset === preset);
@@ -31,28 +25,23 @@ function channelsOf(fixture: MatrixFixture): CellChannels | undefined {
   if (red === undefined || green === undefined || blue === undefined) {
     return undefined;
   }
-  const dimmers = assignments
-    .filter(entry => DIMMER_PRESETS.has(entry.fixtureChannelDefinition?.preset ?? ''))
-    .map(entry => fixture.startAddress + entry.channelNumber - 1);
-  return { rgb: [red, green, blue], dimmers };
+  return [red, green, blue];
 }
 
-function stepValues(frame: readonly Rgb[], cells: readonly (CellChannels | undefined)[]): SequenceStepDmxValue[] {
+function stepValues(frame: readonly Rgb[], cells: readonly (RgbChannels | undefined)[]): SequenceStepDmxValue[] {
   return cells.flatMap((cell, index) => {
     const color = frame[index];
     if (!cell || !color) {
       return [];
     }
-    return [
-      ...cell.dimmers.map(channel => ({ channel, value: DMX_FULL })),
-      ...cell.rgb.map((channel, component) => ({ channel, value: color[component] ?? 0 })),
-    ];
+    return cell.map((channel, component) => ({ channel, value: color[component] ?? 0 }));
   });
 }
 
 /**
- * The matrix as plain sequence steps for the current patch: each cell writes its fixture's red, green and blue
- * (and full dimmer). Empty cells, fixtures no longer patched and fixtures without all three colours write nothing.
+ * The matrix as plain sequence steps for the current patch: each cell writes only its fixture's red, green and
+ * blue, so dimmer and shutter stay with the operator. Empty cells, fixtures no longer patched and fixtures without
+ * all three colours write nothing.
  */
 export function expandRgbMatrix(matrix: RgbMatrixProperties, fixtures: readonly MatrixFixture[]): SequenceProperties {
   const byId = new Map(fixtures.map(fixture => [fixture.publicId, fixture]));

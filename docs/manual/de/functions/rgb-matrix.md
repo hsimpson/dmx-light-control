@@ -32,7 +32,7 @@ Die Spalte **Typ** der Funktionsliste zeigt **RGB-Matrix**. Mit dem Stift-Symbol
 - Jede Zelle nimmt ein Fixture auf. Wählen Sie es in der Zelle aus oder leeren Sie die Zelle mit ihrem ✕.
 - **In Patch-Reihenfolge füllen** füllt die Zellen von links nach rechts und von oben nach unten mit den Fixtures in der Reihenfolge ihrer DMX-Adresse. Übrige Zellen bleiben leer; übrige Fixtures werden nicht verwendet.
 
-Eine Zelle bietet nur Fixtures mit genau einem Rot-, einem Grün- und einem Blau-Kanal an, und jedes Fixture kann nur in einer Zelle stehen. Fixtures mit mehreren davon, etwa LED-Leisten mit einzelnen Segmenten, werden nicht angeboten. Während die Matrix läuft, steht jeder Dimmer- und Master-Dimmer-Kanal ihrer Fixtures auf voll.
+Eine Zelle bietet nur Fixtures mit genau einem Rot-, einem Grün- und einem Blau-Kanal an, und jedes Fixture kann nur in einer Zelle stehen. Fixtures mit mehreren davon, etwa LED-Leisten mit einzelnen Segmenten, werden nicht angeboten. Die Matrix setzt nur die Rot-, Grün- und Blau-Kanäle. Dimmer und Shutter bleiben bei Ihnen: Öffnen Sie sie zum Beispiel mit den Schiebereglern der Konsole, sonst bleiben die Fixtures dunkel.
 
 Die Matrix verwendet den Patch, der beim Start gilt: Ändern Sie die DMX-Adresse eines Fixtures, folgt die Matrix, ohne dass Sie sie neu speichern. Eine Zelle, deren Fixture aus dem Patch entfernt wurde, bleibt dunkel und erscheint im Editor leer; **Speichern** entfernt sie endgültig.
 
@@ -75,7 +75,7 @@ Feste Farben, die über das Raster ineinander übergehen. Jeder Schritt schiebt 
 - **Einblenden (ms)**, **Halten (ms)** und **Ausblenden (ms)** gelten für jeden Schritt des Musters.
 - **Richtung**: **Rückwärts** spielt die Schritte in umgekehrter Reihenfolge; ein Verlauf läuft dann andersherum.
 - **Ablauf**: **Schleife**, **Einmal** oder **Ping-Pong**, wie bei einer Sequenz.
-- **Ausblenden beim Stopp (ms)**: Nach dem Stopp blenden die Rot-, Grün-, Blau- und Dimmer-Kanäle der Matrix in dieser Zeit auf 0 aus. 0 stoppt sofort.
+- **Ausblenden beim Stopp (ms)**: Nach dem Stopp blenden die Rot-, Grün- und Blau-Kanäle der Matrix in dieser Zeit auf 0 aus. 0 stoppt sofort.
 
 Eine Matrix folgt einem [Globalen Tap](../virtual-console/global-tap.md), der [Globalen Fade-Zeit](../virtual-console/global-fade.md) und **Dem Beat folgen** im [Show-Manager](../show-manager/show-manager.md) wie jede andere Funktion.
 

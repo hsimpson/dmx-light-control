@@ -32,7 +32,7 @@ The **Type** column of the function list shows **RGB Matrix**. Click the pencil 
 - Each cell holds one fixture. Pick it in the cell, or clear the cell with its ✕.
 - **Fill in patch order** fills the cells from left to right and top to bottom with the fixtures in order of their DMX address. Cells left over stay empty; fixtures left over are not used.
 
-A cell only offers fixtures with exactly one **Red**, one **Green** and one **Blue** channel, and each fixture can be in one cell only. Fixtures with several of each, such as LED bars with separate segments, are not offered. While the matrix plays, every **Dimmer** and **Master Dimmer** channel of its fixtures is at full.
+A cell only offers fixtures with exactly one **Red**, one **Green** and one **Blue** channel, and each fixture can be in one cell only. Fixtures with several of each, such as LED bars with separate segments, are not offered. The matrix only sets the red, green and blue channels. Dimmer and shutter stay with you: open them with the console sliders, for example, or the fixtures stay dark.
 
 The matrix uses the patch at the moment it starts: if you change a fixture's DMX address, the matrix follows without saving it again. A cell whose fixture was removed from the patch stays dark and shows as empty in the editor; **Save** clears it for good.
 
@@ -75,7 +75,7 @@ A fixed set of colours blended across the grid. Each step moves the gradient on 
 - **Fade in (ms)**, **Hold (ms)** and **Fade out (ms)** apply to every step of the pattern.
 - **Direction**: **Backward** plays the steps in reverse; a gradient then runs the other way.
 - **Run order**: **Loop**, **Single shot** or **Ping pong**, as for a sequence.
-- **Fade out on stop (ms)**: after the matrix stops, its red, green, blue and dimmer channels fade to 0 over this time. 0 stops at once.
+- **Fade out on stop (ms)**: after the matrix stops, its red, green and blue channels fade to 0 over this time. 0 stops at once.
 
 A matrix follows a [Global tap](../virtual-console/global-tap.md), the [Global fade](../virtual-console/global-fade.md) and **Follow beat** in the [Show manager](../show-manager/show-manager.md) like any other function.
 
