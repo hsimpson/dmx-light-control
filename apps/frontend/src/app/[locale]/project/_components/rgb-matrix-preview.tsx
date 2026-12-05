@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 import { RGB_MATRIX_MAX_CELLS } from './rgb-matrix-mapping';
 
 const MIN_STEP_MS = 100;
-const CELL_SIZE = 24;
+const CELL_SIZE = 48;
+const CELL_GAP = 4;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 type RgbMatrixPreviewProperties = {
@@ -47,14 +48,21 @@ const RgbMatrixPreview = ({ look, stepMs }: RgbMatrixPreviewProperties) => {
   const frame = valid ? (frames[step % Math.max(frames.length, 1)] ?? []) : [];
   const cells = frame.map((color, index) => ({ cell: index + 1, color }));
   return (
-    <SimpleGrid cols={look.width} spacing={2} verticalSpacing={2} w={look.width * (CELL_SIZE + 2)}>
+    // Wide grids shrink to the editor's width instead of overflowing it.
+    <SimpleGrid
+      cols={look.width}
+      spacing={CELL_GAP}
+      verticalSpacing={CELL_GAP}
+      w={look.width * (CELL_SIZE + CELL_GAP)}
+      maw="100%"
+    >
       {cells.map(({ cell, color }) => (
         <Box
           key={cell}
           role="img"
           aria-label={t({ id: 'RgbMatrix.previewCell', defaultMessage: 'Cell {cell}: {color}' }, { cell, color })}
           h={CELL_SIZE}
-          style={{ backgroundColor: color, borderRadius: 2 }}
+          style={{ backgroundColor: color, borderRadius: 4 }}
         />
       ))}
     </SimpleGrid>
