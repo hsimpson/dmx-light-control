@@ -40,7 +40,7 @@ test.describe('project functions', () => {
     await expect(page.getByRole('img', { name: /^Zelle \d: #/ })).toHaveCount(2);
     await expect(page.getByRole('img', { name: 'Zelle 1: #ff0000' })).toBeVisible();
 
-    await page.getByRole('radio', { name: 'Verlauf' }).check({ force: true });
+    await page.getByText('Verlauf', { exact: true }).click();
     await expect(page.getByRole('combobox', { name: 'Vorlage' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Speichern', exact: true }).click();

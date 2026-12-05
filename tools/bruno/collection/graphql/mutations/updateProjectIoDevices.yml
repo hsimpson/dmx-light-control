@@ -85,6 +85,30 @@ graphql:
             createdAt
             name
             publicId
+            rgbMatrix {
+              alternate {
+                align
+                blockSize
+                offset
+                orientation
+              }
+              cells
+              colors
+              direction
+              fadeIn
+              fadeOut
+              gradient {
+                orientation
+                preset
+                size
+              }
+              height
+              hold
+              pattern
+              runOrder
+              stopFadeOut
+              width
+            }
             sequence {
               direction
               fixturePublicIds

@@ -14,6 +14,30 @@ graphql:
           createdAt
           name
           publicId
+          rgbMatrix {
+            alternate {
+              align
+              blockSize
+              offset
+              orientation
+            }
+            cells
+            colors
+            direction
+            fadeIn
+            fadeOut
+            gradient {
+              orientation
+              preset
+              size
+            }
+            height
+            hold
+            pattern
+            runOrder
+            stopFadeOut
+            width
+          }
           sequence {
             direction
             fixturePublicIds
@@ -38,6 +62,30 @@ graphql:
         "input": {
           "name": null,
           "projectPublicId": null,
+          "rgbMatrix": {
+            "alternate": {
+              "align": null,
+              "blockSize": null,
+              "offset": null,
+              "orientation": null
+            },
+            "cells": [],
+            "colors": [],
+            "direction": null,
+            "fadeIn": null,
+            "fadeOut": null,
+            "gradient": {
+              "orientation": null,
+              "preset": null,
+              "size": null
+            },
+            "height": null,
+            "hold": null,
+            "pattern": null,
+            "runOrder": null,
+            "stopFadeOut": null,
+            "width": null
+          },
           "sequence": {
             "direction": null,
             "fixturePublicIds": [],
