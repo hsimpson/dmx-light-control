@@ -66,7 +66,6 @@ const matrix = {
     colors: ['#ff0000', '#0000ff'],
     fadeIn: 0,
     hold: 500,
-    fadeOut: 0,
     direction: 'Forward',
     runOrder: 'Loop',
     stopFadeOut: null,

@@ -58,7 +58,6 @@ function matrixRow() {
         colors: ['#ff0080', '#000000'],
         fadeIn: 0,
         hold: 1000,
-        fadeOut: 0,
         direction: SequenceDirection.Forward,
         runOrder: SequenceRunOrder.Loop,
       },

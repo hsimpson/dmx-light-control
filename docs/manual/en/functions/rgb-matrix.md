@@ -72,7 +72,8 @@ A fixed set of colours blended across the grid. Each step moves the gradient on 
 
 ## Timing and playback
 
-- **Fade in (ms)**, **Hold (ms)** and **Fade out (ms)** apply to every step of the pattern.
+- **Fade in (ms)**: each step crossfades from the previous step's colours over this time. The fixtures never go dark between steps; for a flowing gradient, set **Fade in** to the step time and **Hold** to 0.
+- **Hold (ms)**: how long each step stays before the next one starts.
 - **Direction**: **Backward** plays the steps in reverse; a gradient then runs the other way.
 - **Run order**: **Loop**, **Single shot** or **Ping pong**, as for a sequence.
 - **Fade out on stop (ms)**: after the matrix stops, its red, green and blue channels fade to 0 over this time. 0 stops at once.
@@ -81,7 +82,7 @@ A matrix follows a [Global tap](../virtual-console/global-tap.md), the [Global f
 
 ## Preview
 
-**Preview** shows the pattern's colours cell by cell and steps through them at the step time (fade in, hold and fade out added up, at least 0.1 s). It shows your unsaved changes and does not light the fixtures; start the function to see it on stage. While you type a colour, the preview keeps the last steps until the colour is complete.
+**Preview** shows the pattern's colours cell by cell and steps through them at the step time (fade in and hold added up, at least 0.1 s). It shows your unsaved changes and does not light the fixtures; start the function to see it on stage. While you type a colour, the preview keeps the last steps until the colour is complete.
 
 ## Limitations
 

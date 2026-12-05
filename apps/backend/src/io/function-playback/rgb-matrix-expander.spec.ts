@@ -39,7 +39,6 @@ function matrix(cells: (string | null)[], overrides: Partial<RgbMatrixProperties
     colors: ['#ff0000', '#0000ff'],
     fadeIn: 100,
     hold: 400,
-    fadeOut: 50,
     direction: SequenceDirection.Backward,
     runOrder: SequenceRunOrder.PingPong,
     stopFadeOut: 300,
@@ -63,7 +62,7 @@ describe('expandRgbMatrix', () => {
     expect(valuesOf(sequence.steps[1])).toEqual({ 1: 0, 2: 0, 3: 255, 11: 255, 12: 0, 13: 0 });
   });
 
-  it('GIVEN matrix timing and order WHEN expanded THEN every step and the sequence carry them', () => {
+  it('GIVEN matrix timing and order WHEN expanded THEN every step crossfades and holds, never fading to dark', () => {
     const sequence = expandRgbMatrix(matrix([PAR_A]), [rgbPar]);
 
     expect(sequence).toMatchObject({
@@ -71,7 +70,7 @@ describe('expandRgbMatrix', () => {
       runOrder: SequenceRunOrder.PingPong,
       stopFadeOut: 300,
     });
-    expect(sequence.steps.every(step => step.fadeIn === 100 && step.hold === 400 && step.fadeOut === 50)).toBe(true);
+    expect(sequence.steps.every(step => step.fadeIn === 100 && step.hold === 400 && step.fadeOut === 0)).toBe(true);
   });
 
   it('GIVEN empty, deleted and colourless cells WHEN expanded THEN they write nothing', () => {

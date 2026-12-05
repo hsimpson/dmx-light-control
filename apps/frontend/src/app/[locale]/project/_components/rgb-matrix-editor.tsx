@@ -52,7 +52,6 @@ const RgbMatrixEditor = ({ fixtures, initial, saving, onSave, onLeave }: RgbMatr
     [
       ['fadeIn', t({ id: 'ProjectFunction.fadeIn', defaultMessage: 'Fade in (ms)' })],
       ['hold', t({ id: 'ProjectFunction.hold', defaultMessage: 'Hold (ms)' })],
-      ['fadeOut', t({ id: 'ProjectFunction.fadeOut', defaultMessage: 'Fade out (ms)' })],
     ] as const
   ).map(([field, label]) => (
     <NumberInput
@@ -172,7 +171,7 @@ const RgbMatrixEditor = ({ fixtures, initial, saving, onSave, onLeave }: RgbMatr
       </Group>
       <Stack gap="xs">
         <Title order={5}>{t({ id: 'RgbMatrix.preview', defaultMessage: 'Preview' })}</Title>
-        <RgbMatrixPreview look={look} stepMs={draft.fadeIn + draft.hold + draft.fadeOut} />
+        <RgbMatrixPreview look={look} stepMs={draft.fadeIn + draft.hold} />
       </Stack>
       <UnsavedChangesModal
         opened={confirmLeave}

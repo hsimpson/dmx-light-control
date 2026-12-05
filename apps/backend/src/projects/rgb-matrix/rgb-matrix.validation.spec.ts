@@ -27,7 +27,6 @@ function matrix(overrides: Partial<RgbMatrixProperties> = {}): RgbMatrixProperti
     colors: ['#ff0000', '#0000FF'],
     fadeIn: 0,
     hold: 500,
-    fadeOut: 0,
     direction: SequenceDirection.Forward,
     runOrder: SequenceRunOrder.Loop,
     ...overrides,

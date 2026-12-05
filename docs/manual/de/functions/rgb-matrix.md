@@ -72,7 +72,8 @@ Feste Farben, die über das Raster ineinander übergehen. Jeder Schritt schiebt 
 
 ## Timing und Wiedergabe
 
-- **Einblenden (ms)**, **Halten (ms)** und **Ausblenden (ms)** gelten für jeden Schritt des Musters.
+- **Einblenden (ms)**: Jeder Schritt blendet in dieser Zeit von den Farben des vorigen Schritts über. Die Fixtures werden zwischen den Schritten nie dunkel; für einen fließenden Verlauf setzen Sie **Einblenden** auf die Schrittzeit und **Halten** auf 0.
+- **Halten (ms)**: wie lange jeder Schritt steht, bevor der nächste beginnt.
 - **Richtung**: **Rückwärts** spielt die Schritte in umgekehrter Reihenfolge; ein Verlauf läuft dann andersherum.
 - **Ablauf**: **Schleife**, **Einmal** oder **Ping-Pong**, wie bei einer Sequenz.
 - **Ausblenden beim Stopp (ms)**: Nach dem Stopp blenden die Rot-, Grün- und Blau-Kanäle der Matrix in dieser Zeit auf 0 aus. 0 stoppt sofort.
@@ -81,7 +82,7 @@ Eine Matrix folgt einem [Globalen Tap](../virtual-console/global-tap.md), der [G
 
 ## Vorschau
 
-**Vorschau** zeigt die Farben des Musters Zelle für Zelle und schaltet sie in der Schrittzeit weiter (Einblenden, Halten und Ausblenden zusammen, mindestens 0,1 s). Sie zeigt Ihre ungespeicherten Änderungen und schaltet die Fixtures nicht; starten Sie die Funktion, um sie auf der Bühne zu sehen. Während Sie eine Farbe eintippen, behält die Vorschau die letzten Schritte, bis die Farbe vollständig ist.
+**Vorschau** zeigt die Farben des Musters Zelle für Zelle und schaltet sie in der Schrittzeit weiter (Einblenden und Halten zusammen, mindestens 0,1 s). Sie zeigt Ihre ungespeicherten Änderungen und schaltet die Fixtures nicht; starten Sie die Funktion, um sie auf der Bühne zu sehen. Während Sie eine Farbe eintippen, behält die Vorschau die letzten Schritte, bis die Farbe vollständig ist.
 
 ## Einschränkungen
 

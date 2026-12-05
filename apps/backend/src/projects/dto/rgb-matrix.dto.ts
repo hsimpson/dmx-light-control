@@ -127,14 +127,11 @@ export class RgbMatrixPropertiesDto {
   @Field(() => [String], { description: 'Two #rrggbb colours used by the alternate pattern' })
   public colors: string[];
 
-  @Field(() => Int, { description: 'Fade-in time of every step in milliseconds' })
+  @Field(() => Int, { description: "Crossfade from the previous step's colours, in milliseconds" })
   public fadeIn: number;
 
   @Field(() => Int, { description: 'Hold time of every step in milliseconds' })
   public hold: number;
-
-  @Field(() => Int, { description: 'Fade-out time of every step in milliseconds. 0 skips the fade-out.' })
-  public fadeOut: number;
 
   @Field(() => SequenceDirection, { description: 'Direction the matrix walks its steps' })
   public direction: SequenceDirection;
@@ -194,7 +191,7 @@ export class RgbMatrixPropertiesInput extends RgbMatrixLookInput {
   @IsArray()
   public cells: (string | null)[];
 
-  @Field(() => Int, { description: 'Fade-in time of every step in milliseconds' })
+  @Field(() => Int, { description: "Crossfade from the previous step's colours, in milliseconds" })
   @IsInt()
   @Min(0)
   public fadeIn: number;
@@ -203,11 +200,6 @@ export class RgbMatrixPropertiesInput extends RgbMatrixLookInput {
   @IsInt()
   @Min(0)
   public hold: number;
-
-  @Field(() => Int, { description: 'Fade-out time of every step in milliseconds. 0 skips the fade-out.' })
-  @IsInt()
-  @Min(0)
-  public fadeOut: number;
 
   @Field(() => SequenceDirection, { description: 'Direction the matrix walks its steps' })
   @IsEnum(SequenceDirection)

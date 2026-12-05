@@ -256,7 +256,6 @@ fragment ProjectFunctionFields on ProjectFunctionDto {
     colors
     fadeIn
     hold
-    fadeOut
     direction
     runOrder
     stopFadeOut

@@ -55,7 +55,7 @@ export function expandRgbMatrix(matrix: RgbMatrixProperties, fixtures: readonly 
     steps: rgbMatrixFrames(matrix).map(frame => ({
       fadeIn: matrix.fadeIn,
       hold: matrix.hold,
-      fadeOut: matrix.fadeOut,
+      fadeOut: 0,
       dmxValues: stepValues(frame, cells),
     })),
     ...(matrix.stopFadeOut ? { stopFadeOut: matrix.stopFadeOut } : {}),

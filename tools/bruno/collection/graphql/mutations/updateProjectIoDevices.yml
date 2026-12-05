@@ -96,7 +96,6 @@ graphql:
               colors
               direction
               fadeIn
-              fadeOut
               gradient {
                 orientation
                 preset

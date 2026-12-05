@@ -2391,14 +2391,9 @@ type RgbMatrixPropertiesDto {
   direction: SequenceDirection!
 
   """
-  Fade-in time of every step in milliseconds
+  Crossfade from the previous step's colours, in milliseconds
   """
   fadeIn: Int!
-
-  """
-  Fade-out time of every step in milliseconds. 0 skips the fade-out.
-  """
-  fadeOut: Int!
 
   """
   Settings of the gradient pattern
@@ -2458,14 +2453,9 @@ input RgbMatrixPropertiesInput {
   direction: SequenceDirection!
 
   """
-  Fade-in time of every step in milliseconds
+  Crossfade from the previous step's colours, in milliseconds
   """
   fadeIn: Int!
-
-  """
-  Fade-out time of every step in milliseconds. 0 skips the fade-out.
-  """
-  fadeOut: Int!
 
   """
   Settings of the gradient pattern

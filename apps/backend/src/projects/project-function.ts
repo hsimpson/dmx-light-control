@@ -129,9 +129,9 @@ export type RgbMatrixProperties = {
   gradient: GradientSettings;
   /** Two `#rrggbb` colours; the gradient ignores them. */
   colors: [string, string];
+  /** Crossfade from the previous step's colours, in ms; a matrix step never fades to dark. */
   fadeIn: number;
   hold: number;
-  fadeOut: number;
   direction: SequenceDirection;
   runOrder: SequenceRunOrder;
   stopFadeOut?: number;

@@ -46,7 +46,7 @@ export function assertRgbMatrixLook(look: Omit<RgbMatrixLook, 'colors'> & { colo
 }
 
 function assertTiming(matrix: RgbMatrixProperties): void {
-  for (const field of ['fadeIn', 'hold', 'fadeOut'] as const) {
+  for (const field of ['fadeIn', 'hold'] as const) {
     assertIntInRange(matrix[field], 0, Number.MAX_SAFE_INTEGER, field);
   }
   assertIntInRange(matrix.stopFadeOut ?? 0, 0, RGB_MATRIX_MAX_STOP_FADE_OUT_MS, 'stopFadeOut');
@@ -77,7 +77,6 @@ export function normalizeRgbMatrixProperties(matrix: RgbMatrixProperties): RgbMa
     colors: [matrix.colors[0].toLowerCase(), matrix.colors[1].toLowerCase()],
     fadeIn: matrix.fadeIn,
     hold: matrix.hold,
-    fadeOut: matrix.fadeOut,
     direction: matrix.direction,
     runOrder: matrix.runOrder,
     ...(matrix.stopFadeOut ? { stopFadeOut: matrix.stopFadeOut } : {}),

@@ -42,7 +42,6 @@ function matrixInput(overrides: Record<string, unknown> = {}) {
     colors: ['#FF0000', '#0000ff'],
     fadeIn: 0,
     hold: 500,
-    fadeOut: 0,
     direction: 'Forward',
     runOrder: 'Loop',
     ...overrides,

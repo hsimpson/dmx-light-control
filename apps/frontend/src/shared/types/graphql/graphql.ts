@@ -463,10 +463,8 @@ export type RgbMatrixPropertiesInput = {
   colors: Array<string>;
   /** Direction the matrix walks its steps */
   direction: SequenceDirection;
-  /** Fade-in time of every step in milliseconds */
+  /** Crossfade from the previous step's colours, in milliseconds */
   fadeIn: number;
-  /** Fade-out time of every step in milliseconds. 0 skips the fade-out. */
-  fadeOut: number;
   /** Settings of the gradient pattern */
   gradient: GradientSettingsInput;
   /** Grid rows, 1 to 32; width times height is at most 512 */
@@ -3011,7 +3009,6 @@ export type GetProjectQuery = {
         colors: Array<string>;
         fadeIn: number;
         hold: number;
-        fadeOut: number;
         direction: SequenceDirection;
         runOrder: SequenceRunOrder;
         stopFadeOut: number | null;
@@ -3046,7 +3043,6 @@ export type ProjectFunctionFieldsFragment = {
     colors: Array<string>;
     fadeIn: number;
     hold: number;
-    fadeOut: number;
     direction: SequenceDirection;
     runOrder: SequenceRunOrder;
     stopFadeOut: number | null;
@@ -3285,7 +3281,6 @@ export type AddProjectFunctionMutation = {
       colors: Array<string>;
       fadeIn: number;
       hold: number;
-      fadeOut: number;
       direction: SequenceDirection;
       runOrder: SequenceRunOrder;
       stopFadeOut: number | null;
@@ -3324,7 +3319,6 @@ export type UpdateProjectFunctionMutation = {
       colors: Array<string>;
       fadeIn: number;
       hold: number;
-      fadeOut: number;
       direction: SequenceDirection;
       runOrder: SequenceRunOrder;
       stopFadeOut: number | null;
@@ -4908,7 +4902,6 @@ export const ProjectFunctionFieldsFragmentDoc = {
                 { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'fadeOut' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
@@ -8350,7 +8343,6 @@ export const GetProjectDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'fadeOut' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
@@ -9222,7 +9214,6 @@ export const AddProjectFunctionDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'fadeOut' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
@@ -9356,7 +9347,6 @@ export const UpdateProjectFunctionDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'fadeOut' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },

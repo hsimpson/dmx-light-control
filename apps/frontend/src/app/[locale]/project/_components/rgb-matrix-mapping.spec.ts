@@ -78,7 +78,6 @@ describe('rgb matrix mapping', () => {
         colors: ['#112233', '#445566'],
         fadeIn: 10,
         hold: 20,
-        fadeOut: 30,
         direction: SequenceDirection.Backward,
         runOrder: SequenceRunOrder.PingPong,
         stopFadeOut: null,
@@ -88,6 +87,7 @@ describe('rgb matrix mapping', () => {
     const draft = functionToRgbMatrixDraft(row, [fixture('a', 1)]);
     expect(draft.name).toBe('Wall');
     expect(draft.stopFadeOut).toBe(0);
+    expect(draftToRgbMatrixInput(draft)).not.toHaveProperty('fadeOut');
     expect(draftToRgbMatrixInput(draft)).toEqual({
       width: 2,
       height: 1,
@@ -98,7 +98,6 @@ describe('rgb matrix mapping', () => {
       colors: ['#112233', '#445566'],
       fadeIn: 10,
       hold: 20,
-      fadeOut: 30,
       direction: SequenceDirection.Backward,
       runOrder: SequenceRunOrder.PingPong,
       stopFadeOut: 0,

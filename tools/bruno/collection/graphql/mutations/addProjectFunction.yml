@@ -25,7 +25,6 @@ graphql:
             colors
             direction
             fadeIn
-            fadeOut
             gradient {
               orientation
               preset
@@ -73,7 +72,6 @@ graphql:
             "colors": [],
             "direction": null,
             "fadeIn": null,
-            "fadeOut": null,
             "gradient": {
               "orientation": null,
               "preset": null,
