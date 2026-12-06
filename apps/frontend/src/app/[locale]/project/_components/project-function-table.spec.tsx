@@ -118,7 +118,12 @@ describe('ProjectFunctionTable', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add function' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sequence' }));
     expect(push).toHaveBeenCalledWith('/project/proj-1/functions/new');
+
+    await user.click(screen.getByRole('button', { name: 'Add function' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'RGB Matrix', hidden: true }));
+    expect(push).toHaveBeenCalledWith('/project/proj-1/functions/new?type=rgbMatrix');
 
     await user.click(screen.getByRole('button', { name: 'Edit function' }));
     expect(push).toHaveBeenCalledWith('/project/proj-1/functions/fn-1');

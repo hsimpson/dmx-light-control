@@ -61,7 +61,7 @@ describe('ProjectImportExportService', () => {
     );
 
     await expect(service.exportProjects()).resolves.toEqual({
-      schemaVersion: 14,
+      schemaVersion: 15,
       projects: [
         {
           publicId: 'proj-1',

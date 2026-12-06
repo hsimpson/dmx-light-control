@@ -15,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { GraphQLUUID } from 'graphql-scalars';
+import { RgbMatrixPropertiesDto, RgbMatrixPropertiesInput } from './rgb-matrix.dto';
 
 const MAX_STOP_FADE_OUT_MS = 60_000;
 
@@ -159,6 +160,13 @@ export class ProjectFunctionDto extends BaseDto {
   })
   @Type(() => SequencePropertiesDto)
   public sequence: SequencePropertiesDto | null;
+
+  @Field(() => RgbMatrixPropertiesDto, {
+    nullable: true,
+    description: 'RGB matrix properties when type is RgbMatrix',
+  })
+  @Type(() => RgbMatrixPropertiesDto)
+  public rgbMatrix: RgbMatrixPropertiesDto | null;
 }
 
 @InputType()
@@ -184,6 +192,15 @@ export class AddProjectFunctionInput {
   @ValidateNested()
   @Type(() => SequencePropertiesInput)
   public sequence?: SequencePropertiesInput;
+
+  @Field(() => RgbMatrixPropertiesInput, {
+    nullable: true,
+    description: 'RGB matrix properties, required when type is RgbMatrix',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RgbMatrixPropertiesInput)
+  public rgbMatrix?: RgbMatrixPropertiesInput;
 }
 
 @InputType()
@@ -206,4 +223,13 @@ export class UpdateProjectFunctionInput {
   @ValidateNested()
   @Type(() => SequencePropertiesInput)
   public sequence?: SequencePropertiesInput;
+
+  @Field(() => RgbMatrixPropertiesInput, {
+    nullable: true,
+    description: 'Replacement RGB matrix properties for an RgbMatrix function. Replaces the whole matrix.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RgbMatrixPropertiesInput)
+  public rgbMatrix?: RgbMatrixPropertiesInput;
 }

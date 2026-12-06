@@ -14,6 +14,7 @@ const fn = (publicId: string, name: string) => ({
   name,
   type: 'Sequence',
   sequence: null,
+  rgbMatrix: null,
 });
 
 const functions = [

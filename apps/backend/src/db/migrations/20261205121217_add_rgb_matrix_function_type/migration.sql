@@ -1,0 +1,1 @@
+ALTER TYPE "project_function_type" ADD VALUE 'RgbMatrix';

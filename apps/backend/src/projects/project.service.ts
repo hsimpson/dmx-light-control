@@ -19,6 +19,7 @@ import { nextUniqueSceneObjectName, normalizeSceneObjectName } from './project-3
 import { defaultTransformForObject, identityTransform } from './project-3d-object.transform';
 import { assertValidTransform, resolveSizesForType } from './project-3d-object.validation';
 import { optionalEnvironmentType } from './project-environment';
+import { ProjectFunctionType } from './project-function';
 import { buildProjectFunctionProperties } from './project-function.validation';
 import {
   assertChannelModeBelongsToFixture,
@@ -28,6 +29,9 @@ import {
   OccupiedPatch,
 } from './project-fixture.validation';
 import { optionalRoomDimensions } from './project-room-dimensions';
+import { rgbToHex } from './rgb-matrix/rgb';
+import { RgbMatrixLook, rgbMatrixFrames } from './rgb-matrix/rgb-matrix-frames';
+import { assertRgbMatrixLook } from './rgb-matrix/rgb-matrix.validation';
 import {
   Project3dObjectNameExistsException,
   Project3dObjectNotFoundException,
@@ -212,7 +216,8 @@ function mapProjectFunctionToDto(fn: LoadedProjectFunction) {
     updatedAt: fn.updatedAt,
     name: fn.name,
     type: fn.type,
-    sequence: fn.properties.sequence,
+    sequence: fn.properties.type === ProjectFunctionType.Sequence ? fn.properties.sequence : null,
+    rgbMatrix: fn.properties.type === ProjectFunctionType.RgbMatrix ? fn.properties.rgbMatrix : null,
   };
 }
 
@@ -591,7 +596,7 @@ export class ProjectService {
       throw new ProjectNotFoundException(input.projectPublicId);
     }
     const name = input.name.trim();
-    const properties = buildProjectFunctionProperties(input.type, input.sequence);
+    const properties = buildProjectFunctionProperties(input.type, input);
     let created;
     try {
       created = await this.projectFunctionRepository.createOne({
@@ -621,8 +626,8 @@ export class ProjectService {
     if (input.name !== undefined) {
       updatePayload.name = input.name.trim();
     }
-    if (input.sequence !== undefined) {
-      updatePayload.properties = buildProjectFunctionProperties(existing.type, input.sequence);
+    if (input.sequence !== undefined || input.rgbMatrix !== undefined) {
+      updatePayload.properties = buildProjectFunctionProperties(existing.type, input);
     }
     let updated;
     try {
@@ -637,6 +642,12 @@ export class ProjectService {
       throw new ProjectFunctionNotFoundException(input.publicId);
     }
     return mapProjectFunctionToDto(updated);
+  }
+
+  /** Every step of the pattern as row-major `#rrggbb` cell colours, for the editor preview. */
+  public rgbMatrixPreview(look: RgbMatrixLook): string[][] {
+    assertRgbMatrixLook(look);
+    return rgbMatrixFrames(look).map(frame => frame.map(rgbToHex));
   }
 
   public async deleteProjectFunctionByPublicId(publicId: string): Promise<{ publicId: string; deleted: boolean }> {

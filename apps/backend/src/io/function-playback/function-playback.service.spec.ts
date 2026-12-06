@@ -1,7 +1,16 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import { DmxSendService } from '@/io/dmx/dmx-send.service';
 import { DmxUniverseService } from '@/io/dmx/dmx-universe.service';
-import { ProjectFunctionType, SequenceDirection, SequenceRunOrder } from '@/projects/project-function';
+import {
+  AlternateAlign,
+  AlternateOrientation,
+  GradientOrientation,
+  GradientPreset,
+  ProjectFunctionType,
+  RgbMatrixPatternKind,
+  SequenceDirection,
+  SequenceRunOrder,
+} from '@/projects/project-function';
 import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import { EventEmitter2 } from 'eventemitter2';
@@ -20,6 +29,37 @@ function sequenceRow(runOrder: SequenceRunOrder, hold = 1000) {
         direction: SequenceDirection.Forward,
         runOrder,
         steps: [{ fadeIn: 0, hold, fadeOut: 0, dmxValues: [{ channel: 4, value: 80 }] }],
+      },
+    },
+  };
+}
+
+const PAR_ID = '22222222-2222-4222-8222-222222222222';
+
+function matrixRow() {
+  return {
+    publicId: FUNCTION_ID,
+    projectId: 7,
+    type: ProjectFunctionType.RgbMatrix,
+    properties: {
+      type: ProjectFunctionType.RgbMatrix,
+      rgbMatrix: {
+        width: 1,
+        height: 1,
+        cells: [PAR_ID],
+        pattern: RgbMatrixPatternKind.Alternate,
+        alternate: {
+          orientation: AlternateOrientation.Horizontal,
+          align: AlternateAlign.Start,
+          blockSize: 1,
+          offset: 0,
+        },
+        gradient: { preset: GradientPreset.Rainbow, size: 1, orientation: GradientOrientation.Horizontal },
+        colors: ['#ff0080', '#000000'],
+        fadeIn: 0,
+        hold: 1000,
+        direction: SequenceDirection.Forward,
+        runOrder: SequenceRunOrder.Loop,
       },
     },
   };
@@ -99,6 +139,49 @@ describe('FunctionPlaybackService', () => {
       },
     };
   }
+
+  describe('rgb matrix', () => {
+    it('GIVEN an RGB matrix WHEN started THEN its first step plays on the patched fixture', async () => {
+      const { service, functions, fixtures, universe } = build();
+      fixtures.findManyByProjectId.mockResolvedValue([
+        {
+          publicId: PAR_ID,
+          startAddress: 20,
+          fixtureChannelMode: {
+            fixtureChannelAssignments: [
+              { channelNumber: 1, fixtureChannelDefinition: { preset: 'IntensityRed' } },
+              { channelNumber: 2, fixtureChannelDefinition: { preset: 'IntensityGreen' } },
+              { channelNumber: 3, fixtureChannelDefinition: { preset: 'IntensityBlue' } },
+            ],
+          },
+        },
+      ]);
+      functions.findOneByPublicId.mockResolvedValue(matrixRow());
+
+      await service.start(FUNCTION_ID);
+
+      expect(fixtures.findManyByProjectId).toHaveBeenCalledWith(7);
+      expect([...universe.getFrame().slice(20, 23)]).toEqual([255, 0, 128]);
+      expect(service.runningIds()).toEqual([FUNCTION_ID]);
+      service.stop(FUNCTION_ID, false);
+    });
+  });
+
+  describe('rgb matrix with a stop fade', () => {
+    it('GIVEN a matrix with a stop fade WHEN started THEN the patch is loaded once', async () => {
+      const { service, functions, fixtures } = build();
+      const row = matrixRow();
+      functions.findOneByPublicId.mockResolvedValue({
+        ...row,
+        properties: { ...row.properties, rgbMatrix: { ...row.properties.rgbMatrix, stopFadeOut: 300 } },
+      });
+
+      await service.start(FUNCTION_ID);
+
+      expect(fixtures.findManyByProjectId).toHaveBeenCalledTimes(1);
+      service.stop(FUNCTION_ID, false);
+    });
+  });
 
   describe('stop fade', () => {
     it('GIVEN a stop fade WHEN stopped THEN the dimmer fades out while the shutter holds, then both clear', async () => {

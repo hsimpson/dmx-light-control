@@ -56,6 +56,8 @@ export type AddProjectFunctionInput = {
   name: string;
   /** The public ID of the project */
   projectPublicId: string;
+  /** RGB matrix properties, required when type is RgbMatrix */
+  rgbMatrix?: RgbMatrixPropertiesInput | null | undefined;
   /** Sequence properties, required when type is Sequence */
   sequence?: SequencePropertiesInput | null | undefined;
   /** The function type */
@@ -67,6 +69,30 @@ export type AddShowInput = {
   name: string;
   /** The public ID of the project */
   projectPublicId: string;
+};
+
+/** Whether alternate blocks count from the first cell or mirror from the middle */
+export const enum AlternateAlign {
+  Center = 'Center',
+  Start = 'Start',
+}
+
+/** Whether alternate blocks run along columns, rows or both */
+export const enum AlternateOrientation {
+  Checker = 'Checker',
+  Horizontal = 'Horizontal',
+  Vertical = 'Vertical',
+}
+
+export type AlternateSettingsInput = {
+  /** Count blocks from the first cell or mirror them from the middle */
+  align: AlternateAlign;
+  /** Cells per block, 1 to 32 */
+  blockSize: number;
+  /** Cells the blocks are shifted by, 0 to 31 */
+  offset: number;
+  /** Whether blocks run along columns, rows or both */
+  orientation: AlternateOrientation;
 };
 
 export type CreateFixtureInput = {
@@ -105,6 +131,30 @@ export const enum FixtureChannelPreset {
   ShutterStrobeFastSlow = 'ShutterStrobeFastSlow',
   ShutterStrobeSlowFast = 'ShutterStrobeSlowFast',
 }
+
+/** Axis a gradient runs along, or outwards from the centre when radial */
+export const enum GradientOrientation {
+  Horizontal = 'Horizontal',
+  Radial = 'Radial',
+  Vertical = 'Vertical',
+}
+
+/** Fixed colour stops a gradient blends through */
+export const enum GradientPreset {
+  Abstract = 'Abstract',
+  Ocean = 'Ocean',
+  Rainbow = 'Rainbow',
+  Sunset = 'Sunset',
+}
+
+export type GradientSettingsInput = {
+  /** Axis the gradient runs along, or radial from the centre */
+  orientation: GradientOrientation;
+  /** Colour stops the gradient blends through */
+  preset: GradientPreset;
+  /** Blends between two neighbouring stops, 1 to 40 */
+  size: number;
+};
 
 export type ImportFixtureAssignmentInput = {
   /** The name of the assigned channel definition when publicId is omitted */
@@ -379,8 +429,57 @@ export const enum ProjectEnvironmentType {
 
 /** Kind of project function */
 export const enum ProjectFunctionType {
+  RgbMatrix = 'RgbMatrix',
   Sequence = 'Sequence',
 }
+
+export type RgbMatrixLookInput = {
+  /** Settings of the alternate pattern */
+  alternate: AlternateSettingsInput;
+  /** Two #rrggbb colours used by the alternate pattern */
+  colors: Array<string>;
+  /** Settings of the gradient pattern */
+  gradient: GradientSettingsInput;
+  /** Grid rows, 1 to 32; width times height is at most 512 */
+  height: number;
+  /** Pattern the matrix plays */
+  pattern: RgbMatrixPatternKind;
+  /** Grid columns, 1 to 32 */
+  width: number;
+};
+
+/** Colour pattern an RGB matrix plays */
+export const enum RgbMatrixPatternKind {
+  Alternate = 'Alternate',
+  Gradient = 'Gradient',
+}
+
+export type RgbMatrixPropertiesInput = {
+  /** Settings of the alternate pattern */
+  alternate: AlternateSettingsInput;
+  /** Row-major cells, width times height long: a project fixture public ID, or null for an empty cell */
+  cells: Array<string | null | undefined>;
+  /** Two #rrggbb colours used by the alternate pattern */
+  colors: Array<string>;
+  /** Direction the matrix walks its steps */
+  direction: SequenceDirection;
+  /** Crossfade from the previous step's colours, in milliseconds */
+  fadeIn: number;
+  /** Settings of the gradient pattern */
+  gradient: GradientSettingsInput;
+  /** Grid rows, 1 to 32; width times height is at most 512 */
+  height: number;
+  /** Hold time of every step in milliseconds */
+  hold: number;
+  /** Pattern the matrix plays */
+  pattern: RgbMatrixPatternKind;
+  /** How the matrix repeats */
+  runOrder: SequenceRunOrder;
+  /** Fade-out in milliseconds when the function stops. Omit or 0 to stop at once. */
+  stopFadeOut?: number | null | undefined;
+  /** Grid columns, 1 to 32 */
+  width: number;
+};
 
 /** How a scene object type is rendered in the 3D view */
 export const enum SceneObjectGeometryKind {
@@ -597,6 +696,8 @@ export type UpdateProjectFunctionInput = {
   name?: string | null | undefined;
   /** The public ID of the function */
   publicId: string;
+  /** Replacement RGB matrix properties for an RgbMatrix function. Replaces the whole matrix. */
+  rgbMatrix?: RgbMatrixPropertiesInput | null | undefined;
   /** Replacement sequence properties. Replaces the whole sequence, including steps. */
   sequence?: SequencePropertiesInput | null | undefined;
 };
@@ -2900,6 +3001,20 @@ export type GetProjectQuery = {
           dmxValues: Array<{ channel: number; value: number }>;
         }>;
       } | null;
+      rgbMatrix: {
+        width: number;
+        height: number;
+        cells: Array<string | null>;
+        pattern: RgbMatrixPatternKind;
+        colors: Array<string>;
+        fadeIn: number;
+        hold: number;
+        direction: SequenceDirection;
+        runOrder: SequenceRunOrder;
+        stopFadeOut: number | null;
+        alternate: { orientation: AlternateOrientation; align: AlternateAlign; blockSize: number; offset: number };
+        gradient: { preset: GradientPreset; size: number; orientation: GradientOrientation };
+      } | null;
     }>;
   } | null;
 };
@@ -2920,7 +3035,27 @@ export type ProjectFunctionFieldsFragment = {
       dmxValues: Array<{ channel: number; value: number }>;
     }>;
   } | null;
+  rgbMatrix: {
+    width: number;
+    height: number;
+    cells: Array<string | null>;
+    pattern: RgbMatrixPatternKind;
+    colors: Array<string>;
+    fadeIn: number;
+    hold: number;
+    direction: SequenceDirection;
+    runOrder: SequenceRunOrder;
+    stopFadeOut: number | null;
+    alternate: { orientation: AlternateOrientation; align: AlternateAlign; blockSize: number; offset: number };
+    gradient: { preset: GradientPreset; size: number; orientation: GradientOrientation };
+  } | null;
 };
+
+export type RgbMatrixPreviewQueryVariables = Exact<{
+  input: RgbMatrixLookInput;
+}>;
+
+export type RgbMatrixPreviewQuery = { rgbMatrixPreview: Array<Array<string>> };
 
 export type CreateProjectMutationVariables = Exact<{
   name: string;
@@ -3138,6 +3273,20 @@ export type AddProjectFunctionMutation = {
         dmxValues: Array<{ channel: number; value: number }>;
       }>;
     } | null;
+    rgbMatrix: {
+      width: number;
+      height: number;
+      cells: Array<string | null>;
+      pattern: RgbMatrixPatternKind;
+      colors: Array<string>;
+      fadeIn: number;
+      hold: number;
+      direction: SequenceDirection;
+      runOrder: SequenceRunOrder;
+      stopFadeOut: number | null;
+      alternate: { orientation: AlternateOrientation; align: AlternateAlign; blockSize: number; offset: number };
+      gradient: { preset: GradientPreset; size: number; orientation: GradientOrientation };
+    } | null;
   };
 };
 
@@ -3161,6 +3310,20 @@ export type UpdateProjectFunctionMutation = {
         fadeOut: number;
         dmxValues: Array<{ channel: number; value: number }>;
       }>;
+    } | null;
+    rgbMatrix: {
+      width: number;
+      height: number;
+      cells: Array<string | null>;
+      pattern: RgbMatrixPatternKind;
+      colors: Array<string>;
+      fadeIn: number;
+      hold: number;
+      direction: SequenceDirection;
+      runOrder: SequenceRunOrder;
+      stopFadeOut: number | null;
+      alternate: { orientation: AlternateOrientation; align: AlternateAlign; blockSize: number; offset: number };
+      gradient: { preset: GradientPreset; size: number; orientation: GradientOrientation };
     } | null;
   };
 };
@@ -4698,6 +4861,50 @@ export const ProjectFunctionFieldsFragmentDoc = {
                     ],
                   },
                 },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'rgbMatrix' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'height' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cells' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'pattern' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'alternate' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'align' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'blockSize' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'offset' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'gradient' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'preset' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'size' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                    ],
+                  },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
               ],
             },
           },
@@ -8098,11 +8305,91 @@ export const GetProjectDocument = {
               ],
             },
           },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'rgbMatrix' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'height' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cells' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'pattern' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'alternate' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'align' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'blockSize' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'offset' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'gradient' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'preset' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'size' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                    ],
+                  },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
+              ],
+            },
+          },
         ],
       },
     },
   ],
 } as unknown as DocumentNode<GetProjectQuery, GetProjectQueryVariables>;
+export const RgbMatrixPreviewDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'RgbMatrixPreview' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'RgbMatrixLookInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'rgbMatrixPreview' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<RgbMatrixPreviewQuery, RgbMatrixPreviewQueryVariables>;
 export const CreateProjectDocument = {
   kind: 'Document',
   definitions: [
@@ -8889,6 +9176,50 @@ export const AddProjectFunctionDocument = {
               ],
             },
           },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'rgbMatrix' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'height' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cells' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'pattern' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'alternate' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'align' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'blockSize' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'offset' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'gradient' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'preset' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'size' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                    ],
+                  },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
+              ],
+            },
+          },
         ],
       },
     },
@@ -8975,6 +9306,50 @@ export const UpdateProjectFunctionDocument = {
                     ],
                   },
                 },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'rgbMatrix' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'height' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cells' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'pattern' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'alternate' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'align' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'blockSize' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'offset' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'gradient' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'preset' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'size' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
+                    ],
+                  },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'colors' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fadeIn' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hold' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'direction' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'runOrder' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'stopFadeOut' } },
               ],
             },
           },

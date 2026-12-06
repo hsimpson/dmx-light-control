@@ -20,6 +20,7 @@ const row: ProjectFunctionRow = {
     fixturePublicIds: ['wash'],
     stopFadeOut: 500,
   },
+  rgbMatrix: null,
 };
 
 const fixtures: SequenceFixtureChannel[] = [

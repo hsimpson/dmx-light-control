@@ -9,6 +9,7 @@ import { DeleteProjectFunctionPayload } from './dto/delete-project-function-payl
 import { DeleteProjectFixturePayload } from './dto/delete-project-fixture-payload.dto';
 import { DeleteProjectPayload } from './dto/delete-project-payload.dto';
 import { Project3dObjectDto } from './dto/project-3d-object.dto';
+import { RgbMatrixLookInput } from './dto/rgb-matrix.dto';
 import { AddProjectFunctionInput, ProjectFunctionDto, UpdateProjectFunctionInput } from './dto/project-function.dto';
 import { ProjectFixtureDto } from './dto/project-fixture.dto';
 import { ProjectDto } from './dto/project.dto';
@@ -171,6 +172,14 @@ export class ProjectResolver {
   ): Promise<DeleteProject3dObjectPayload> {
     const result = await this.projectService.deleteProject3dObjectByPublicId(publicId);
     return plainToInstance(DeleteProject3dObjectPayload, result);
+  }
+
+  @Query(() => [[String]], {
+    name: 'rgbMatrixPreview',
+    description: 'render every step of an RGB matrix pattern as row-major #rrggbb cell colours',
+  })
+  public getRgbMatrixPreview(@Args('input') input: RgbMatrixLookInput): string[][] {
+    return this.projectService.rgbMatrixPreview(input);
   }
 
   @Mutation(() => ProjectFunctionDto, {

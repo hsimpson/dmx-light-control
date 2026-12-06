@@ -10,7 +10,13 @@ import {
   type StepTiming,
   steppedFrame,
 } from '@/io/function-playback/sequence-runner';
-import { SequenceProperties, SequenceRunOrder } from '@/projects/project-function';
+import { expandRgbMatrix } from '@/io/function-playback/rgb-matrix-expander';
+import {
+  ProjectFunctionProperties,
+  ProjectFunctionType,
+  SequenceProperties,
+  SequenceRunOrder,
+} from '@/projects/project-function';
 import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
@@ -103,19 +109,19 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     const row = await this.functions.findOneByPublicId(functionPublicId);
-    const intensity = row?.properties.sequence.stopFadeOut ? await this.intensityChannels(row.projectId) : undefined;
+    const { sequence, intensity } = row ? await this.playable(row) : {};
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
       return;
     }
     this.pendingStarts.delete(functionPublicId);
-    if (!row) {
+    if (!sequence) {
       return;
     }
     // Restarting during a stop fade fades in from where the fade is, not from black.
     const from = this.takeRelease(functionPublicId, Date.now());
     this.runners.set(functionPublicId, {
       ...(intensity ? { intensity } : {}),
-      sequence: row.properties.sequence,
+      sequence,
       startedAt: Date.now(),
       start: { index: 0, from },
       ...(stepped
@@ -230,9 +236,23 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async intensityChannels(projectId: number): Promise<ReadonlySet<number>> {
-    // shortcut: one fixture query per start with a stop fade; cache per project if starts show up in a profile.
-    return intensityChannelsOf(await this.fixtures.findManyByProjectId(projectId));
+  /**
+   * The steps to play, plus the channels a stop fade takes to 0. A matrix is turned into steps against the patch at
+   * start, so address changes apply without re-saving it; the patch is loaded at most once per start.
+   */
+  private async playable(row: {
+    projectId: number;
+    properties: ProjectFunctionProperties;
+  }): Promise<{ sequence: SequenceProperties; intensity?: ReadonlySet<number> }> {
+    const { properties } = row;
+    const needsPatch = properties.type === ProjectFunctionType.RgbMatrix || Boolean(properties.sequence.stopFadeOut);
+    // shortcut: one fixture query per start that needs the patch; cache per project if starts show up in a profile.
+    const fixtures = needsPatch ? await this.fixtures.findManyByProjectId(row.projectId) : [];
+    const sequence =
+      properties.type === ProjectFunctionType.Sequence
+        ? properties.sequence
+        : expandRgbMatrix(properties.rgbMatrix, fixtures);
+    return { sequence, ...(sequence.stopFadeOut ? { intensity: intensityChannelsOf(fixtures) } : {}) };
   }
 
   private takePendingSteps(functionPublicId: string): number {

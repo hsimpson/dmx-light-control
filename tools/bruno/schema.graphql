@@ -111,6 +111,11 @@ input AddProjectFunctionInput {
   projectPublicId: UUID!
 
   """
+  RGB matrix properties, required when type is RgbMatrix
+  """
+  rgbMatrix: RgbMatrixPropertiesInput
+
+  """
   Sequence properties, required when type is Sequence
   """
   sequence: SequencePropertiesInput
@@ -131,6 +136,67 @@ input AddShowInput {
   The public ID of the project
   """
   projectPublicId: UUID!
+}
+
+"""
+Whether alternate blocks count from the first cell or mirror from the middle
+"""
+enum AlternateAlign {
+  Center
+  Start
+}
+
+"""
+Whether alternate blocks run along columns, rows or both
+"""
+enum AlternateOrientation {
+  Checker
+  Horizontal
+  Vertical
+}
+
+type AlternateSettingsDto {
+  """
+  Count blocks from the first cell or mirror them from the middle
+  """
+  align: AlternateAlign!
+
+  """
+  Cells per block, 1 to 32
+  """
+  blockSize: Int!
+
+  """
+  Cells the blocks are shifted by, 0 to 31
+  """
+  offset: Int!
+
+  """
+  Whether blocks run along columns, rows or both
+  """
+  orientation: AlternateOrientation!
+}
+
+input AlternateSettingsInput {
+  """
+  Count blocks from the first cell or mirror them from the middle
+  """
+  align: AlternateAlign!
+
+  """
+  Cells per block, 1 to 32
+  """
+  blockSize: Int!
+
+  """
+  Cells the blocks are shifted by, 0 to 31
+  """
+  offset: Int!
+
+  """
+  Whether blocks run along columns, rows or both
+  """
+  orientation: AlternateOrientation!
 }
 
 input ChannelValuesInput {
@@ -813,6 +879,59 @@ type FixtureVendorDto {
   The date and time when the entity was last updated
   """
   updatedAt: DateTime!
+}
+
+"""
+Axis a gradient runs along, or outwards from the centre when radial
+"""
+enum GradientOrientation {
+  Horizontal
+  Radial
+  Vertical
+}
+
+"""
+Fixed colour stops a gradient blends through
+"""
+enum GradientPreset {
+  Abstract
+  Ocean
+  Rainbow
+  Sunset
+}
+
+type GradientSettingsDto {
+  """
+  Axis the gradient runs along, or radial from the centre
+  """
+  orientation: GradientOrientation!
+
+  """
+  Colour stops the gradient blends through
+  """
+  preset: GradientPreset!
+
+  """
+  Blends between two neighbouring stops, 1 to 40
+  """
+  size: Int!
+}
+
+input GradientSettingsInput {
+  """
+  Axis the gradient runs along, or radial from the centre
+  """
+  orientation: GradientOrientation!
+
+  """
+  Colour stops the gradient blends through
+  """
+  preset: GradientPreset!
+
+  """
+  Blends between two neighbouring stops, 1 to 40
+  """
+  size: Int!
 }
 
 input ImportFixtureAssignmentInput {
@@ -2110,6 +2229,11 @@ type ProjectFunctionDto {
   publicId: UUID!
 
   """
+  RGB matrix properties when type is RgbMatrix
+  """
+  rgbMatrix: RgbMatrixPropertiesDto
+
+  """
   Sequence properties when type is Sequence
   """
   sequence: SequencePropertiesDto
@@ -2129,6 +2253,7 @@ type ProjectFunctionDto {
 Kind of project function
 """
 enum ProjectFunctionType {
+  RgbMatrix
   Sequence
 }
 
@@ -2189,6 +2314,11 @@ type Query {
   projects: [ProjectDto!]!
 
   """
+  render every step of an RGB matrix pattern as row-major #rrggbb cell colours
+  """
+  rgbMatrixPreview(input: RgbMatrixLookInput!): [[String!]!]!
+
+  """
   get all scene object types that can be placed in a project
   """
   sceneObjectTypes: [SceneObjectTypeDto!]!
@@ -2197,6 +2327,170 @@ type Query {
   get all shows of a project, ordered by name
   """
   shows(projectPublicId: UUID!): [ShowDto!]!
+}
+
+input RgbMatrixLookInput {
+  """
+  Settings of the alternate pattern
+  """
+  alternate: AlternateSettingsInput!
+
+  """
+  Two #rrggbb colours used by the alternate pattern
+  """
+  colors: [String!]!
+
+  """
+  Settings of the gradient pattern
+  """
+  gradient: GradientSettingsInput!
+
+  """
+  Grid rows, 1 to 32; width times height is at most 512
+  """
+  height: Int!
+
+  """
+  Pattern the matrix plays
+  """
+  pattern: RgbMatrixPatternKind!
+
+  """
+  Grid columns, 1 to 32
+  """
+  width: Int!
+}
+
+"""
+Colour pattern an RGB matrix plays
+"""
+enum RgbMatrixPatternKind {
+  Alternate
+  Gradient
+}
+
+type RgbMatrixPropertiesDto {
+  """
+  Settings of the alternate pattern
+  """
+  alternate: AlternateSettingsDto!
+
+  """
+  Row-major cells, width times height long: a project fixture public ID, or null for an empty cell
+  """
+  cells: [UUID]!
+
+  """
+  Two #rrggbb colours used by the alternate pattern
+  """
+  colors: [String!]!
+
+  """
+  Direction the matrix walks its steps
+  """
+  direction: SequenceDirection!
+
+  """
+  Crossfade from the previous step's colours, in milliseconds
+  """
+  fadeIn: Int!
+
+  """
+  Settings of the gradient pattern
+  """
+  gradient: GradientSettingsDto!
+
+  """
+  Grid rows, 1 to 32; width times height is at most 512
+  """
+  height: Int!
+
+  """
+  Hold time of every step in milliseconds
+  """
+  hold: Int!
+
+  """
+  Pattern the matrix plays
+  """
+  pattern: RgbMatrixPatternKind!
+
+  """
+  How the matrix repeats
+  """
+  runOrder: SequenceRunOrder!
+
+  """
+  Fade-out in milliseconds when the function stops. Null or 0 stops at once.
+  """
+  stopFadeOut: Int
+
+  """
+  Grid columns, 1 to 32
+  """
+  width: Int!
+}
+
+input RgbMatrixPropertiesInput {
+  """
+  Settings of the alternate pattern
+  """
+  alternate: AlternateSettingsInput!
+
+  """
+  Row-major cells, width times height long: a project fixture public ID, or null for an empty cell
+  """
+  cells: [UUID]!
+
+  """
+  Two #rrggbb colours used by the alternate pattern
+  """
+  colors: [String!]!
+
+  """
+  Direction the matrix walks its steps
+  """
+  direction: SequenceDirection!
+
+  """
+  Crossfade from the previous step's colours, in milliseconds
+  """
+  fadeIn: Int!
+
+  """
+  Settings of the gradient pattern
+  """
+  gradient: GradientSettingsInput!
+
+  """
+  Grid rows, 1 to 32; width times height is at most 512
+  """
+  height: Int!
+
+  """
+  Hold time of every step in milliseconds
+  """
+  hold: Int!
+
+  """
+  Pattern the matrix plays
+  """
+  pattern: RgbMatrixPatternKind!
+
+  """
+  How the matrix repeats
+  """
+  runOrder: SequenceRunOrder!
+
+  """
+  Fade-out in milliseconds when the function stops. Omit or 0 to stop at once.
+  """
+  stopFadeOut: Int
+
+  """
+  Grid columns, 1 to 32
+  """
+  width: Int!
 }
 
 """
@@ -2886,6 +3180,11 @@ input UpdateProjectFunctionInput {
   The public ID of the function
   """
   publicId: UUID!
+
+  """
+  Replacement RGB matrix properties for an RgbMatrix function. Replaces the whole matrix.
+  """
+  rgbMatrix: RgbMatrixPropertiesInput
 
   """
   Replacement sequence properties. Replaces the whole sequence, including steps.

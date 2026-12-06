@@ -1,5 +1,6 @@
 import { ImportTimestampsInput } from '@/db/import-timestamps.input';
 import { SequencePropertiesInput } from '@/projects/dto/project-function.dto';
+import { RgbMatrixPropertiesInput } from '@/projects/dto/rgb-matrix.dto';
 import { VirtualConsoleInput } from '@/projects/dto/virtual-console.dto';
 import { AtMostOneAudioOutput, AtMostOneSoundInput, IoDeviceInput } from '@/io/devices/dto/io-device.dto';
 import { PROJECT_IO_DEVICES_MAX } from '@/projects/dto/update-project-io-devices.dto';
@@ -272,6 +273,11 @@ export class ImportProjectFunctionInput extends ImportTimestampsInput {
   @ValidateNested()
   @Type(() => SequencePropertiesInput)
   public sequence?: SequencePropertiesInput;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RgbMatrixPropertiesInput)
+  public rgbMatrix?: RgbMatrixPropertiesInput;
 }
 
 export class ImportProjectsInput {

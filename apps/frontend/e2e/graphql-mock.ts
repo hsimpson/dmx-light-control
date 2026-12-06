@@ -120,12 +120,18 @@ type MockedSequenceInput = {
   fixturePublicIds?: string[];
 };
 
+type MockedRgbMatrixInput = Record<string, unknown> & {
+  alternate: Record<string, unknown>;
+  gradient: Record<string, unknown>;
+};
+
 type MockedProjectFunction = {
   __typename: 'ProjectFunctionDto';
   publicId: string;
   name: string;
-  type: 'Sequence';
-  sequence: {
+  type: 'Sequence' | 'RgbMatrix';
+  rgbMatrix: Record<string, unknown> | null;
+  sequence: null | {
     __typename: 'SequencePropertiesDto';
     direction: string;
     runOrder: string;
@@ -139,6 +145,18 @@ type MockedProjectFunction = {
     fixturePublicIds: string[] | null;
   };
 };
+
+const toMockedRgbMatrix = (matrix: MockedRgbMatrixInput): Record<string, unknown> => ({
+  __typename: 'RgbMatrixPropertiesDto',
+  stopFadeOut: null,
+  ...matrix,
+  alternate: { __typename: 'AlternateSettingsDto', ...matrix.alternate },
+  gradient: { __typename: 'GradientSettingsDto', ...matrix.gradient },
+});
+
+/** Two alternating colours per cell, enough for the editor preview to step. */
+const mockedPreview = (width: number, height: number, colors: string[]): string[][] =>
+  [0, 1].map(step => Array.from({ length: width * height }, (_, cell) => colors[(cell + step) % 2] ?? '#000000'));
 
 const toMockedSequence = (sequence: MockedSequenceInput): MockedProjectFunction['sequence'] => ({
   __typename: 'SequencePropertiesDto',
@@ -303,6 +321,11 @@ export const mockGraphql = async (page: Page) => {
           transform?: number[];
           channelModePublicId?: string;
           sequence?: MockedSequenceInput;
+          rgbMatrix?: MockedRgbMatrixInput;
+          type?: string;
+          width?: number;
+          height?: number;
+          colors?: string[];
           ioDevices?: MockedIoDevice[];
           midiMappingPublicId?: string;
           controlType?: string;
@@ -454,17 +477,30 @@ export const mockGraphql = async (page: Page) => {
             : null,
         },
       };
+    } else if (postData.operationName === 'RgbMatrixPreview') {
+      const input = postData.variables?.input;
+      body = { data: { rgbMatrixPreview: mockedPreview(input?.width ?? 1, input?.height ?? 1, input?.colors ?? []) } };
     } else if (postData.operationName === 'AddProjectFunction') {
       const input = postData.variables?.input;
       const projectPublicId = input?.projectPublicId ?? mockedProject.publicId;
       const list = (projectFunctions[projectPublicId] ??= []);
-      const created: MockedProjectFunction = {
-        __typename: 'ProjectFunctionDto',
-        publicId: `fn-${list.length + 1}`,
-        name: input?.name ?? '',
-        type: 'Sequence',
-        sequence: toMockedSequence(input?.sequence ?? { direction: 'Forward', runOrder: 'Loop', steps: [] }),
-      };
+      const created: MockedProjectFunction = input?.rgbMatrix
+        ? {
+            __typename: 'ProjectFunctionDto',
+            publicId: `fn-${list.length + 1}`,
+            name: input.name ?? '',
+            type: 'RgbMatrix',
+            sequence: null,
+            rgbMatrix: toMockedRgbMatrix(input.rgbMatrix),
+          }
+        : {
+            __typename: 'ProjectFunctionDto',
+            publicId: `fn-${list.length + 1}`,
+            name: input?.name ?? '',
+            type: 'Sequence',
+            sequence: toMockedSequence(input?.sequence ?? { direction: 'Forward', runOrder: 'Loop', steps: [] }),
+            rgbMatrix: null,
+          };
       list.push(created);
       body = { data: { addProjectFunction: created } };
     } else if (postData.operationName === 'UpdateProjectFunction') {
@@ -477,6 +513,9 @@ export const mockGraphql = async (page: Page) => {
       }
       if (existing && input?.sequence) {
         existing.sequence = toMockedSequence(input.sequence);
+      }
+      if (existing && input?.rgbMatrix) {
+        existing.rgbMatrix = toMockedRgbMatrix(input.rgbMatrix);
       }
       body = { data: { updateProjectFunction: existing ?? null } };
     } else if (postData.operationName === 'CreateProject' || postData.query?.includes('createProject')) {
