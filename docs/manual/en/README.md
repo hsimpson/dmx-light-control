@@ -25,6 +25,11 @@ Start with [System requirements](system-requirements.md), then follow the pages 
 - [Global fade](virtual-console/global-fade.md): crossfade every step over a common time.
 - [Show](virtual-console/show-control.md): play a show from the console.
 
+## Catalogs
+
+- [Fixtures](catalog/fixtures.md): the fixture catalog: vendors, channels, presets, modes and pictures.
+- [MIDI Mappings](catalog/midi-mappings.md): describe a MIDI controller's pads and faders and their LED feedback.
+
 ## Shows
 
 - [Show manager](show-manager/show-manager.md): time functions to music on a timeline.

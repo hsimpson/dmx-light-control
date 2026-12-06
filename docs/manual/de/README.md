@@ -25,6 +25,11 @@ Beginnen Sie mit den [Systemvoraussetzungen](system-requirements.md) und folgen 
 - [Globale Fade-Zeit](virtual-console/global-fade.md): jeden Schritt über eine gemeinsame Zeit überblenden.
 - [Show](virtual-console/show-control.md): eine Show über die Konsole abspielen.
 
+## Kataloge
+
+- [Fixtures](catalog/fixtures.md): der Fixture-Katalog: Hersteller, Kanäle, Presets, Modi und Bilder.
+- [MIDI-Mappings](catalog/midi-mappings.md): die Pads und Fader eines MIDI-Controllers und ihr LED-Feedback beschreiben.
+
 ## Shows
 
 - [Show-Manager](show-manager/show-manager.md): Funktionen auf einer Zeitleiste zur Musik timen.
