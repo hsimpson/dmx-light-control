@@ -120,7 +120,7 @@ Live mode sends the selected step to the real fixtures, so you can see what you 
 2. Switch on **Live**. A red **LIVE** badge appears.
 3. Select another step or change a value: the lights follow.
 
-The editor sets the lights to the step as a still picture: fade in, hold and fade out are not played. Channels of the ticked fixtures that the step does not set, and channels bound to virtual console controls, go to 0, so you see this step alone. The [DMX view](../projects/dmx-view.md) shows the values that go out.
+The editor sets the lights to the step as a still picture: fade in, hold and fade out are not played. Channels of the ticked fixtures that the step does not set, and channels bound to virtual console controls, go to 0, so you see this step alone, unless a running function holds them higher: the highest value wins, so stop running functions before you use **Live**. The [DMX view](../projects/dmx-view.md) shows the values that go out.
 
 While Live is on, the **Live channel sliders** appear below the table, one vertical slider per channel, grouped by fixture:
 
@@ -130,7 +130,7 @@ While Live is on, the **Live channel sliders** appear below the table, one verti
 - Moving a slider writes its value into the selected step and sets the light at once. Click **Save** to keep it.
 - With no fixture ticked, the panel reads "No fixture channels selected."
 
-**Live** can only be switched on while the connection to the server is open and a step is selected. When you switch **Live** off, leave the editor or lose the connection, the channels return to the values they had before. The connection loss shows "Live preview stopped because the DMX connection was lost."
+**Live** can only be switched on while the connection to the server is open and a step is selected. When you switch **Live** off or leave the editor, the editor writes back what the channels showed when Live started, as manual values: a level a running function was sending then stays on after the function stops. After a lost connection this happens once the app has reconnected. The connection loss shows "Live preview stopped because the DMX connection was lost."
 
 ## Capture steps from the lights
 

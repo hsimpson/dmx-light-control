@@ -53,16 +53,16 @@ The server has one universe of 512 channels. It is the same for every project; e
 Neither view has controls for setting a channel. To set channels by hand and watch the result in **DMX View**:
 
 - Use sliders and buttons on the **Virtual Console** that are bound to fixture channels, see [Virtual Console](../virtual-console/virtual-console.md).
-- In the sequence editor of a function, switch on **Live**. The red badge **LIVE** appears and the fixtures show the selected step. Switch **Live** off and the channels return to the values they had before. If the connection to the server is lost, **Live** switches itself off and the editor shows **Live preview stopped because the DMX connection was lost.**
+- In the sequence editor of a function, switch on **Live**. The red badge **LIVE** appears and the fixtures show the selected step. Switch **Live** off and the editor writes back what the channels showed when Live started. Stop running functions before you use **Live**: Live cannot darken a channel a function holds, and switching it off keeps that function's level on the channel as a manual value. If the connection to the server is lost, **Live** switches itself off and the editor shows **Live preview stopped because the DMX connection was lost.**
 
 ## How manual values and running functions combine
 
 The server keeps one set of values per running function and one set of manual values: those from Virtual Console controls and from **Live**. For every channel the highest value wins (highest takes precedence, HTP). The value in **DMX View** is that winner.
 
-- A manual value raises a channel above what a function sets, but it never lowers it. A function holds a dimmer at 100: a slider at 200 gives 200; moved back to 50 it gives 100 again. A slider at 0 does not darken a channel that a function holds.
+- A manual value raises a channel above what a function sets, but it never lowers what a running function sets. A function holds a dimmer at 100: a slider at 200 gives 200; moved back to 50 it gives 100 again. A slider at 0 does not darken a channel that a function holds.
 - To darken a channel a function drives, stop the function.
 - When a function stops, its values drop out of the mix at once. A manual value stays on its channel until a new manual value replaces it; stopping a function does not clear it.
-- Several Virtual Console controls on the same channel follow the same rule. When you release a flash button, the channel falls back to the highest level another control still holds.
+- Several Virtual Console controls on the same channel do not mix by highest value: the last change counts, so a slider moved down also lowers what another slider set. Only releasing a flash button or switching a toggle off falls back to the highest level another control still holds.
 - Several running functions on one channel also give the highest value.
 
 ## Reload and lost connection

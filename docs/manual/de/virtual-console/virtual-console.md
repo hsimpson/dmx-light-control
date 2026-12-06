@@ -230,7 +230,7 @@ Statt zu wählen, klicken Sie auf **Anlernen** und drücken das Pad oder bewegen
 
 ### Mehrere Controller
 
-Verwenden mehrere Controller dasselbe Mapping, erscheint das Feld **MIDI-Controller**, sobald ein Eintrag gewählt ist. Wählen Sie die Controller aus, auf die das Steuerelement hört. Ist keiner ausgewählt, steht im Feld **Alle Controller**, und das Steuerelement reagiert auf alle. Mit **Anlernen** wird das Feld mit dem Controller gefüllt, den Sie betätigt haben. Die Controller sind mit ihrem eigenen Namen oder mit Name und Seriennummer aufgeführt. Ein Controller ohne Seriennummer lässt sich nicht auswählen.
+Verwenden mehrere Controller dasselbe Mapping, erscheint das Feld **MIDI-Controller**, sobald ein Eintrag gewählt ist. Wählen Sie die Controller aus, auf die das Steuerelement hört. Ist keiner ausgewählt, steht im Feld **Alle Controller**, und das Steuerelement reagiert auf alle. Mit **Anlernen** wird das Feld, wenn sich mehrere Controller das Mapping teilen, mit dem Controller gefüllt, den Sie betätigt haben. Die Controller sind mit ihrem eigenen Namen oder mit Name und Seriennummer aufgeführt. Ein Controller ohne Seriennummer lässt sich nicht auswählen.
 
 ### LED-Feedback
 

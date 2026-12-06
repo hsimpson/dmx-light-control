@@ -53,7 +53,7 @@ The tabs run along the top of a project, from left to right:
 
 - **Fixtures**: patch fixtures with their channel mode and DMX address. See [Fixtures](fixtures.md).
 - **Functions**: build and edit the project's functions. See [Sequence](../functions/sequence.md) and [RGB Matrix](../functions/rgb-matrix.md).
-- **Universe View**: watch and set channel values live. See [DMX View and Universe View](dmx-view.md).
+- **Universe View**: see which DMX addresses are patched and which are free. See [DMX View and Universe View](dmx-view.md).
 - **DMX View**: the same live values, shown per fixture. See [DMX View and Universe View](dmx-view.md).
 - **2D View**: shows "This view is not available yet."
 - **3D View**: set up the room and place fixtures and scene objects. See [2D View and 3D View](views.md).
@@ -71,6 +71,8 @@ Export and import work on all projects at once. Use them to back up your project
 
 Click **Export projects**. Your browser downloads `projects.zip`. It contains every project with its fixtures, scene objects, functions, virtual console, Input/Output settings and shows, and the audio of the shows. The file can be large: one hour of show audio takes about 690 MB.
 
+The file does not contain the fixture catalog or the MIDI mappings, only references to them. To move projects to another computer, export the [fixtures](../catalog/fixtures.md) and the [MIDI mappings](../catalog/midi-mappings.md) there and import them first. Otherwise the project import fails for every fixture the catalog lacks, and MIDI controllers lose a mapping that does not exist there.
+
 ### Import projects
 
 1. Click **Import projects**.
@@ -80,7 +82,7 @@ The button shows a spinner while the file uploads and imports. When it is done, 
 
 An import matches each project in the file to an existing one by its ID or its name:
 
-- A matching project is updated. Its fixtures, scene objects and functions are replaced by those in the file, and so are its shows, together with their audio. Shows that are not in the file are deleted.
+- A matching project is updated. Its fixtures, scene objects, functions, virtual console and Input/Output devices are replaced by those in the file, and so are its shows, together with their audio. Shows that are not in the file are deleted.
 - A project without a match is added.
 - Projects that are not in the file stay as they are.
 - If the ID of a project in the file belongs to one project and its name to another, the import stops with an error and changes nothing.

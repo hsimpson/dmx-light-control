@@ -72,7 +72,7 @@ This only removes the fixture from the project. The fixture stays in the catalog
 Editing or removing a fixture does not ask about the places that use it. What happens to them:
 
 - **Universe View**, **DMX View** and **3D View** show the new list after you save. See [Views](views.md) and [DMX View and Universe View](dmx-view.md).
-- **Virtual console**: controls that are bound to channels of a fixture follow its new **Start address** right away. After you remove the fixture, such a binding stays in the control but has no effect.
+- **Virtual console**: controls that are bound to channels of a fixture follow its new **Start address** right away. After you remove the fixture, such a binding stays in the control but has no effect. The level a control last sent stays on the old channels until something else sets them, so set the control to 0 before you move or remove the fixture.
 - **RGB matrix**: a matrix reads the patch when it starts, so it follows a new **Start address** the next time it runs. A cell whose fixture you removed stays dark. See [RGB Matrix](../functions/rgb-matrix.md).
 - **Sequences**: a sequence stores the DMX channel numbers it sets, not the fixture. After you change a fixture's **Start address** or channel mode, or remove the fixture, the sequence still sets the same channels. Open it and adjust it, so that it drives the fixture where it sits now. See [Sequence](../functions/sequence.md).
 

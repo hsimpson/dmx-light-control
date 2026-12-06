@@ -72,7 +72,7 @@ Das entfernt das Fixture nur aus dem Projekt. Im Katalog bleibt es erhalten. Fü
 Beim Bearbeiten oder Entfernen eines Fixtures fragt die App nicht nach den Stellen, die es nutzen. Was dort passiert:
 
 - **Universumsansicht**, **DMX-Ansicht** und **3D-Ansicht** zeigen nach dem Speichern die neue Liste. Siehe [Ansichten](views.md) und [DMX-Ansicht und Universumsansicht](dmx-view.md).
-- **Virtuelle Konsole**: Controls, die an Kanäle eines Fixtures gebunden sind, folgen seiner neuen **Startadresse** sofort. Entfernen Sie das Fixture, bleibt eine solche Bindung im Control erhalten, hat aber keine Wirkung.
+- **Virtuelle Konsole**: Controls, die an Kanäle eines Fixtures gebunden sind, folgen seiner neuen **Startadresse** sofort. Entfernen Sie das Fixture, bleibt eine solche Bindung im Control erhalten, hat aber keine Wirkung. Der Pegel, den ein Control zuletzt gesendet hat, bleibt auf den alten Kanälen, bis etwas anderes sie setzt; stellen Sie das Control daher auf 0, bevor Sie das Fixture verschieben oder entfernen.
 - **RGB-Matrix**: Eine Matrix liest den Patch beim Start, folgt einer neuen **Startadresse** also beim nächsten Start. Eine Zelle, deren Fixture Sie entfernt haben, bleibt dunkel. Siehe [RGB-Matrix](../functions/rgb-matrix.md).
 - **Sequenzen**: Eine Sequenz speichert die DMX-Kanalnummern, die sie setzt, nicht das Fixture. Ändern Sie die **Startadresse** oder den Kanalmodus eines Fixtures oder entfernen Sie es, setzt die Sequenz weiterhin dieselben Kanäle. Öffnen Sie sie und passen Sie sie an, damit sie das Fixture dort ansteuert, wo es jetzt liegt. Siehe [Sequenz](../functions/sequence.md).
 

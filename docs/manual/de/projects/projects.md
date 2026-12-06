@@ -53,7 +53,7 @@ Die Tabs liegen von links nach rechts oben im Projekt:
 
 - **Geräte**: Fixtures mit Kanalmodus und DMX-Adresse patchen. Siehe [Geräte](fixtures.md).
 - **Funktionen**: die Funktionen des Projekts bauen und bearbeiten. Siehe [Sequenz](../functions/sequence.md) und [RGB-Matrix](../functions/rgb-matrix.md).
-- **Universumsansicht**: Kanalwerte live ansehen und setzen. Siehe [DMX-Ansicht und Universumsansicht](dmx-view.md).
+- **Universumsansicht**: sehen, welche DMX-Adressen gepatcht und welche frei sind. Siehe [DMX-Ansicht und Universumsansicht](dmx-view.md).
 - **DMX-Ansicht**: dieselben Live-Werte, pro Gerät dargestellt. Siehe [DMX-Ansicht und Universumsansicht](dmx-view.md).
 - **2D-Ansicht**: zeigt „Diese Ansicht ist noch nicht verfügbar.“
 - **3D-Ansicht**: den Raum einrichten und Fixtures und Szenenobjekte platzieren. Siehe [2D-Ansicht und 3D-Ansicht](views.md).
@@ -71,6 +71,8 @@ Export und Import arbeiten immer mit allen Projekten auf einmal. Damit sichern S
 
 Klicken Sie auf **Projekte exportieren**. Ihr Browser lädt `projects.zip` herunter. Die Datei enthält jedes Projekt mit seinen Fixtures, Szenenobjekten, Funktionen, der virtuellen Konsole, den Ein-/Ausgabe-Einstellungen und Shows sowie das Audio der Shows. Die Datei kann groß werden: Eine Stunde Show-Audio braucht etwa 690 MB.
 
+Die Datei enthält weder den Fixture-Katalog noch die MIDI-Mappings, nur Verweise darauf. Um Projekte auf einen anderen Computer zu bringen, exportieren Sie die [Fixtures](../catalog/fixtures.md) und die [MIDI-Mappings](../catalog/midi-mappings.md) und importieren sie dort zuerst. Sonst schlägt der Projektimport für jedes Fixture fehl, das im Katalog fehlt, und MIDI-Controller verlieren ein Mapping, das es dort nicht gibt.
+
 ### Projekte importieren
 
 1. Klicken Sie auf **Projekte importieren**.
@@ -80,7 +82,7 @@ Während die Datei hochgeladen und importiert wird, zeigt die Schaltfläche eine
 
 Ein Import ordnet jedes Projekt der Datei einem vorhandenen Projekt über seine ID oder seinen Namen zu:
 
-- Ein passendes Projekt wird aktualisiert. Seine Fixtures, Szenenobjekte und Funktionen werden durch die der Datei ersetzt, ebenso seine Shows samt Audio. Shows, die nicht in der Datei stehen, werden gelöscht.
+- Ein passendes Projekt wird aktualisiert. Seine Fixtures, Szenenobjekte, Funktionen, die virtuelle Konsole und die Ein-/Ausgabe-Geräte werden durch die der Datei ersetzt, ebenso seine Shows samt Audio. Shows, die nicht in der Datei stehen, werden gelöscht.
 - Ein Projekt ohne Treffer wird hinzugefügt.
 - Projekte, die nicht in der Datei stehen, bleiben unverändert.
 - Gehört die ID eines Projekts in der Datei zu einem Projekt und sein Name zu einem anderen, bricht der Import mit einem Fehler ab und ändert nichts.

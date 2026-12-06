@@ -120,7 +120,7 @@ Der Live-Modus schickt den gewählten Schritt an die echten Fixtures, sodass Sie
 2. Schalten Sie **Live** ein. Ein rotes Abzeichen **LIVE** erscheint.
 3. Wählen Sie einen anderen Schritt oder ändern Sie einen Wert: Das Licht folgt.
 
-Der Editor setzt das Licht auf den Schritt als Standbild: Einblenden, Halten und Ausblenden werden nicht abgespielt. Kanäle der angehakten Fixtures, die der Schritt nicht setzt, und Kanäle, an die Steuerelemente der virtuellen Konsole gebunden sind, gehen auf 0, sodass Sie nur diesen Schritt sehen. Die [DMX-Ansicht](../projects/dmx-view.md) zeigt die Werte, die ausgegeben werden.
+Der Editor setzt das Licht auf den Schritt als Standbild: Einblenden, Halten und Ausblenden werden nicht abgespielt. Kanäle der angehakten Fixtures, die der Schritt nicht setzt, und Kanäle, an die Steuerelemente der virtuellen Konsole gebunden sind, gehen auf 0, sodass Sie nur diesen Schritt sehen, außer eine laufende Funktion hält sie höher: Der höchste Wert gewinnt, stoppen Sie also laufende Funktionen, bevor Sie **Live** nutzen. Die [DMX-Ansicht](../projects/dmx-view.md) zeigt die Werte, die ausgegeben werden.
 
 Solange Live an ist, erscheinen unter der Tabelle die **Live-Kanalschieber**, ein senkrechter Schieberegler je Kanal, nach Fixtures gruppiert:
 
@@ -130,7 +130,7 @@ Solange Live an ist, erscheinen unter der Tabelle die **Live-Kanalschieber**, ei
 - Bewegen Sie einen Schieberegler, schreibt das seinen Wert in den gewählten Schritt und setzt das Licht sofort. Klicken Sie auf **Speichern**, um ihn zu behalten.
 - Ist kein Fixture angehakt, steht im Bereich „Keine Fixture-Kanäle ausgewählt.“
 
-**Live** lässt sich nur einschalten, solange die Verbindung zum Server offen ist und ein Schritt gewählt ist. Schalten Sie **Live** aus, verlassen Sie den Editor oder bricht die Verbindung ab, gehen die Kanäle auf die Werte zurück, die sie vorher hatten. Bei einem Verbindungsabbruch erscheint „Live-Vorschau beendet, weil die DMX-Verbindung getrennt wurde.“
+**Live** lässt sich nur einschalten, solange die Verbindung zum Server offen ist und ein Schritt gewählt ist. Schalten Sie **Live** aus oder verlassen Sie den Editor, schreibt der Editor als manuelle Werte zurück, was die Kanäle beim Einschalten zeigten: Ein Pegel, den damals eine laufende Funktion sendete, bleibt auch nach deren Stopp stehen. Nach einem Verbindungsabbruch geschieht das, sobald die App wieder verbunden ist. Bei einem Verbindungsabbruch erscheint „Live-Vorschau beendet, weil die DMX-Verbindung getrennt wurde.“
 
 ## Schritte vom Licht erfassen
 

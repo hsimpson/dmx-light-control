@@ -230,7 +230,7 @@ Instead of choosing, click **Learn** and press the pad or move the fader on the 
 
 ### Several controllers
 
-If several controllers use the same mapping, the field **MIDI controllers** appears once an entry is chosen. Select the controllers the control listens to. With none selected, the field reads **All controllers** and the control reacts to all of them. When you use **Learn**, the field is filled with the controller you pressed. Controllers are listed by their custom name, or by name and serial number. A controller without a serial number cannot be selected.
+If several controllers use the same mapping, the field **MIDI controllers** appears once an entry is chosen. Select the controllers the control listens to. With none selected, the field reads **All controllers** and the control reacts to all of them. When you use **Learn** while several controllers share the mapping, the field is filled with the controller you pressed. Controllers are listed by their custom name, or by name and serial number. A controller without a serial number cannot be selected.
 
 ### LED feedback
 
