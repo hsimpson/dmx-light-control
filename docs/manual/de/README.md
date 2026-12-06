@@ -19,6 +19,7 @@ Beginnen Sie mit den [Systemvoraussetzungen](system-requirements.md) und folgen 
 
 ## Virtuelle Konsole
 
+- [Virtuelle Konsole](virtual-console/virtual-console.md): Seiten, Buttons, Schieberegler, Rahmen, Kanal- und MIDI-Bindungen.
 - [Audio-Trigger](virtual-console/audio-trigger.md): auf den Soundeingang und den Beat reagieren.
 - [Globaler Tap](virtual-console/global-tap.md): das Tempo für alle laufenden Funktionen tappen.
 - [Globale Fade-Zeit](virtual-console/global-fade.md): jeden Schritt über eine gemeinsame Zeit überblenden.

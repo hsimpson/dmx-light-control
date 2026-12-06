@@ -19,6 +19,7 @@ Start with [System requirements](system-requirements.md), then follow the pages 
 
 ## Virtual Console
 
+- [Virtual Console](virtual-console/virtual-console.md): pages, buttons, sliders, frames, channel and MIDI bindings.
 - [Audio triggers](virtual-console/audio-trigger.md): react to the sound input and the beat.
 - [Global tap](virtual-console/global-tap.md): tap the tempo for all running functions.
 - [Global fade](virtual-console/global-fade.md): crossfade every step over a common time.
