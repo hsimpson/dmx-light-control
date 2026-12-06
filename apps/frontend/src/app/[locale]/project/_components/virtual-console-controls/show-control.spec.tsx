@@ -41,6 +41,13 @@ describe('ShowControl', () => {
     vi.clearAllMocks();
   });
 
+  it('GIVEN a control with its own label WHEN rendered THEN it is titled with the name of its show', async () => {
+    renderWithProviders(<ShowControl control={control} mode="play" />, { apolloMocks: [showsQuery] });
+
+    expect(await screen.findByText('Opening')).toBeInTheDocument();
+    expect(screen.queryByText('Opener')).not.toBeInTheDocument();
+  });
+
   it('GIVEN a stopped show WHEN played from the console THEN it shows the total and starts at the beginning', async () => {
     const { user } = renderWithProviders(<ShowControl control={control} mode="play" />, { apolloMocks: [showsQuery] });
 

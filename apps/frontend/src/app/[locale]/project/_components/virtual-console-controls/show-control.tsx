@@ -38,7 +38,7 @@ const ShowControl = ({ control, mode, selected = false }: Omit<VirtualConsoleCon
       data-testid="virtual-console-show"
     >
       <Text inherit truncate>
-        {control.label}
+        {show?.name}
       </Text>
       {control.showPublicId ? (
         <ShowTransport
