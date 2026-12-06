@@ -19,7 +19,7 @@ Das Steuerelement **Show** spielt eine Show aus dem [Show-Manager](../show-manag
 
 ![Die Show eines Show-Steuerelements](images/show-control-settings.png)
 
-Ohne Show zeigt das Steuerelement **Keine Show gewählt**.
+Das Steuerelement trägt den Namen seiner Show; eine eigene **Beschriftung** hat es nicht. Ohne Show zeigt das Steuerelement **Keine Show gewählt**.
 
 ## Abspielen
 

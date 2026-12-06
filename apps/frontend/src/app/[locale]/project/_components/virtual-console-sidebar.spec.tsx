@@ -38,6 +38,32 @@ describe('virtual console sidebar', () => {
     expect(onControlPatch).toHaveBeenCalledWith({ backgroundColor: '#ff0000' });
   });
 
+  it('GIVEN a show control WHEN selected THEN it has no label field', () => {
+    const control = createControl('show', 0, 0);
+    const document = createDefaultVirtualConsoleDocument();
+    renderWithProviders(
+      <VirtualConsoleSidebar
+        projectPublicId="proj-1"
+        document={document}
+        dirty={false}
+        onCanvasSizeChange={vi.fn()}
+        onControlPatch={vi.fn()}
+        onDeleteControl={vi.fn()}
+        onPageNameChange={vi.fn()}
+        onSave={vi.fn()}
+        onSelectCanvas={vi.fn()}
+        saving={false}
+        selectedControl={control}
+        selectedPage={document.pages[0]}
+        selection={{ kind: 'control', controlId: control.id }}
+      />,
+      { apolloMocks: [] },
+    );
+
+    expect(screen.queryByRole('textbox', { name: 'Label' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Font' })).toBeInTheDocument();
+  });
+
   it('applies font family, size and weight from the font modal', async () => {
     const control = createControl('button', 0, 0);
     const document = createDefaultVirtualConsoleDocument();
