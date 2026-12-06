@@ -14,6 +14,7 @@ Beginnen Sie mit den [Systemvoraussetzungen](system-requirements.md) und folgen 
 
 ## Funktionen
 
+- [Sequenz](functions/sequence.md): die Funktionsliste und der Sequenz-Editor: Schritte, Überblendungen, Live-Modus und Aufnahme.
 - [RGB-Matrix](functions/rgb-matrix.md): Farbmuster über ein Raster aus RGB-Fixtures.
 
 ## Virtuelle Konsole

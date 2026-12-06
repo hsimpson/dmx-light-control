@@ -14,6 +14,7 @@ Start with [System requirements](system-requirements.md), then follow the pages 
 
 ## Functions
 
+- [Sequence](functions/sequence.md): the function list and the sequence editor: steps, fades, Live mode and capture.
 - [RGB Matrix](functions/rgb-matrix.md): colour patterns across a grid of RGB fixtures.
 
 ## Virtual Console
