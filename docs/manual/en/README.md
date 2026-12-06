@@ -1,0 +1,28 @@
+# User manual
+
+This manual explains how to light a show with the app: set up a project, patch fixtures, connect devices, build functions, play them from the virtual console and time them to music in the Show manager.
+
+Start with [System requirements](system-requirements.md), then follow the pages in this order.
+
+## Projects
+
+- [Projects](projects/projects.md): create, open, export and import projects.
+- [Fixtures](projects/fixtures.md): patch fixtures with their channel mode and DMX address.
+- [2D View and 3D View](projects/views.md): set up the room and place fixtures and scene objects.
+- [DMX View and Universe View](projects/dmx-view.md): watch the live channel values.
+- [Input/Output](projects/input-output.md): connect DMX interfaces, MIDI controllers, a sound input and an audio output.
+
+## Functions
+
+- [RGB Matrix](functions/rgb-matrix.md): colour patterns across a grid of RGB fixtures.
+
+## Virtual Console
+
+- [Audio triggers](virtual-console/audio-trigger.md): react to the sound input and the beat.
+- [Global tap](virtual-console/global-tap.md): tap the tempo for all running functions.
+- [Global fade](virtual-console/global-fade.md): crossfade every step over a common time.
+- [Show](virtual-console/show-control.md): play a show from the console.
+
+## Shows
+
+- [Show manager](show-manager/show-manager.md): time functions to music on a timeline.
