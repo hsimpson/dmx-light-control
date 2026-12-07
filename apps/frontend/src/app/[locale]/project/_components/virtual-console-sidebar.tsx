@@ -288,13 +288,15 @@ const ControlFields = ({
 
   return (
     <Stack gap="xs">
-      <TextInput
-        label={t({ id: 'ProjectDetail.virtualConsole.label', defaultMessage: 'Label' })}
-        value={control.label}
-        onChange={event => {
-          onPatch({ label: event.currentTarget.value });
-        }}
-      />
+      {control.type === 'show' ? null : (
+        <TextInput
+          label={t({ id: 'ProjectDetail.virtualConsole.label', defaultMessage: 'Label' })}
+          value={control.label}
+          onChange={event => {
+            onPatch({ label: event.currentTarget.value });
+          }}
+        />
+      )}
       <TextInput
         label={t({ id: 'ProjectDetail.virtualConsole.font', defaultMessage: 'Font' })}
         readOnly

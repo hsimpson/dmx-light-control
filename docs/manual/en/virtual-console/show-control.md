@@ -19,7 +19,7 @@ The **Show** control plays one show from the [Show manager](../show-manager/show
 
 ![The show of a Show control](images/show-control-settings.png)
 
-Without a show the control reads **No show selected**.
+The control is titled with the name of its show; it has no **Label** of its own. Without a show the control reads **No show selected**.
 
 ## Playing
 
