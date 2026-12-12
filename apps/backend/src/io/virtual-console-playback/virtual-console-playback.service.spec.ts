@@ -288,6 +288,70 @@ describe('VirtualConsolePlaybackService', () => {
       expect(states).toHaveLength(before);
     });
 
+    describe('show control', () => {
+      const SHOW_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+      const OTHER_SHOW_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+      const midiShow = control('show', 'show', { showPublicId: SHOW_ID, midiEntryPublicId: PAD });
+
+      const buildShow = async () => {
+        const built = await build([midiShow]);
+        const commands: string[] = [];
+        built.eventEmitter.on('show.play', ({ showPublicId, fromMs }) => {
+          commands.push(`play ${showPublicId} ${fromMs}`);
+        });
+        built.eventEmitter.on('show.pause', () => {
+          commands.push('pause');
+        });
+        const showState = (showPublicId: string, status: 'playing' | 'paused' | 'stopped') => {
+          built.eventEmitter.emit('show.state', { showPublicId, status, positionMs: 0, durationMs: 60_000 });
+        };
+        const press = () => {
+          built.midiInput(PAD, 127);
+          built.midiInput(PAD, 0);
+        };
+        return { ...built, commands, showState, press };
+      };
+
+      it('GIVEN a stopped show WHEN its pad is pressed THEN the show plays', async () => {
+        const { commands, press } = await buildShow();
+
+        press();
+
+        expect(commands).toEqual([`play ${SHOW_ID} undefined`]);
+      });
+
+      it('GIVEN the show plays WHEN its pad is pressed THEN it pauses, and the next press resumes it', async () => {
+        const { commands, showState, press } = await buildShow();
+        showState(SHOW_ID, 'playing');
+
+        press();
+        showState(SHOW_ID, 'paused');
+        press();
+
+        expect(commands).toEqual(['pause', `play ${SHOW_ID} undefined`]);
+      });
+
+      it('GIVEN another show plays WHEN the pad is pressed THEN its own show plays', async () => {
+        const { commands, showState, press } = await buildShow();
+        showState(OTHER_SHOW_ID, 'playing');
+
+        press();
+
+        expect(commands).toEqual([`play ${SHOW_ID} undefined`]);
+      });
+
+      it('GIVEN a show control WHEN its show plays and stops THEN the LED reports on, then off', async () => {
+        const { feedback, showState } = await buildShow();
+
+        showState(SHOW_ID, 'playing');
+        const playing = feedback.at(-1);
+        showState(SHOW_ID, 'stopped');
+
+        expect(playing).toEqual([{ entryPublicId: PAD, state: 'on', feedback: null }]);
+        expect(feedback.at(-1)).toEqual([{ entryPublicId: PAD, state: 'off', feedback: null }]);
+      });
+    });
+
     describe('device scope', () => {
       const UPLIGHTS = '25082560709810';
       const T_BARS = '26062560878750';
