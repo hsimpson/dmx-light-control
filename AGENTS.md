@@ -144,7 +144,7 @@ Rules live in `tsconfig.base.json`, `eslint.config.ts`, `prettier.config.ts`. Tr
 - Frontend: Vitest colocated `*.spec.ts` / `*.spec.tsx`; Playwright e2e in `apps/frontend/e2e/*.e2e.spec.ts` (mocked GraphQL). Install Chromium once with `pnpm exec playwright install chromium`.
 - Frontend e2e: run `NODE_ENV=production nx e2e frontend` with port 3001 free, or `pnpm exec playwright test` in `apps/frontend` against a running `nx dev frontend`. Nx loads root `.env`, a non-production `NODE_ENV` breaks `next build` (`/_global-error` prerender `useContext` null), and the target's `start` dependency fails with EADDRINUSE when 3001 is taken.
 - Frontend unit tests get an inert `WebSocket` from `apps/frontend/vitest.setup.ts`, so they never reach a running backend.
-- Backend global pipes belong in `registerGlobals` (`app-globals.ts`), shared by `main.ts` and the e2e app (`testhelpers/e2e-app.ts`), so e2e tests see the same validation as production.
+- Backend global pipes and CORS (allowed methods `GET`, `HEAD`, `POST`, `DELETE`) belong in `registerGlobals` (`app-globals.ts`), shared by `main.ts` and the e2e app (`testhelpers/e2e-app.ts`), so e2e tests see the same validation as production.
 - `REVIEW` comments mark incomplete implementations (ValidationPipe `disableErrorMessages` in `app-globals.ts`)
 - `dmx-sniffer` is Linux-only (`/dev/usbmon`). Serial, MIDI and sound input also have macOS/Windows code paths; sound input has been hardware-tested on macOS, not yet on Windows.
 - Production hides stack traces from GraphQL errors
