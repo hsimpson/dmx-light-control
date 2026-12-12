@@ -1012,6 +1012,34 @@ describe('FunctionPlaybackService', () => {
       service.stop(NEWER_ID, false);
     });
 
+    it('GIVEN a clip without stop fade WHEN the next clip with a fade-in takes over THEN the dimmer never dips', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 47), fadeInRow(NEWER_ID, 47, 400)]);
+      await service.start(OLDER_ID);
+
+      const starting = service.start(NEWER_ID);
+      service.stop(OLDER_ID);
+      expect(level(DIMMER)).toBe(255);
+      await starting;
+      expect(level(DIMMER)).toBe(255);
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(level(DIMMER)).toBe(255);
+      service.stop(NEWER_ID, false);
+    });
+
+    it('GIVEN a clip fading out WHEN the next clip fades in on the same dimmer THEN they crossfade without a dip', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 47, 400), fadeInRow(NEWER_ID, 47, 400)]);
+      await service.start(OLDER_ID);
+
+      const starting = service.start(NEWER_ID);
+      service.stop(OLDER_ID);
+      await starting;
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(level(DIMMER)).toBe(255);
+      service.stop(NEWER_ID, false);
+    });
+
     it('GIVEN a running function WHEN stopped THEN its shutter holds while its dimmer goes dark', async () => {
       const { service, level } = await rig([row(OLDER_ID, 47)]);
       await service.start(OLDER_ID);

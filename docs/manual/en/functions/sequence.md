@@ -153,7 +153,7 @@ The three buttons are disabled while nothing is captured, and **Update step** al
 
 A step has three times:
 
-- **Fade in**: the channels move from their previous level to the step's values over this time. The first step after a start fades dimmer and colour in from dark; other channels, such as a shutter, fade from the value they have on stage. 0 switches at once.
+- **Fade in**: the channels move from their previous level to the step's values over this time. The first step after a start fades each channel from the value it has on stage, so a clip that takes over from another one crossfades without going dark. 0 switches at once.
 - **Hold**: the step's values stay for this time.
 - **Fade out**: after the hold, all channels of the step fade to 0 over this time, and the next step fades in from dark. With 0, there is no fade out: the next step fades in from this step's values.
 

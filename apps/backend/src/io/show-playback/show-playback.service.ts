@@ -191,10 +191,14 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   private applyFunctions(session: Session, positionMs: number): Set<string> {
     const next = activeFunctions(session.show.lightTracks, positionMs);
     const { stop, start } = diffActive(session.active, next);
-    for (const id of stop) {
+    const release = (id: string) => {
       if (session.claimed.delete(id)) this.eventEmitter.emit('function.stop', { functionPublicId: id });
-    }
+    };
+    // A restarting function stops first; other clips start before the ending ones stop, so a clip taking over fades
+    // in from their output.
+    stop.filter(id => start.includes(id)).forEach(release);
     const started = new Set(start.filter(id => this.claim(session, id, next.get(id), positionMs)));
+    stop.filter(id => !start.includes(id)).forEach(release);
     session.active = next;
     return started;
   }

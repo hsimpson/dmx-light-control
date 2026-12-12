@@ -96,13 +96,6 @@ export class DmxUniverseService {
     return this.recompute([...previous, ...this.ltp]);
   }
 
-  /** Current output of those `channels` that are LTP. */
-  public ltpValues(channels: Iterable<number>): DmxValue[] {
-    return [...new Set(channels)]
-      .filter(channel => this.ltp.has(channel))
-      .map(channel => ({ channel, value: this.dmxFrame[channel] ?? 0 }));
-  }
-
   public releaseHeld(): DmxValue[] {
     const channels = [...this.held.keys()];
     this.held.clear();

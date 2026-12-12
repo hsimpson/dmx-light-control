@@ -153,7 +153,7 @@ Die drei Buttons sind gesperrt, solange nichts erfasst ist, und **Schritt aktual
 
 Ein Schritt hat drei Zeiten:
 
-- **Einblenden**: Die Kanäle gehen in dieser Zeit von ihrem bisherigen Pegel auf die Werte des Schritts. Der erste Schritt nach einem Start blendet Dimmer und Farbe aus dem Dunkeln ein; andere Kanäle, etwa ein Shutter, blenden von dem Wert aus, den sie gerade auf der Bühne haben. 0 schaltet sofort.
+- **Einblenden**: Die Kanäle gehen in dieser Zeit von ihrem bisherigen Pegel auf die Werte des Schritts. Der erste Schritt nach einem Start blendet jeden Kanal von dem Wert aus ein, den er gerade auf der Bühne hat, sodass ein Clip, der auf einen anderen folgt, ohne Dunkelphase überblendet. 0 schaltet sofort.
 - **Halten**: Die Werte des Schritts bleiben so lange stehen.
 - **Ausblenden**: Nach dem Halten blenden alle Kanäle des Schritts in dieser Zeit auf 0 aus, und der nächste Schritt blendet aus dem Dunkeln ein. Bei 0 gibt es kein Ausblenden: Der nächste Schritt blendet von den Werten dieses Schritts aus ein.
 
