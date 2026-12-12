@@ -31,10 +31,11 @@ Use the buttons in the pop-out window (the **Pop out** icon in the **Console** p
 - Drag or click the timeline, or move it with the arrow keys, to jump: the show plays from where you let go, also when it is paused or stopped.
 - The yellow lines on the timeline are the show's [cue points](../show-manager/show-manager.md#cue-points). Below it, each cue has a button with its name; click one to play the show from that cue. The button of the cue the show last passed is highlighted.
 - While the show plays or is paused, **Next: … in …** after the times names the next cue and counts down to it.
+- A MIDI button assigned to the control works like Play and Pause in one: a press plays its show, or pauses it while it plays. Its LED is on while the show plays.
 
 The show plays on the server, so every open console, the pop-out window and the Show manager show the same position. Playback rules are on the [Show manager](../show-manager/show-manager.md#play-a-show) page.
 
 ## Limitations
 
-- The Show control has no MIDI input.
+- MIDI only plays and pauses; stop, jumps and cues need the screen.
 - Deleting a show leaves its Show controls without a show.

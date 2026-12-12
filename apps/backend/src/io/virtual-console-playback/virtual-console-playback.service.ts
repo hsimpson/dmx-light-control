@@ -60,7 +60,9 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private readonly startedBy = new Map<string, string>();
   /** Enabled audio triggers controls; every control starts disabled after a load. */
   private readonly audio = new Map<string, AudioState>();
-  /** Last raw input per audio or tap control, so a held key or turned knob acts only on its rising edge. */
+  /** The show playing now, if any: show controls pause it, any other show they play. */
+  private playingShow: string | null = null;
+  /** Last raw input per audio, tap or show control, so a held key or turned knob acts only on its rising edge. */
   private readonly audioInputs = new Map<string, number>();
   /** One tempo for every global tap control: tapping on screen and on a pad counts as the same beat. */
   private readonly tapTempo = new BeatTempo();
@@ -98,6 +100,10 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     });
     this.eventEmitter.on('soundInput.beat', ({ level }) => {
       this.applyBeat(level);
+    });
+    this.eventEmitter.on('show.state', ({ showPublicId, status }) => {
+      this.playingShow = status === 'playing' ? showPublicId : null;
+      this.emitFeedback();
     });
     this.eventEmitter.on('virtualConsole.state.request', () => {
       this.emitState();
@@ -168,6 +174,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       this.applyAudioInput(control, value);
     } else if (control.type === 'globalTap') {
       this.applyTapInput(control, value);
+    } else if (control.type === 'show') {
+      this.applyShowInput(control, value);
     } else if (control.type === 'globalFade') {
       const position = clamp(Math.round(value), 0, VIRTUAL_CONSOLE_FADE_POSITION_MAX);
       this.setValue(control, position);
@@ -307,6 +315,17 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       ...(gapMs === undefined ? {} : { gapMs }),
       ...(timing ? { timing } : {}),
     });
+  }
+
+  private applyShowInput(control: VirtualConsoleControl, value: number): void {
+    const wasPressed = (this.audioInputs.get(control.id) ?? 0) > 0;
+    this.audioInputs.set(control.id, value);
+    if (value <= 0 || wasPressed || !control.showPublicId) return;
+    if (this.playingShow === control.showPublicId) {
+      this.eventEmitter.emit('show.pause');
+    } else {
+      this.eventEmitter.emit('show.play', { showPublicId: control.showPublicId });
+    }
   }
 
   private toggleAudio(control: VirtualConsoleControl): void {
@@ -508,6 +527,9 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   }
 
   private ledState(control: VirtualConsoleControl): VirtualConsoleLedState {
+    if (control.type === 'show') {
+      return control.showPublicId && this.playingShow === control.showPublicId ? 'on' : 'off';
+    }
     const functionPublicId = control.functionPublicId;
     if (!functionPublicId) {
       return (this.values.get(control.id) ?? 0) > 0 ? 'on' : 'off';
