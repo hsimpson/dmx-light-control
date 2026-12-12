@@ -338,6 +338,22 @@ describe('ShowManagerView', () => {
     expect(socket.playShow).toHaveBeenCalledWith(SHOW_ID, 10_000);
   });
 
+  it.each(['stopped', 'paused'] as const)(
+    'GIVEN a %s show WHEN the timeline is clicked THEN the times show the clicked position',
+    async status => {
+      dmxStore.getState().setShowPlayback({ showPublicId: SHOW_ID, status, positionMs: 61_000, durationMs: 180_000 });
+      renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+        apolloMocks: [showsQuery([show]), projectQuery],
+      });
+
+      fireEvent.pointerDown(await screen.findByLabelText('Timeline'), { clientX: 400 });
+      fireEvent.pointerUp(window);
+
+      expect(screen.getByLabelText('Elapsed')).toHaveTextContent('0:10 / 3:00');
+      expect(screen.getByLabelText('Remaining')).toHaveTextContent('-2:50');
+    },
+  );
+
   it('GIVEN a paused show without a seek WHEN Play is pressed THEN it resumes', async () => {
     dmxStore
       .getState()
