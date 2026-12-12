@@ -13,7 +13,7 @@ type ShowTransportProperties = {
   showPublicId: string;
   /** Length shown while this show is not loaded in the backend. */
   durationMs: number;
-  /** Where Play starts; without it a paused show resumes and a stopped one starts at the beginning. */
+  /** Where Play starts, also shown as the position until then; without it a paused show resumes and a stopped one starts at the beginning. */
   startMs?: number;
   /** The console fills its control and grows with it, seeks on its bar and lists the cues as buttons. */
   layout?: 'editor' | 'console';
@@ -40,7 +40,9 @@ const ShowTransport = ({
   const playback = useDmxStore(state => state.showPlayback);
   const loaded = playback.showPublicId === showPublicId;
   const status = loaded ? playback.status : 'stopped';
-  const positionMs = loaded ? playback.positionMs : 0;
+  const playbackMs = loaded ? playback.positionMs : 0;
+  // Until Play, the times show where it will start.
+  const positionMs = status === 'playing' ? playbackMs : (startMs ?? playbackMs);
   const totalMs = loaded ? playback.durationMs : durationMs;
   const isConsole = layout === 'console';
   const size = isConsole ? CONSOLE_BUTTON_SIZE : 'lg';
