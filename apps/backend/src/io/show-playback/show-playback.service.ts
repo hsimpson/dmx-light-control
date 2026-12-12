@@ -84,12 +84,14 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.startAt(this.session, this.session.positionMs);
       return;
     }
-    this.stop();
+    // A jump or show change is no stop: the status stays, so no client (nor held LTP values) sees `stopped` between.
+    this.close();
     const token = this.playToken;
     const show = await this.showRepository.findLoadedByPublicId(showPublicId);
     if (token !== this.playToken) return;
     if (!show) {
       this.logger.warn(`Show ${showPublicId} not found`);
+      this.stop();
       return;
     }
     this.session = this.open(show);
@@ -106,14 +108,20 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   }
 
   public stop(): void {
+    this.close();
+    if (this.status === 'stopped') return;
+    this.status = 'stopped';
+    this.emitState();
+  }
+
+  /** Ends the session and cancels a pending load; the status is left to the caller. */
+  private close(): void {
     this.playToken++;
     const session = this.session;
     if (!session) return;
     this.halt(session);
     for (const clip of session.clips) closeSync(clip.fd);
     this.session = null;
-    this.status = 'stopped';
-    this.emitState();
   }
 
   private open(show: LoadedShow): Session {

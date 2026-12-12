@@ -90,6 +90,7 @@ describe('Beat bar with real function playback', () => {
     const playback = new FunctionPlaybackService(
       functions as unknown as ProjectFunctionRepository,
       fixtures as unknown as ProjectFixtureRepository,
+      { findOneByPublicIdWithFixtures: vi.fn() } as unknown as ProjectRepository,
       universe,
       emitter,
     );

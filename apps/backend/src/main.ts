@@ -34,7 +34,6 @@ async function bootstrap() {
   });
   useConfiguredLogLevels(app);
   registerGlobals(app);
-  app.enableCors();
   await registerHttpPlugins(app);
   const configService = app.get(ConfigService);
   const port = configService.getOrThrow<number>('port');

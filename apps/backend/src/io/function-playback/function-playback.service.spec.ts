@@ -11,11 +11,12 @@ import {
   SequenceDirection,
   SequenceRunOrder,
 } from '@/projects/project-function';
+import type { ProjectRepository } from '@/projects/repositories/project.repository';
 import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import { EventEmitter2 } from 'eventemitter2';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FunctionPlaybackService } from './function-playback.service';
+import { FunctionPlaybackService, ltpChannelsOf } from './function-playback.service';
 
 const FUNCTION_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -107,6 +108,7 @@ describe('FunctionPlaybackService', () => {
     const service = new FunctionPlaybackService(
       functions as unknown as ProjectFunctionRepository,
       fixtures as unknown as ProjectFixtureRepository,
+      { findOneByPublicIdWithFixtures: vi.fn() } as unknown as ProjectRepository,
       universe,
       eventEmitter as unknown as AppEventEmitter,
     );
@@ -713,6 +715,7 @@ describe('FunctionPlaybackService', () => {
     const service = new FunctionPlaybackService(
       functions as unknown as ProjectFunctionRepository,
       { findManyByProjectId: vi.fn() } as unknown as ProjectFixtureRepository,
+      { findOneByPublicIdWithFixtures: vi.fn() } as unknown as ProjectRepository,
       universe,
       eventEmitter,
     );
@@ -882,6 +885,346 @@ describe('FunctionPlaybackService', () => {
       expect(universe.getFrame()[4]).toBe(30);
       vi.advanceTimersByTime(1000);
       expect(service.runningIds()).toEqual([]);
+    });
+  });
+
+  describe('LTP channels of the active project', () => {
+    const PROJECT_ID = '33333333-3333-4333-8333-333333333333';
+    const OTHER_PROJECT_ID = '44444444-4444-4444-8444-444444444444';
+    const OLDER_ID = '55555555-5555-4555-8555-555555555555';
+    const NEWER_ID = '66666666-6666-4666-8666-666666666666';
+    const DIMMER = 1;
+    const SHUTTER = 4;
+    const patch = [
+      {
+        startAddress: 1,
+        fixtureChannelMode: {
+          fixtureChannelAssignments: [
+            { channelNumber: DIMMER, fixtureChannelDefinition: { preset: 'IntensityMasterDimmer' } },
+            { channelNumber: SHUTTER, fixtureChannelDefinition: { preset: 'ShutterStrobeSlowFast' } },
+          ],
+        },
+      },
+    ];
+
+    function row(publicId: string, shutter: number, stopFadeOut = 0, runOrder = SequenceRunOrder.Loop) {
+      return {
+        publicId,
+        projectId: 7,
+        type: ProjectFunctionType.Sequence,
+        properties: {
+          type: ProjectFunctionType.Sequence,
+          sequence: {
+            direction: SequenceDirection.Forward,
+            runOrder,
+            stopFadeOut,
+            steps: [
+              {
+                fadeIn: 0,
+                hold: 1000,
+                fadeOut: 0,
+                dmxValues: [
+                  { channel: DIMMER, value: 255 },
+                  { channel: SHUTTER, value: shutter },
+                ],
+              },
+            ],
+          },
+        },
+      };
+    }
+
+    const patchedProject = { projectFixtures: patch };
+
+    async function rig(
+      rows: ReturnType<typeof row>[],
+      findProject = vi
+        .fn<(id: string) => Promise<typeof patchedProject | undefined>>()
+        .mockResolvedValue(patchedProject),
+    ) {
+      vi.useFakeTimers();
+      const eventEmitter = new AppEventEmitter(new EventEmitter2());
+      const universe = new DmxUniverseService();
+      const byId = new Map(rows.map(entry => [entry.publicId, entry]));
+      const service = new FunctionPlaybackService(
+        {
+          findOneByPublicId: vi.fn((id: string) => byId.get(id)),
+        } as unknown as ProjectFunctionRepository,
+        { findManyByProjectId: vi.fn().mockResolvedValue(patch) } as unknown as ProjectFixtureRepository,
+        { findOneByPublicIdWithFixtures: findProject } as unknown as ProjectRepository,
+        universe,
+        eventEmitter,
+      );
+      const manual = new DmxSendService(eventEmitter, universe);
+      service.onModuleInit();
+      manual.onModuleInit();
+      const activate = async (projectPublicId: string | null) => {
+        eventEmitter.emit('project.virtualConsoleUpdated', { projectPublicId });
+        await vi.advanceTimersByTimeAsync(0);
+      };
+      await activate(PROJECT_ID);
+      const showStatus = (status: 'playing' | 'paused' | 'stopped') => {
+        eventEmitter.emit('show.state', { showPublicId: null, status, positionMs: 0, durationMs: 0 });
+      };
+      const setManual = (value: number) => {
+        eventEmitter.emit('dmx.manualValues', [{ channel: SHUTTER, value }]);
+      };
+      const level = (channel: number) => universe.getFrame()[channel];
+      return { service, eventEmitter, activate, showStatus, setManual, level };
+    }
+
+    /** A project lookup that answers only when the test resolves it, oldest call first or in any order. */
+    function deferredProjects() {
+      const pending: ((project: typeof patchedProject | undefined) => void)[] = [];
+      const findProject = vi.fn(
+        async (_id: string) =>
+          new Promise<typeof patchedProject | undefined>(resolve => {
+            pending.push(resolve);
+          }),
+      );
+      return { findProject, pending };
+    }
+
+    async function heldRig() {
+      const result = await rig([row(OLDER_ID, 47)]);
+      await result.service.start(OLDER_ID);
+      result.service.stop(OLDER_ID);
+      return result;
+    }
+
+    it('GIVEN a running function WHEN stopped THEN its shutter holds while its dimmer goes dark', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 47)]);
+      await service.start(OLDER_ID);
+
+      service.stop(OLDER_ID);
+
+      expect(level(DIMMER)).toBe(0);
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN a stop fade WHEN it has ended THEN the shutter holds', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 47, 100)]);
+      await service.start(OLDER_ID);
+      service.stop(OLDER_ID);
+
+      await vi.advanceTimersByTimeAsync(150);
+
+      expect(level(DIMMER)).toBe(0);
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN a running function WHEN deleted THEN its shutter does not hold', async () => {
+      const { service, eventEmitter, level } = await rig([row(OLDER_ID, 47)]);
+      await service.start(OLDER_ID);
+
+      eventEmitter.emit('function.deleted', { functionPublicId: OLDER_ID });
+
+      expect(level(SHUTTER)).toBe(0);
+    });
+
+    it('GIVEN a function in its stop fade WHEN deleted THEN its shutter does not hold', async () => {
+      const { service, eventEmitter, level } = await rig([row(OLDER_ID, 47, 1000)]);
+      await service.start(OLDER_ID);
+      service.stop(OLDER_ID);
+
+      eventEmitter.emit('function.deleted', { functionPublicId: OLDER_ID });
+
+      expect(level(SHUTTER)).toBe(0);
+    });
+
+    it('GIVEN a running and a fading function WHEN the module shuts down THEN neither shutter holds', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 200, 1000), row(NEWER_ID, 47)]);
+      await service.start(OLDER_ID);
+      service.stop(OLDER_ID);
+      await service.start(NEWER_ID);
+
+      service.onModuleDestroy();
+
+      expect(level(SHUTTER)).toBe(0);
+    });
+
+    it('GIVEN a single shot WHEN it ends by itself THEN its shutter holds', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 47, 0, SequenceRunOrder.SingleShot)]);
+      await service.start(OLDER_ID);
+
+      await vi.advanceTimersByTimeAsync(1100);
+
+      expect(service.runningIds()).toEqual([]);
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN two patch loads of the same project WHEN the older one answers last THEN the newer patch stays', async () => {
+      const { findProject, pending } = deferredProjects();
+      const { service, activate, level } = await rig([row(OLDER_ID, 200), row(NEWER_ID, 47)], findProject);
+      await activate(PROJECT_ID);
+      pending[1]?.({ projectFixtures: [] });
+      await vi.advanceTimersByTimeAsync(0);
+
+      pending[0]?.(patchedProject);
+      await vi.advanceTimersByTimeAsync(0);
+      await service.start(OLDER_ID);
+      await service.start(NEWER_ID);
+
+      expect(level(SHUTTER)).toBe(200);
+    });
+
+    it('GIVEN a quick switch to another project and back WHEN the first answers last THEN the latest load wins', async () => {
+      const { findProject, pending } = deferredProjects();
+      const { service, activate, level } = await rig([row(OLDER_ID, 200), row(NEWER_ID, 47)], findProject);
+      await activate(OTHER_PROJECT_ID);
+      await activate(PROJECT_ID);
+      pending[2]?.({ projectFixtures: [] });
+      await vi.advanceTimersByTimeAsync(0);
+
+      pending[0]?.(patchedProject);
+      pending[1]?.(patchedProject);
+      await vi.advanceTimersByTimeAsync(0);
+      await service.start(OLDER_ID);
+      await service.start(NEWER_ID);
+
+      expect(level(SHUTTER)).toBe(200);
+    });
+
+    it('GIVEN a fixture without channel mode and a channel without definition WHEN listing LTP channels THEN only the undefined channel counts', () => {
+      const channels = ltpChannelsOf([
+        { startAddress: 1, fixtureChannelMode: null },
+        {
+          startAddress: 10,
+          fixtureChannelMode: {
+            fixtureChannelAssignments: [
+              { channelNumber: 1, fixtureChannelDefinition: null },
+              { channelNumber: 2, fixtureChannelDefinition: { preset: 'IntensityRed' } },
+            ],
+          },
+        },
+      ]);
+
+      expect(channels).toEqual([10]);
+    });
+
+    it('GIVEN an active patch WHEN reloading it fails THEN the LTP channels stay', async () => {
+      const findProject = vi
+        .fn<(id: string) => Promise<typeof patchedProject | undefined>>()
+        .mockResolvedValueOnce(patchedProject)
+        .mockRejectedValueOnce(new Error('database gone'));
+      const { service, activate, level } = await rig([row(OLDER_ID, 200), row(NEWER_ID, 47)], findProject);
+
+      await activate(PROJECT_ID);
+      await service.start(OLDER_ID);
+      await service.start(NEWER_ID);
+
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN a held shutter WHEN a playing show stops THEN it is released', async () => {
+      const { showStatus, level } = await heldRig();
+      showStatus('playing');
+
+      showStatus('stopped');
+
+      expect(level(SHUTTER)).toBe(0);
+    });
+
+    it('GIVEN a held shutter WHEN a playing show pauses THEN it holds', async () => {
+      const { showStatus, level } = await heldRig();
+      showStatus('playing');
+
+      showStatus('paused');
+
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN a held shutter WHEN a stopped show reports stopped again THEN it holds', async () => {
+      const { showStatus, level } = await heldRig();
+
+      showStatus('stopped');
+
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN the show stopped during a stop fade WHEN the fade ends THEN nothing holds', async () => {
+      const { service, showStatus, level } = await rig([row(OLDER_ID, 47, 100)]);
+      showStatus('playing');
+      await service.start(OLDER_ID);
+      service.stop(OLDER_ID);
+      showStatus('stopped');
+
+      await vi.advanceTimersByTimeAsync(150);
+
+      expect(level(SHUTTER)).toBe(0);
+    });
+
+    it('GIVEN a held shutter WHEN the same project is activated again THEN it holds', async () => {
+      const { activate, level } = await heldRig();
+
+      await activate(PROJECT_ID);
+
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN a held shutter WHEN another project is activated THEN it is released', async () => {
+      const { activate, level } = await heldRig();
+
+      await activate(OTHER_PROJECT_ID);
+
+      expect(level(SHUTTER)).toBe(0);
+    });
+
+    it('GIVEN a held shutter WHEN no project is active any more THEN it is released', async () => {
+      const { activate, level } = await heldRig();
+
+      await activate(null);
+
+      expect(level(SHUTTER)).toBe(0);
+    });
+
+    it('GIVEN a running function WHEN a manual value above 0 arrives THEN the manual value wins', async () => {
+      const { service, setManual, level } = await rig([row(OLDER_ID, 200)]);
+      await service.start(OLDER_ID);
+
+      setManual(50);
+
+      expect(level(SHUTTER)).toBe(50);
+    });
+
+    it('GIVEN a manual value over a function WHEN it goes to 0 THEN the function shows again', async () => {
+      const { service, setManual, level } = await rig([row(OLDER_ID, 200)]);
+      await service.start(OLDER_ID);
+      setManual(50);
+
+      setManual(0);
+
+      expect(level(SHUTTER)).toBe(200);
+    });
+
+    it('GIVEN a running function WHEN a second one starts THEN the later one wins even with a lower value', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 200), row(NEWER_ID, 47)]);
+      await service.start(OLDER_ID);
+
+      await service.start(NEWER_ID);
+
+      expect(level(SHUTTER)).toBe(47);
+    });
+
+    it('GIVEN a function in its stop fade WHEN restarted THEN it wins again', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 200, 1000), row(NEWER_ID, 47)]);
+      await service.start(OLDER_ID);
+      await service.start(NEWER_ID);
+      service.stop(OLDER_ID);
+
+      await service.start(OLDER_ID);
+
+      expect(level(SHUTTER)).toBe(200);
+    });
+
+    it('GIVEN no active patch WHEN two functions set the shutter THEN the highest value wins', async () => {
+      const { service, activate, level } = await rig([row(OLDER_ID, 200), row(NEWER_ID, 47)]);
+      await activate(null);
+      await service.start(OLDER_ID);
+
+      await service.start(NEWER_ID);
+
+      expect(level(SHUTTER)).toBe(200);
     });
   });
 });

@@ -120,7 +120,7 @@ Der Live-Modus schickt den gewählten Schritt an die echten Fixtures, sodass Sie
 2. Schalten Sie **Live** ein. Ein rotes Abzeichen **LIVE** erscheint.
 3. Wählen Sie einen anderen Schritt oder ändern Sie einen Wert: Das Licht folgt.
 
-Der Editor setzt das Licht auf den Schritt als Standbild: Einblenden, Halten und Ausblenden werden nicht abgespielt. Kanäle der angehakten Fixtures, die der Schritt nicht setzt, und Kanäle, an die Steuerelemente der virtuellen Konsole gebunden sind, gehen auf 0, sodass Sie nur diesen Schritt sehen, außer eine laufende Funktion hält sie höher: Der höchste Wert gewinnt, stoppen Sie also laufende Funktionen, bevor Sie **Live** nutzen. Die [DMX-Ansicht](../projects/dmx-view.md) zeigt die Werte, die ausgegeben werden.
+Der Editor setzt das Licht auf den Schritt als Standbild: Einblenden, Halten und Ausblenden werden nicht abgespielt. Kanäle der angehakten Fixtures, die der Schritt nicht setzt, und Kanäle, an die Steuerelemente der virtuellen Konsole gebunden sind, gehen auf 0, sodass Sie nur diesen Schritt sehen. Eine laufende Funktion ist darauf weiter zu sehen, ebenso ein Wert, den eine gestoppte Funktion hält: Die 0 von Live übersteuert keine Funktion. Stoppen Sie laufende Funktionen, bevor Sie **Live** nutzen. Die [DMX-Ansicht](../projects/dmx-view.md) zeigt die Werte, die ausgegeben werden.
 
 Solange Live an ist, erscheinen unter der Tabelle die **Live-Kanalschieber**, ein senkrechter Schieberegler je Kanal, nach Fixtures gruppiert:
 
@@ -130,7 +130,7 @@ Solange Live an ist, erscheinen unter der Tabelle die **Live-Kanalschieber**, ei
 - Bewegen Sie einen Schieberegler, schreibt das seinen Wert in den gewählten Schritt und setzt das Licht sofort. Klicken Sie auf **Speichern**, um ihn zu behalten.
 - Ist kein Fixture angehakt, steht im Bereich „Keine Fixture-Kanäle ausgewählt.“
 
-**Live** lässt sich nur einschalten, solange die Verbindung zum Server offen ist und ein Schritt gewählt ist. Schalten Sie **Live** aus oder verlassen Sie den Editor, schreibt der Editor als manuelle Werte zurück, was die Kanäle beim Einschalten zeigten: Ein Pegel, den damals eine laufende Funktion sendete, bleibt auch nach deren Stopp stehen. Nach einem Verbindungsabbruch geschieht das, sobald die App wieder verbunden ist. Bei einem Verbindungsabbruch erscheint „Live-Vorschau beendet, weil die DMX-Verbindung getrennt wurde.“
+**Live** lässt sich nur einschalten, solange die Verbindung zum Server offen ist und ein Schritt gewählt ist. Schalten Sie **Live** aus oder verlassen Sie den Editor, setzt der Editor jeden Kanal, den er gezeigt hat, als manuellen Wert auf 0: Laufende Funktionen und gehaltene Werte sind wieder zu sehen, und ein manueller Pegel, den ein Bedienelement der Konsole auf diesen Kanälen gesetzt hatte, wird gelöscht. Nach einem Verbindungsabbruch geschieht das, sobald die App wieder verbunden ist. Bei einem Verbindungsabbruch erscheint „Live-Vorschau beendet, weil die DMX-Verbindung getrennt wurde.“
 
 ## Schritte vom Licht erfassen
 
@@ -177,7 +177,7 @@ Treibt ein Beat oder ein Tap die Sequenz statt der Uhr an, spielt jeder Beat ode
 Ist **Ausblenden beim Stopp** größer als 0, fallen die Lichter beim Stopp der Sequenz nicht auf Dunkel, sondern blenden in dieser Zeit aus:
 
 - Es gilt immer, wenn die Sequenz stoppt: über ihren Button, am Ende eines Show-Clips und wenn eine **Einmal**-Sequenz endet.
-- Nur Intensitätskanäle blenden auf 0 aus: Dimmer, Farben, Weiß, UV und ähnliche. Andere Kanäle, etwa Shutter, Strobe oder Makro, behalten ihren Wert, bis das Ausblenden vorbei ist, und fallen dann gemeinsam weg.
+- Nur Intensitätskanäle blenden auf 0 aus: Dimmer, Farben, Weiß, UV und ähnliche. Andere Kanäle, etwa Shutter, Strobe oder Makro, behalten ihren Wert während des Ausblendens und bleiben danach gehalten, siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen).
 - Die Sequenz gilt sofort als gestoppt; nur das Licht blendet aus. Starten Sie sie während des Ausblendens erneut, blendet sie von dort ein, wo das Ausblenden gerade steht.
 - Hat der Patch keinen Intensitätskanal, kann nichts ausblenden, und die Sequenz stoppt sofort.
 - Löschen Sie die Sequenz, stoppt sie sofort.
@@ -185,7 +185,7 @@ Ist **Ausblenden beim Stopp** größer als 0, fallen die Lichter beim Stopp der 
 ## Sequenz verwenden
 
 - **Virtuelle Konsole**: Fügen Sie einen **Taster** hinzu und wählen Sie die Sequenz als seine **Funktion**. Im Modus **Umschalten** startet und stoppt der Taster sie, im Modus **Flash** läuft sie, solange Sie den Taster halten. Auch ein [Audio-Trigger](../virtual-console/audio-trigger.md)-Steuerelement kann sie starten und im Beat weiterschalten. Siehe [Virtuelle Konsole](../virtual-console/virtual-console.md).
-- **Mehrere Funktionen**: Nutzen laufende Funktionen denselben Kanal, gewinnt der höchste Wert.
+- **Mehrere Funktionen**: Nutzen laufende Funktionen denselben Kanal, gewinnt auf Intensitätskanälen der höchste Wert und auf allen anderen die zuletzt gestartete Funktion, siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen).
 - [Globaler Tap](../virtual-console/global-tap.md): Jeder Tap schaltet jede laufende Sequenz zum nächsten Schritt weiter.
 - [Globale Fade-Zeit](../virtual-console/global-fade.md): setzt für jede laufende Sequenz eine gemeinsame Fade-Zeit, die statt der Fade-Zeiten der Schritte gilt. **Ausblenden beim Stopp** bleibt unberührt.
 - [Show-Manager](../show-manager/show-manager.md): Legen Sie die Sequenz auf eine Lichtspur. Mit **Dem Beat folgen** startet sie dunkel und macht bei jedem Beat im Clip einen Schritt. **Ausblenden beim Stopp** gilt nach dem Ende des Clips.

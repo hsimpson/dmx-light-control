@@ -28,5 +28,9 @@ export const liveOutput = (
     value: step.dmxValues.find(entry => entry.channel === channel)?.value ?? (zeroUnlessStep.has(channel) ? 0 : value),
   }));
 
-export const restoreOutput = (restore: ReadonlyMap<number, number>): DmxChannelUpdate[] =>
-  [...restore].map(([channel, value]) => ({ channel, value }));
+/**
+ * Manual 0 on every previewed channel. Writing the snapshot back instead would leave its values as manual values,
+ * which win over functions on non-intensity (LTP) channels until something sets 0.
+ */
+export const releaseOutput = (restore: ReadonlyMap<number, number>): DmxChannelUpdate[] =>
+  [...restore.keys()].map(channel => ({ channel, value: 0 }));

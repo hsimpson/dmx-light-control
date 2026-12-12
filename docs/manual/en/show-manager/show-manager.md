@@ -85,7 +85,7 @@ Click a clip to change it:
 
 Clips on different tracks may overlap.
 
-- Clips of different functions play at the same time; where they use the same channel, the highest value wins.
+- Clips of different functions play at the same time. Where they use the same channel, the highest value wins on intensity channels, and the clip that started last wins on all other channels, such as shutter or strobe. Those other values stay after their clip ends until another clip sets the channel or the show stops; jumping to a cue or starting another show keeps them. See [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine).
 - Clips of the same function share one running function: it runs while any of them is under the playhead and follows the beat if one of them does.
 - Two clips of the same function back to back start the function over at the second clip.
 

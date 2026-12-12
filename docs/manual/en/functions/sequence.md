@@ -120,7 +120,7 @@ Live mode sends the selected step to the real fixtures, so you can see what you 
 2. Switch on **Live**. A red **LIVE** badge appears.
 3. Select another step or change a value: the lights follow.
 
-The editor sets the lights to the step as a still picture: fade in, hold and fade out are not played. Channels of the ticked fixtures that the step does not set, and channels bound to virtual console controls, go to 0, so you see this step alone, unless a running function holds them higher: the highest value wins, so stop running functions before you use **Live**. The [DMX view](../projects/dmx-view.md) shows the values that go out.
+The editor sets the lights to the step as a still picture: fade in, hold and fade out are not played. Channels of the ticked fixtures that the step does not set, and channels bound to virtual console controls, go to 0, so you see this step alone. A running function still shows on them, and so does a value held from a stopped function: Live's 0 does not override functions. Stop running functions before you use **Live**. The [DMX view](../projects/dmx-view.md) shows the values that go out.
 
 While Live is on, the **Live channel sliders** appear below the table, one vertical slider per channel, grouped by fixture:
 
@@ -130,7 +130,7 @@ While Live is on, the **Live channel sliders** appear below the table, one verti
 - Moving a slider writes its value into the selected step and sets the light at once. Click **Save** to keep it.
 - With no fixture ticked, the panel reads "No fixture channels selected."
 
-**Live** can only be switched on while the connection to the server is open and a step is selected. When you switch **Live** off or leave the editor, the editor writes back what the channels showed when Live started, as manual values: a level a running function was sending then stays on after the function stops. After a lost connection this happens once the app has reconnected. The connection loss shows "Live preview stopped because the DMX connection was lost."
+**Live** can only be switched on while the connection to the server is open and a step is selected. When you switch **Live** off or leave the editor, the editor sets every channel it previewed to 0 as a manual value: running functions and held values show again, and a manual level a console control had set on those channels is cleared. After a lost connection this happens once the app has reconnected. The connection loss shows "Live preview stopped because the DMX connection was lost."
 
 ## Capture steps from the lights
 
@@ -177,7 +177,7 @@ When a beat or a tap drives the sequence instead of the clock, each beat or tap 
 With **Fade out on stop** above 0, the lights do not drop to dark when the sequence stops, but fade out over that time:
 
 - It applies whenever the sequence stops: by its button, at the end of a show clip, and when a **Single shot** sequence ends.
-- Only intensity channels fade to 0: dimmer, colours, white, UV and the like. Other channels, such as shutter, strobe or macro, keep their value until the fade is over and then drop out together.
+- Only intensity channels fade to 0: dimmer, colours, white, UV and the like. Other channels, such as shutter, strobe or macro, keep their value during the fade and stay held afterwards, see [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine).
 - The sequence counts as stopped at once; only the light fades. If you start it again during the fade, it fades in from where the fade is.
 - Without any intensity channel in the patch, nothing can fade and the sequence stops at once.
 - Deleting the sequence stops it at once.
@@ -185,7 +185,7 @@ With **Fade out on stop** above 0, the lights do not drop to dark when the seque
 ## Use a sequence
 
 - **Virtual Console**: add a **Button** and choose the sequence as its **Function**. In **Toggle** mode the button starts and stops it, in **Flash** mode it runs while you hold the button. An [Audio triggers](../virtual-console/audio-trigger.md) control can start it too and step it on the beat. See [Virtual Console](../virtual-console/virtual-console.md).
-- **Several functions**: where running functions use the same channel, the highest value wins.
+- **Several functions**: where running functions use the same channel, the highest value wins on intensity channels and the function started last wins on all others, see [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine).
 - [Global tap](../virtual-console/global-tap.md): each tap moves every running sequence on to its next step.
 - [Global fade](../virtual-console/global-fade.md): sets one fade time for every running sequence, used instead of the fade times of the steps. **Fade out on stop** is not affected.
 - [Show manager](../show-manager/show-manager.md): put the sequence on a light track. With **Follow beat**, it starts dark and takes one step on every beat inside the clip. **Fade out on stop** applies after the clip ends.

@@ -3,7 +3,7 @@
 import { getDmxWebsocketClient } from '@/lib/dmx/dmx-socket-connector';
 import { dmxStore, useDmxStore, type DmxChannelUpdate } from '@/lib/dmx/dmx-store';
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
-import { liveOutput, restoreOutput, snapshotChannels, stepChannels } from './sequence-live-preview';
+import { liveOutput, releaseOutput, snapshotChannels, stepChannels } from './sequence-live-preview';
 import type { SequenceStepDraft } from './sequence-steps';
 
 export type SequenceLivePreview = {
@@ -50,7 +50,7 @@ export const useSequenceLivePreview = (
     if (live || restoreRef.current.size === 0) {
       return;
     }
-    sendTracked(sentRef.current, restoreOutput(restoreRef.current));
+    sendTracked(sentRef.current, releaseOutput(restoreRef.current));
     restoreRef.current = new Map();
   }, [live]);
 
@@ -73,7 +73,7 @@ export const useSequenceLivePreview = (
       if (restore.current.size === 0) {
         return;
       }
-      sendTracked(sent.current, restoreOutput(restore.current));
+      sendTracked(sent.current, releaseOutput(restore.current));
       restore.current = new Map();
     };
   }, []);
