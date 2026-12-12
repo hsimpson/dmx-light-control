@@ -11,6 +11,7 @@ import {
   steppedFrame,
 } from '@/io/function-playback/sequence-runner';
 import { expandRgbMatrix } from '@/io/function-playback/rgb-matrix-expander';
+import type { ShowPlaybackStatus } from '@/io/show-playback/show-events';
 import {
   ProjectFunctionProperties,
   ProjectFunctionType,
@@ -19,7 +20,8 @@ import {
 } from '@/projects/project-function';
 import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ProjectRepository } from '@/projects/repositories/project.repository';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 const TICK_MS = 25;
 /** A tapped step holds this many tap gaps before the sequence free-runs again: a slightly late tap still counts. */
@@ -41,8 +43,8 @@ type Runner = {
   intensity?: ReadonlySet<number>;
 };
 
-/** A stopped function fading its last output out. */
-type Release = { from: SequenceChannelValue[]; at: number; ms: number; intensity: ReadonlySet<number> };
+/** A stopped function fading its last output out; `hold` keeps its LTP values once the fade ends. */
+type Release = { from: SequenceChannelValue[]; at: number; ms: number; intensity: ReadonlySet<number>; hold: boolean };
 
 type PatchedFixture = {
   startAddress: number;
@@ -62,10 +64,16 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   private timer: ReturnType<typeof setInterval> | undefined;
   /** Global crossfade time; 0 leaves each step its own timing. */
   private fadeMs = 0;
+  /** Project whose patch sets the LTP channels; held values belong to it. */
+  private projectPublicId: string | null = null;
+  private patchLoads = 0;
+  private showStatus: ShowPlaybackStatus = 'stopped';
+  private readonly logger = new Logger(FunctionPlaybackService.name);
 
   public constructor(
     private readonly functions: ProjectFunctionRepository,
     private readonly fixtures: ProjectFixtureRepository,
+    private readonly projects: ProjectRepository,
     private readonly universe: DmxUniverseService,
     private readonly eventEmitter: AppEventEmitter,
   ) {}
@@ -91,6 +99,17 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     });
     this.eventEmitter.on('function.state.request', () => {
       this.emitState();
+    });
+    this.eventEmitter.on('project.virtualConsoleUpdated', ({ projectPublicId }) => {
+      // A failed load keeps the channels of the last patch rather than crash the process.
+      this.loadPatch(projectPublicId).catch((err: unknown) => {
+        this.logger.warn(
+          `Patch of project ${projectPublicId ?? 'none'} not loaded: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+    });
+    this.eventEmitter.on('show.state', ({ status }) => {
+      this.onShowStatus(status);
     });
   }
 
@@ -119,6 +138,8 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     // Restarting during a stop fade fades in from where the fade is, not from black.
     const from = this.takeRelease(functionPublicId, Date.now());
+    // A (re)start is the newest writer on LTP channels, also when its stop fade still holds the layer.
+    this.applyDeltas(this.universe.moveLayerToTop(functionPublicId));
     this.runners.set(functionPublicId, {
       ...(intensity ? { intensity } : {}),
       sequence,
@@ -200,28 +221,63 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.tick();
   }
 
-  /** Stops at once, or with `fade` and a `stopFadeOut` fades the output out after reporting the function stopped. */
+  /**
+   * Stops at once, or with `fade` and a `stopFadeOut` fades the output out after reporting the function stopped. A
+   * stop with `fade` leaves its LTP values held; without (deleted function) its current values are not held.
+   */
   public stop(functionPublicId: string, fade = true): void {
     this.pendingStarts.delete(functionPublicId);
     this.pendingSteps.delete(functionPublicId);
     const runner = this.runners.get(functionPublicId);
     if (runner) {
       this.runners.delete(functionPublicId);
-      this.end(functionPublicId, fade ? releaseOf(runner, Date.now()) : undefined);
+      this.end(functionPublicId, fade ? releaseOf(runner, Date.now()) : undefined, fade);
       this.emitState();
     } else if (!fade && this.releases.delete(functionPublicId)) {
       // A second fading stop (show clip end after a single shot finished) must not cut the fade already running.
-      this.end(functionPublicId, undefined);
+      this.end(functionPublicId, undefined, false);
     }
     this.stopTickerWhenIdle();
   }
 
-  private end(functionPublicId: string, release: Release | undefined): void {
+  private end(functionPublicId: string, release: Release | undefined, hold = true): void {
     if (release) {
       this.releases.set(functionPublicId, release);
       return;
     }
-    this.applyDeltas(this.universe.clearLayer(functionPublicId));
+    this.applyDeltas(this.universe.clearLayer(functionPublicId, hold));
+  }
+
+  /** Every patch reload sets the LTP channels; only switching to another project drops the held values. */
+  private async loadPatch(projectPublicId: string | null): Promise<void> {
+    if (projectPublicId !== this.projectPublicId) {
+      this.releaseHeld();
+    }
+    this.projectPublicId = projectPublicId;
+    // Patch edits re-send the same project: only the latest load may set the channels, whatever answers last.
+    const load = ++this.patchLoads;
+    const project = projectPublicId ? await this.projects.findOneByPublicIdWithFixtures(projectPublicId) : undefined;
+    if (load !== this.patchLoads) {
+      return;
+    }
+    this.applyDeltas(this.universe.setLtpChannels(ltpChannelsOf(project?.projectFixtures ?? [])));
+  }
+
+  /** Only the change to stopped counts: every DMX client connect asks for the state and gets `stopped` again. */
+  private onShowStatus(status: ShowPlaybackStatus): void {
+    const stopped = status === 'stopped' && this.showStatus !== 'stopped';
+    this.showStatus = status;
+    if (stopped) {
+      this.releaseHeld();
+    }
+  }
+
+  /** Fades still running end without holding, or they would bring back what was just released. */
+  private releaseHeld(): void {
+    for (const release of this.releases.values()) {
+      release.hold = false;
+    }
+    this.applyDeltas(this.universe.releaseHeld());
   }
 
   private takeRelease(functionPublicId: string, now: number): SequenceChannelValue[] {
@@ -269,7 +325,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       runner.lastValues = frame.values;
       if (frame.finished) {
         this.runners.delete(functionPublicId);
-        this.end(functionPublicId, releaseOf(runner, now));
+        this.end(functionPublicId, releaseOf(runner, now), true);
         stateChanged = true;
         continue;
       }
@@ -287,7 +343,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       const ratio = (now - release.at) / release.ms;
       if (ratio >= 1) {
         this.releases.delete(functionPublicId);
-        this.applyDeltas(this.universe.clearLayer(functionPublicId));
+        this.applyDeltas(this.universe.clearLayer(functionPublicId, release.hold));
         continue;
       }
       this.applyDeltas(this.universe.setLayer(functionPublicId, releaseFrame(release.from, release.intensity, ratio)));
@@ -351,8 +407,20 @@ function releaseOf(runner: Runner, at: number): Release | undefined {
   const ms = runner.sequence.stopFadeOut ?? 0;
   // Without an intensity channel nothing would fade: holding everything would only delay the stop.
   return ms > 0 && runner.intensity?.size
-    ? { from: runner.lastValues, at, ms, intensity: runner.intensity }
+    ? { from: runner.lastValues, at, ms, intensity: runner.intensity, hold: true }
     : undefined;
+}
+
+/** Patched channels that are not intensity: they merge latest takes precedence. */
+export function ltpChannelsOf(fixtures: readonly PatchedFixture[]): number[] {
+  const intensity = intensityChannelsOf(fixtures);
+  return fixtures
+    .flatMap(fixture =>
+      (fixture.fixtureChannelMode?.fixtureChannelAssignments ?? []).map(
+        assignment => fixture.startAddress + assignment.channelNumber - 1,
+      ),
+    )
+    .filter(channel => !intensity.has(channel));
 }
 
 /** Absolute DMX channels whose channel definition is an intensity preset (dimmer, red, white, UV, …). */

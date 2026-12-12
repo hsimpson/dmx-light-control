@@ -250,6 +250,18 @@ describe('Show playback', () => {
     expect(states.at(-1)).toMatchObject({ showPublicId: null, status: 'stopped' });
   });
 
+  it('GIVEN a playing show WHEN it jumps to another position THEN it never reports stopped in between', async () => {
+    const chase = await addFunction(`Jump ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await play(show);
+    await run(300);
+    const before = states.length;
+
+    await play(show, 2000);
+
+    expect(states.slice(before).map(state => state.status)).not.toContain('stopped');
+  });
+
   it('GIVEN a show still loading WHEN stop arrives THEN it never starts', async () => {
     const chase = await addFunction(`Race ${Date.now()}`);
     const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);

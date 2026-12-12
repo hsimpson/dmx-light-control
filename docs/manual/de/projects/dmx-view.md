@@ -53,17 +53,18 @@ Der Server hat ein Universum mit 512 Kanälen. Es ist für alle Projekte dasselb
 Keine der beiden Ansichten hat Bedienelemente, um einen Kanal zu setzen. So setzen Sie Kanäle von Hand und sehen das Ergebnis in der **DMX-Ansicht**:
 
 - Nutzen Sie Schieberegler und Buttons der **Virtuellen Konsole**, die an Fixture-Kanäle gebunden sind, siehe [Virtuelle Konsole](../virtual-console/virtual-console.md).
-- Schalten Sie im Sequenz-Editor einer Funktion **Live** ein. Das rote Abzeichen **LIVE** erscheint und die Fixtures zeigen den gewählten Schritt. Schalten Sie **Live** aus, schreibt der Editor zurück, was die Kanäle beim Einschalten zeigten. Stoppen Sie laufende Funktionen, bevor Sie **Live** nutzen: Live kann keinen Kanal abdunkeln, den eine Funktion hält, und beim Ausschalten bleibt deren Pegel als manueller Wert auf dem Kanal. Geht die Verbindung zum Server verloren, schaltet sich **Live** selbst aus und der Editor zeigt **Live-Vorschau beendet, weil die DMX-Verbindung getrennt wurde.**
+- Schalten Sie im Sequenz-Editor einer Funktion **Live** ein. Das rote Abzeichen **LIVE** erscheint und die Fixtures zeigen den gewählten Schritt. Schalten Sie **Live** aus, setzt der Editor seine Kanäle als manuelle Werte auf 0, sodass laufende Funktionen und gehaltene Werte wieder zu sehen sind; ein manueller Pegel, den ein Bedienelement der Konsole auf diesen Kanälen gesetzt hatte, wird ebenfalls gelöscht. Stoppen Sie laufende Funktionen, bevor Sie **Live** nutzen: Live kann keinen Kanal abdunkeln, den eine Funktion setzt. Geht die Verbindung zum Server verloren, schaltet sich **Live** selbst aus und der Editor zeigt **Live-Vorschau beendet, weil die DMX-Verbindung getrennt wurde.**
 
 ## Wie sich manuelle Werte und laufende Funktionen mischen
 
-Der Server führt je laufende Funktion einen Satz Werte und einen Satz manueller Werte: die der Bedienelemente der Virtuellen Konsole und die von **Live**. Pro Kanal gewinnt der höchste Wert (Highest takes precedence, HTP). Der Wert in der **DMX-Ansicht** ist dieser Gewinner.
+Der Server führt je laufende Funktion einen Satz Werte und einen Satz manueller Werte: die der Bedienelemente der Virtuellen Konsole und die von **Live**. Wie sie sich mischen, hängt von der Art des Kanals ab. Der Wert in der **DMX-Ansicht** ist das Ergebnis.
 
-- Ein manueller Wert hebt einen Kanal über den Wert einer Funktion, senkt aber nie, was eine laufende Funktion setzt. Eine Funktion hält einen Dimmer auf 100: Ein Schieberegler auf 200 ergibt 200; zurück auf 50 ergibt wieder 100. Ein Schieberegler auf 0 dunkelt einen Kanal nicht ab, den eine Funktion hält.
-- Um einen Kanal abzudunkeln, den eine Funktion ansteuert, stoppen Sie die Funktion.
-- Stoppt eine Funktion, fallen ihre Werte sofort aus der Mischung. Ein manueller Wert bleibt auf seinem Kanal, bis ein neuer manueller Wert ihn ersetzt; das Stoppen einer Funktion löscht ihn nicht.
+- **Intensitätskanäle** (Dimmer, Rot, Grün, Blau, Weiß, Amber, UV und ähnliche): Der höchste Wert gewinnt (Highest takes precedence, HTP). Ein manueller Wert hebt einen solchen Kanal über den Wert einer Funktion, senkt ihn aber nie. Eine Funktion hält einen Dimmer auf 100: Ein Schieberegler auf 200 ergibt 200; zurück auf 50 ergibt wieder 100. Ein Schieberegler auf 0 dunkelt ihn nicht ab; stoppen Sie dafür die Funktion.
+- **Alle anderen Kanäle der Fixtures des aktiven Projekts** (Shutter, Strobe, Farbmakro, Modus und ähnliche): Der letzte Wert gewinnt (Latest takes precedence, LTP). Ein manueller Wert über 0 gewinnt immer. Ohne ihn gewinnt die zuletzt gestartete Funktion, auch mit einem niedrigeren Wert. Ein manueller Wert 0 zählt als kein manueller Wert.
+- **Gehaltene Werte**: Stoppt eine Funktion, fallen ihre Intensitätswerte sofort aus der Mischung, ihre Werte auf anderen Kanälen bleiben aber stehen, bis eine andere Funktion oder ein manueller Wert sie setzt. Gehaltene Werte gehen auf 0, wenn eine Show stoppt (nicht beim Pausieren oder beim Sprung zu einem Cue) und wenn Sie ein anderes Projekt aktivieren. Löschen Sie eine laufende Funktion, bleibt keiner ihrer Werte gehalten.
+- Kanäle, die kein Fixture des aktiven Projekts nutzt, mischen nach dem höchsten Wert.
+- Ein manueller Wert bleibt auf seinem Kanal, bis ein neuer manueller Wert ihn ersetzt; das Stoppen einer Funktion löscht ihn nicht.
 - Mehrere Bedienelemente der Virtuellen Konsole auf demselben Kanal mischen nicht nach dem höchsten Wert: Die letzte Änderung zählt, ein heruntergezogener Schieberegler senkt also auch, was ein anderer gesetzt hat. Nur beim Loslassen eines Flash-Buttons oder Ausschalten eines Umschalt-Buttons fällt der Kanal auf den höchsten Pegel zurück, den ein anderes Bedienelement noch hält.
-- Mehrere laufende Funktionen auf einem Kanal ergeben ebenfalls den höchsten Wert.
 
 ## Neu laden und Verbindungsverlust
 

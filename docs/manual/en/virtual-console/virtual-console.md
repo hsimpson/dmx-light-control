@@ -201,9 +201,10 @@ A channel that no longer exists, for example because you removed the fixture or 
 
 ## Channels and running functions
 
-The controls on the console set manual values. For every channel, the server takes the highest value of the manual values and of all running functions: highest takes precedence (HTP). The full rules are on the [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine) page.
+The controls on the console set manual values. On intensity channels (dimmer, colours, white, UV and the like) the server takes the highest value of the manual values and of all running functions: highest takes precedence (HTP). On all other channels, such as shutter or strobe, a manual value above 0 wins over every function: latest takes precedence (LTP). The full rules are on the [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine) page.
 
-- A slider raises a channel above what a function sets, but it does not lower it. A slider at 0 does not darken a channel that a function holds; stop the function for that.
+- On an intensity channel a slider raises the channel above what a function sets, but it does not lower it. A slider at 0 does not darken a channel that a function holds; stop the function for that.
+- On other channels a control above 0 overrides running functions; back at 0 it hands the channel back to them.
 - A manual value stays on its channel until the same control or another one sets it again, or until you delete the control.
 - With several console controls on one channel, the last change counts. When you release a flash button or switch a toggle button off, the channel falls back to the highest value another control still holds.
 

@@ -9,7 +9,12 @@ export class DmxUniverseService {
 
   private readonly logger = new Logger(DmxUniverseService.name);
   private readonly dmxFrame = new Uint8Array(513);
+  /** Insertion order is start order: an LTP channel takes the newest function layer that sets it. */
   private readonly layers = new Map<string, Map<number, number>>();
+  /** Latest takes precedence channels (non-intensity presets of the active patch); all others merge highest value. */
+  private ltp: ReadonlySet<number> = new Set();
+  /** LTP values a cleared function left behind; a stopped function does not reset them. */
+  private readonly held = new Map<number, number>();
 
   public constructor() {
     this.dmxFrame.fill(0);
@@ -46,12 +51,15 @@ export class DmxUniverseService {
         continue;
       }
       next.set(channel, value);
+      // A newer writer replaces what was held, so a later hard stop goes dark instead of back to an old value.
+      this.held.delete(channel);
     }
     this.layers.set(layerId, next);
     return this.recompute([...(previous?.keys() ?? []), ...next.keys()]);
   }
 
-  public clearLayer(layerId: string): DmxValue[] {
+  /** Removes a function layer; with `hold`, the LTP values it was the newest writer of stay on their channels. */
+  public clearLayer(layerId: string, hold = true): DmxValue[] {
     if (layerId === MANUAL_LAYER) {
       return [];
     }
@@ -59,8 +67,58 @@ export class DmxUniverseService {
     if (!previous) {
       return [];
     }
+    if (hold) {
+      this.holdTopValues(layerId, previous);
+    }
     this.layers.delete(layerId);
     return this.recompute([...previous.keys()]);
+  }
+
+  /** Makes a layer the newest one, as if its function started now. */
+  public moveLayerToTop(layerId: string): DmxValue[] {
+    const layer = this.layers.get(layerId);
+    if (!layer || layerId === MANUAL_LAYER) {
+      return [];
+    }
+    this.layers.delete(layerId);
+    this.layers.set(layerId, layer);
+    return this.recompute([...layer.keys()]);
+  }
+
+  public setLtpChannels(channels: Iterable<number>): DmxValue[] {
+    const previous = this.ltp;
+    this.ltp = new Set(channels);
+    for (const channel of this.held.keys()) {
+      if (!this.ltp.has(channel)) {
+        this.held.delete(channel);
+      }
+    }
+    return this.recompute([...previous, ...this.ltp]);
+  }
+
+  public releaseHeld(): DmxValue[] {
+    const channels = [...this.held.keys()];
+    this.held.clear();
+    return this.recompute(channels);
+  }
+
+  private holdTopValues(layerId: string, layer: ReadonlyMap<number, number>): void {
+    for (const [channel, value] of layer) {
+      if (this.ltp.has(channel) && this.topFunctionWriter(channel)?.layerId === layerId) {
+        this.held.set(channel, value);
+      }
+    }
+  }
+
+  private topFunctionWriter(channel: number): { layerId: string; value: number } | undefined {
+    let top: { layerId: string; value: number } | undefined;
+    for (const [layerId, layer] of this.layers) {
+      const value = layer.get(channel);
+      if (layerId !== MANUAL_LAYER && value !== undefined) {
+        top = { layerId, value };
+      }
+    }
+    return top;
   }
 
   private isValid(channel: number, value: number): boolean {
@@ -83,18 +141,32 @@ export class DmxUniverseService {
         continue;
       }
       seen.add(channel);
-      let level = 0;
-      for (const layer of this.layers.values()) {
-        const value = layer.get(channel);
-        if (value !== undefined && value > level) {
-          level = value;
-        }
-      }
+      const level = this.ltp.has(channel) ? this.ltpLevel(channel) : this.htpLevel(channel);
       if (this.dmxFrame[channel] !== level) {
         this.dmxFrame[channel] = level;
         applied.push({ channel, value: level });
       }
     }
     return applied;
+  }
+
+  private htpLevel(channel: number): number {
+    let level = 0;
+    for (const layer of this.layers.values()) {
+      const value = layer.get(channel);
+      if (value !== undefined && value > level) {
+        level = value;
+      }
+    }
+    return level;
+  }
+
+  /** A manual value above 0 (0 is how every manual writer releases), else the newest function, else the held value. */
+  private ltpLevel(channel: number): number {
+    const manual = this.layers.get(MANUAL_LAYER)?.get(channel) ?? 0;
+    if (manual > 0) {
+      return manual;
+    }
+    return this.topFunctionWriter(channel)?.value ?? this.held.get(channel) ?? 0;
   }
 }

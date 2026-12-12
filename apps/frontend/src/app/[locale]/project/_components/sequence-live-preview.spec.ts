@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liveOutput, restoreOutput, snapshotChannels, stepChannels } from './sequence-live-preview';
+import { liveOutput, releaseOutput, snapshotChannels, stepChannels } from './sequence-live-preview';
 import type { SequenceStepDraft } from './sequence-steps';
 
 const step = (values: [number, number][]): SequenceStepDraft => ({
@@ -48,9 +48,16 @@ describe('sequence live preview helpers', () => {
       { channel: 1, value: 0 },
       { channel: 2, value: 255 },
     ]);
-    expect(restoreOutput(restore)).toEqual([
-      { channel: 1, value: 10 },
-      { channel: 2, value: 20 },
+  });
+
+  it('releases every previewed channel with 0', () => {
+    const restore = new Map([
+      [1, 10],
+      [2, 20],
+    ]);
+    expect(releaseOutput(restore)).toEqual([
+      { channel: 1, value: 0 },
+      { channel: 2, value: 0 },
     ]);
   });
 });

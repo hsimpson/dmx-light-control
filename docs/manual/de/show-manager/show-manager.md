@@ -85,7 +85,7 @@ Klicken Sie einen Clip an, um ihn zu ändern:
 
 Clips auf verschiedenen Spuren dürfen sich überlappen.
 
-- Clips verschiedener Funktionen spielen gleichzeitig; nutzen sie denselben Kanal, gewinnt der höchste Wert.
+- Clips verschiedener Funktionen spielen gleichzeitig. Nutzen sie denselben Kanal, gewinnt auf Intensitätskanälen der höchste Wert und auf allen anderen Kanälen, etwa Shutter oder Strobe, der zuletzt gestartete Clip. Diese anderen Werte bleiben nach dem Ende ihres Clips stehen, bis ein anderer Clip den Kanal setzt oder die Show stoppt; ein Sprung zu einem Cue oder der Start einer anderen Show behält sie. Siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen).
 - Clips derselben Funktion teilen sich eine laufende Funktion: Sie läuft, solange einer von ihnen unter dem Abspielkopf liegt, und folgt dem Beat, wenn einer von ihnen das tut.
 - Zwei Clips derselben Funktion direkt hintereinander starten die Funktion beim zweiten Clip neu.
 

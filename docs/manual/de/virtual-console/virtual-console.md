@@ -201,9 +201,10 @@ Ein Kanal, den es nicht mehr gibt, zum Beispiel weil Sie das Fixture entfernt od
 
 ## Kanäle und laufende Funktionen
 
-Die Steuerelemente der Konsole setzen manuelle Werte. Für jeden Kanal nimmt der Server den höchsten Wert aus den manuellen Werten und allen laufenden Funktionen: Der höchste Wert gewinnt (HTP). Die vollständigen Regeln stehen auf der Seite [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen).
+Die Steuerelemente der Konsole setzen manuelle Werte. Auf Intensitätskanälen (Dimmer, Farben, Weiß, UV und ähnliche) nimmt der Server den höchsten Wert aus den manuellen Werten und allen laufenden Funktionen: Der höchste Wert gewinnt (HTP). Auf allen anderen Kanälen, etwa Shutter oder Strobe, gewinnt ein manueller Wert über 0 gegen jede Funktion: Der letzte Wert gewinnt (LTP). Die vollständigen Regeln stehen auf der Seite [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen).
 
-- Ein Regler hebt einen Kanal über das, was eine Funktion setzt, senkt ihn aber nicht. Ein Regler auf 0 dunkelt einen Kanal nicht ab, den eine Funktion hält; stoppen Sie dafür die Funktion.
+- Auf einem Intensitätskanal hebt ein Regler den Kanal über das, was eine Funktion setzt, senkt ihn aber nicht. Ein Regler auf 0 dunkelt einen Kanal nicht ab, den eine Funktion hält; stoppen Sie dafür die Funktion.
+- Auf anderen Kanälen übersteuert ein Steuerelement über 0 laufende Funktionen; zurück auf 0 gibt es den Kanal an sie zurück.
 - Ein manueller Wert bleibt auf seinem Kanal, bis dasselbe oder ein anderes Steuerelement ihn erneut setzt oder bis Sie das Steuerelement löschen.
 - Bei mehreren Steuerelementen der Konsole auf einem Kanal zählt die letzte Änderung. Lassen Sie einen Flash-Taster los oder schalten Sie einen Taster im Modus Umschalten aus, fällt der Kanal auf den höchsten Wert zurück, den ein anderes Steuerelement noch hält.
 

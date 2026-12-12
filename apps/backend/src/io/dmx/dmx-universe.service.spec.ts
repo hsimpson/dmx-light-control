@@ -43,4 +43,223 @@ describe('DmxUniverseService', () => {
       { channel: 2, value: 0 },
     ]);
   });
+
+  describe('LTP channels', () => {
+    const DIMMER = 1;
+    const SHUTTER = 4;
+    const ltpUniverse = (): DmxUniverseService => {
+      const universe = new DmxUniverseService();
+      universe.setLtpChannels([SHUTTER]);
+      return universe;
+    };
+    const level = (universe: DmxUniverseService, channel: number): number | undefined =>
+      universe.snapshot()[channel - 1];
+
+    it('lets a manual value above 0 win over a running function', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 200 }]);
+
+      universe.apply([{ channel: SHUTTER, value: 40 }]);
+
+      expect(level(universe, SHUTTER)).toBe(40);
+    });
+
+    it('treats a manual 0 as no manual value', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 200 }]);
+      universe.apply([{ channel: SHUTTER, value: 40 }]);
+
+      const applied = universe.apply([{ channel: SHUTTER, value: 0 }]);
+
+      expect(applied).toEqual([{ channel: SHUTTER, value: 200 }]);
+    });
+
+    it('takes the newest started function even when its value is lower', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 47 }]);
+
+      expect(level(universe, SHUTTER)).toBe(47);
+    });
+
+    it('keeps the start order when an older function writes again', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 47 }]);
+
+      universe.setLayer('older', [{ channel: SHUTTER, value: 100 }]);
+
+      expect(level(universe, SHUTTER)).toBe(47);
+    });
+
+    it('lets a function moved to the top win', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 47 }]);
+
+      const applied = universe.moveLayerToTop('older');
+
+      expect(applied).toEqual([{ channel: SHUTTER, value: 200 }]);
+    });
+
+    it('ignores moving the manual layer or a missing layer to the top', () => {
+      const universe = ltpUniverse();
+      universe.apply([{ channel: SHUTTER, value: 40 }]);
+
+      expect(universe.moveLayerToTop('manual')).toEqual([]);
+      expect(universe.moveLayerToTop('missing')).toEqual([]);
+    });
+
+    it('takes a newer function that sets 0', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 0 }]);
+
+      expect(level(universe, SHUTTER)).toBe(0);
+    });
+
+    it('holds the value of the top function after it is cleared, while intensity drops', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [
+        { channel: DIMMER, value: 255 },
+        { channel: SHUTTER, value: 47 },
+      ]);
+
+      const cleared = universe.clearLayer('fn');
+
+      expect(cleared).toEqual([{ channel: DIMMER, value: 0 }]);
+      expect(level(universe, SHUTTER)).toBe(47);
+    });
+
+    it('holds nothing from a cleared function that was not on top', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 47 }]);
+      universe.clearLayer('older');
+
+      universe.clearLayer('newer', false);
+
+      expect(level(universe, SHUTTER)).toBe(0);
+    });
+
+    it('forgets a held value once a newer function writes the channel', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('first', [{ channel: SHUTTER, value: 200 }]);
+      universe.clearLayer('first');
+      universe.setLayer('second', [{ channel: SHUTTER, value: 47 }]);
+
+      universe.clearLayer('second', false);
+
+      expect(level(universe, SHUTTER)).toBe(0);
+    });
+
+    it('falls back to the next newest function when the top one is cleared', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 47 }]);
+
+      universe.clearLayer('newer');
+
+      expect(level(universe, SHUTTER)).toBe(200);
+    });
+
+    it('holds nothing when cleared without hold', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 47 }]);
+
+      universe.clearLayer('fn', false);
+
+      expect(level(universe, SHUTTER)).toBe(0);
+    });
+
+    it('shows a manual value over a held one', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 47 }]);
+      universe.clearLayer('fn');
+
+      universe.apply([{ channel: SHUTTER, value: 100 }]);
+
+      expect(level(universe, SHUTTER)).toBe(100);
+    });
+
+    it('shows the held value again after a manual 0', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 47 }]);
+      universe.clearLayer('fn');
+      universe.apply([{ channel: SHUTTER, value: 100 }]);
+
+      universe.apply([{ channel: SHUTTER, value: 0 }]);
+
+      expect(level(universe, SHUTTER)).toBe(47);
+    });
+
+    it('keeps intensity and unpatched channels at the highest value', () => {
+      const universe = ltpUniverse();
+      universe.apply([
+        { channel: DIMMER, value: 100 },
+        { channel: 9, value: 30 },
+      ]);
+
+      universe.setLayer('fn', [
+        { channel: DIMMER, value: 50 },
+        { channel: 9, value: 10 },
+      ]);
+
+      expect(level(universe, DIMMER)).toBe(100);
+      expect(level(universe, 9)).toBe(30);
+    });
+
+    it('releases held values to 0', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 47 }]);
+      universe.clearLayer('fn');
+
+      const released = universe.releaseHeld();
+
+      expect(released).toEqual([{ channel: SHUTTER, value: 0 }]);
+    });
+
+    it('reports no change when releasing a held value covered by a manual value', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 47 }]);
+      universe.clearLayer('fn');
+      universe.apply([{ channel: SHUTTER, value: 100 }]);
+
+      const released = universe.releaseHeld();
+
+      expect(released).toEqual([]);
+    });
+
+    it('merges a channel by highest value again once it is no longer LTP', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('a', [{ channel: SHUTTER, value: 200 }]);
+      universe.setLayer('b', [{ channel: SHUTTER, value: 47 }]);
+
+      const applied = universe.setLtpChannels([]);
+
+      expect(applied).toEqual([{ channel: SHUTTER, value: 200 }]);
+    });
+
+    it('drops the held value of a channel that is no longer LTP', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 47 }]);
+      universe.clearLayer('fn');
+
+      const applied = universe.setLtpChannels([]);
+
+      expect(applied).toEqual([{ channel: SHUTTER, value: 0 }]);
+    });
+
+    it('reports the change when a channel becomes LTP', () => {
+      const universe = new DmxUniverseService();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 47 }]);
+
+      const applied = universe.setLtpChannels([SHUTTER]);
+
+      expect(applied).toEqual([{ channel: SHUTTER, value: 47 }]);
+    });
+  });
 });

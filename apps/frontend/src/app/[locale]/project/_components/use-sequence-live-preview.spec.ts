@@ -28,7 +28,7 @@ describe('useSequenceLivePreview', () => {
     dmxStore.getState().setStatus('open');
   });
 
-  it('sends the selected step and restores when switched off', () => {
+  it('sends the selected step and releases its channels when switched off', () => {
     const { result, rerender } = renderHook(({ selected }) => useSequenceLivePreview(steps, selected, [], vi.fn()), {
       initialProps: { selected: 0 },
     });
@@ -49,10 +49,10 @@ describe('useSequenceLivePreview', () => {
       result.current.setLive(false);
     });
     expect(setChannels).toHaveBeenLastCalledWith([
-      { channel: 1, value: 10 },
-      { channel: 2, value: 20 },
+      { channel: 1, value: 0 },
+      { channel: 2, value: 0 },
     ]);
-    expect(result.current.sentValues.current.get(2)).toBe(20);
+    expect(result.current.sentValues.current.get(2)).toBe(0);
   });
 
   it('zeros fixture and virtual console channels the selected step does not set', () => {
@@ -69,21 +69,21 @@ describe('useSequenceLivePreview', () => {
       result.current.setLive(false);
     });
     expect(setChannels).toHaveBeenLastCalledWith([
-      { channel: 1, value: 10 },
-      { channel: 2, value: 20 },
-      { channel: 4, value: 40 },
+      { channel: 1, value: 0 },
+      { channel: 2, value: 0 },
+      { channel: 4, value: 0 },
     ]);
   });
 
-  it('restores on unmount', () => {
+  it('releases its channels on unmount', () => {
     const { result, unmount } = renderHook(() => useSequenceLivePreview(steps, 0, [], vi.fn()));
     act(() => {
       result.current.setLive(true);
     });
     unmount();
     expect(setChannels).toHaveBeenLastCalledWith([
-      { channel: 1, value: 10 },
-      { channel: 2, value: 20 },
+      { channel: 1, value: 0 },
+      { channel: 2, value: 0 },
     ]);
   });
 
@@ -100,8 +100,8 @@ describe('useSequenceLivePreview', () => {
     expect(result.current.live).toBe(false);
     expect(result.current.canGoLive).toBe(false);
     expect(setChannels).toHaveBeenLastCalledWith([
-      { channel: 1, value: 10 },
-      { channel: 2, value: 20 },
+      { channel: 1, value: 0 },
+      { channel: 2, value: 0 },
     ]);
   });
 });
