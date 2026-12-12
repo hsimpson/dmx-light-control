@@ -112,6 +112,12 @@ export function stepDurationAt(sequence: SequenceProperties, index: number, timi
   return step ? stepDuration(timed(step, timing)) : 0;
 }
 
+/** Channels the step a raw `index` plays writes. */
+export function stepChannelsAt(sequence: SequenceProperties, index: number): number[] {
+  const steps = orderedSteps(sequence);
+  return steps[playIndex(index, steps.length, sequence.runOrder)]?.dmxValues.map(entry => entry.channel) ?? [];
+}
+
 /**
  * Output of a beat-driven sequence: `beats` is how many beats arrived so far, each one plays the next step once
  * with its own timing, or with `timing` when given. `from` is the output at the last beat, which that step fades in from.

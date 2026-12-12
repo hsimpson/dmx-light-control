@@ -934,6 +934,12 @@ describe('FunctionPlaybackService', () => {
       };
     }
 
+    function fadeInRow(publicId: string, shutter: number, fadeIn: number) {
+      const base = row(publicId, shutter);
+      const steps = base.properties.sequence.steps.map(step => ({ ...step, fadeIn }));
+      return { ...base, properties: { ...base.properties, sequence: { ...base.properties.sequence, steps } } };
+    }
+
     const patchedProject = { projectFixtures: patch };
 
     async function rig(
@@ -991,6 +997,20 @@ describe('FunctionPlaybackService', () => {
       result.service.stop(OLDER_ID);
       return result;
     }
+
+    it('GIVEN a held shutter WHEN a function with a fade-in starts THEN its shutter fades from the held value, its dimmer from 0', async () => {
+      const { service, level } = await rig([row(OLDER_ID, 47), fadeInRow(NEWER_ID, 247, 400)]);
+      await service.start(OLDER_ID);
+      service.stop(OLDER_ID);
+
+      await service.start(NEWER_ID);
+      expect(level(SHUTTER)).toBe(47);
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(level(SHUTTER)).toBe(147);
+      expect(level(DIMMER)).toBe(128);
+      service.stop(NEWER_ID, false);
+    });
 
     it('GIVEN a running function WHEN stopped THEN its shutter holds while its dimmer goes dark', async () => {
       const { service, level } = await rig([row(OLDER_ID, 47)]);

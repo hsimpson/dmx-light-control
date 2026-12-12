@@ -5,6 +5,7 @@ import {
   type SequenceChannelValue,
   sequenceFrame,
   type SequenceStart,
+  stepChannelsAt,
   stepDurationAt,
   type StepOverride,
   type StepTiming,
@@ -136,8 +137,8 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (!sequence) {
       return;
     }
-    // Restarting during a stop fade fades in from where the fade is, not from black.
-    const from = this.takeRelease(functionPublicId, Date.now());
+    const stepBeats = beats + (stepped ? this.takePendingSteps(functionPublicId) : 0);
+    const from = this.startFrom(functionPublicId, sequence, stepped ? Math.max(0, stepBeats - 1) : 0);
     // A (re)start is the newest writer on LTP channels, also when its stop fade still holds the layer.
     this.applyDeltas(this.universe.moveLayerToTop(functionPublicId));
     this.runners.set(functionPublicId, {
@@ -145,9 +146,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       sequence,
       startedAt: Date.now(),
       start: { index: 0, from },
-      ...(stepped
-        ? { stepped: { beats: beats + this.takePendingSteps(functionPublicId), beatAt: Date.now(), from } }
-        : {}),
+      ...(stepped ? { stepped: { beats: stepBeats, beatAt: Date.now(), from } } : {}),
       lastValues: [],
       lastIndex: 0,
     });
@@ -278,6 +277,19 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       release.hold = false;
     }
     this.applyDeltas(this.universe.releaseHeld());
+  }
+
+  /**
+   * Restarting during a stop fade fades in from where the fade is. Otherwise LTP channels of the first step fade in from
+   * their current output, as in QLC+: a shutter held open must not sweep through "LED off" from 0; intensity starts at 0.
+   */
+  private startFrom(
+    functionPublicId: string,
+    sequence: SequenceProperties,
+    firstIndex: number,
+  ): SequenceChannelValue[] {
+    const fading = this.takeRelease(functionPublicId, Date.now());
+    return fading.length > 0 ? fading : this.universe.ltpValues(stepChannelsAt(sequence, firstIndex));
   }
 
   private takeRelease(functionPublicId: string, now: number): SequenceChannelValue[] {
