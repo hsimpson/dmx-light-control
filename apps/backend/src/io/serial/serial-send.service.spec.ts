@@ -1,5 +1,7 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
+import { Config } from '@/config/types/config.types';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from 'eventemitter2';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SerialSendService } from './serial-send.service';
@@ -25,12 +27,24 @@ const { fakeSerial } = vi.hoisted(() => {
 
     public set(options: { brk: boolean }, cb: (err: Error | null) => void): void {
       this.breaks.push(options.brk);
+      if (fakeSerial.setDelayMs > 0) {
+        setTimeout(() => {
+          cb(fakeSerial.setError);
+        }, fakeSerial.setDelayMs);
+        return;
+      }
       cb(fakeSerial.setError);
     }
 
     public write(data: Buffer, cb: (err: Error | null) => void): void {
       this.writes.push(Uint8Array.from(data));
       cb(null);
+    }
+
+    public drain(cb: (err: Error | null) => void): void {
+      setTimeout(() => {
+        cb(null);
+      }, fakeSerial.drainDelayMs);
     }
 
     public close(cb: (err: Error | null) => void): void {
@@ -55,11 +69,17 @@ const { fakeSerial } = vi.hoisted(() => {
       ports: [] as FakeSerialPort[],
       openErrors: new Map<string, Error>(),
       setError: null as Error | null,
+      setDelayMs: 0,
+      drainDelayMs: 0,
     },
   };
 });
 
 vi.mock('serialport', () => ({ SerialPort: fakeSerial.FakeSerialPort }));
+
+function serialSendService(eventEmitter: AppEventEmitter, dmxSerialDrain: boolean): SerialSendService {
+  return new SerialSendService(eventEmitter, new ConfigService<Config, true>({ dmxSerialDrain }));
+}
 
 function portAt(path: string) {
   const port = fakeSerial.ports.find(candidate => candidate.path === path);
@@ -76,8 +96,10 @@ describe('SerialSendService', () => {
     fakeSerial.ports.length = 0;
     fakeSerial.openErrors.clear();
     fakeSerial.setError = null;
+    fakeSerial.setDelayMs = 0;
+    fakeSerial.drainDelayMs = 0;
     eventEmitter = new AppEventEmitter(new EventEmitter2());
-    service = new SerialSendService(eventEmitter);
+    service = serialSendService(eventEmitter, true);
     service.onModuleInit();
   });
 
@@ -187,13 +209,46 @@ describe('SerialSendService', () => {
     expect(portAt('/dev/ttyUSB0').writes).toHaveLength(0);
   });
 
-  it('GIVEN an open port WHEN 10 s of frames are written THEN it logs the measured frame rate', async () => {
+  it('GIVEN an open port WHEN 2 s of frames are written THEN it logs the measured frame rate', async () => {
     const log = vi.spyOn(Logger.prototype, 'log');
     await service.open('/dev/ttyUSB0');
 
-    await vi.advanceTimersByTimeAsync(10_040);
+    await vi.advanceTimersByTimeAsync(2040);
 
-    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^30\.\d fps \(\d+ frames in 10\.0 s\)$/));
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/^29\.\d fps \(60 frames in 2\.0 s\), write delay max 1 ms, late frames: 0$/),
+    );
+  });
+
+  it('GIVEN slow BREAK ioctls WHEN the write starts over 10 ms after the tick THEN the frames are logged as late', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log');
+    fakeSerial.setDelayMs = 6;
+    await service.open('/dev/ttyUSB0');
+
+    await vi.advanceTimersByTimeAsync(2040);
+
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/, write delay max 13 ms, late frames: 60$/));
+  });
+
+  it('GIVEN drain on and a slow drain WHEN the next tick comes THEN no BREAK starts before the frame drained', async () => {
+    fakeSerial.drainDelayMs = 40;
+    await service.open('/dev/ttyUSB0');
+
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(portAt('/dev/ttyUSB0').writes).toHaveLength(2);
+  });
+
+  it('GIVEN drain off and a slow drain WHEN the loop ticks THEN every tick sends a frame', async () => {
+    service.onModuleDestroy();
+    service = serialSendService(eventEmitter, false);
+    service.onModuleInit();
+    fakeSerial.drainDelayMs = 40;
+    await service.open('/dev/ttyUSB0');
+
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(portAt('/dev/ttyUSB0').writes).toHaveLength(3);
   });
 
   it('GIVEN an unknown path WHEN closed THEN nothing happens', () => {

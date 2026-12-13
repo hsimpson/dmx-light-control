@@ -1,8 +1,10 @@
+import { Config } from '@/config/types/config.types';
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import { AudioOutputService } from '@/io/audio-output/audio-output.service';
 import { MidiService } from '@/io/midi/midi.service';
 import { SerialSendService } from '@/io/serial/serial-send.service';
 import { SoundInputService } from '@/io/sound-input/sound-input.service';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from 'eventemitter2';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { IoDeviceDiscoveryService } from './io-device-discovery.service';
@@ -78,6 +80,9 @@ const { hardware } = vi.hoisted(() => {
       cb(null);
     }
     public write(_data: unknown, cb: (err: Error | null) => void): void {
+      cb(null);
+    }
+    public drain(cb: (err: Error | null) => void): void {
       cb(null);
     }
   }
@@ -225,7 +230,7 @@ describe('IoDeviceManagerService', () => {
     });
 
     eventEmitter = new AppEventEmitter(new EventEmitter2());
-    serialSend = new SerialSendService(eventEmitter);
+    serialSend = new SerialSendService(eventEmitter, new ConfigService<Config, true>({ dmxSerialDrain: true }));
     midi = new MidiService(eventEmitter);
     soundInput = new SoundInputService(eventEmitter);
     audioOutput = new AudioOutputService();

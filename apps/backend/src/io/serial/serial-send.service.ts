@@ -1,5 +1,7 @@
+import { Config } from '@/config/types/config.types';
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DmxValue } from '../dmx/types/dmx.types';
 import { DmxSerialPort } from './dmx-serial-port';
 
@@ -17,9 +19,16 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
 
   // Configuration constants
   private readonly REFRESH_RATE_MS = 33; // ~30 Hz refresh rate
-  private readonly FRAME_RATE_LOG_INTERVAL_MS = 10_000;
+  private readonly FRAME_RATE_LOG_INTERVAL_MS = 2000;
 
-  public constructor(private readonly eventEmitter: AppEventEmitter) {}
+  private readonly drain: boolean;
+
+  public constructor(
+    private readonly eventEmitter: AppEventEmitter,
+    configService: ConfigService<Config, true>,
+  ) {
+    this.drain = configService.get('dmxSerialDrain', { infer: true });
+  }
 
   public onModuleInit(): void {
     this.eventEmitter.on('dmx.channelValues', (values: DmxValue[]) => {
@@ -43,7 +52,7 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
 
     this.logger.log(`Connecting to DMX interface on ${path}...`);
     try {
-      const port = await DmxSerialPort.open(path, () => {
+      const port = await DmxSerialPort.open(path, this.drain, () => {
         this.forget(path);
       });
       this.ports.set(path, port);
@@ -72,7 +81,9 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
   private startSendingLoop(): void {
     if (this.intervalId) return;
 
-    this.logger.log(`🚀 Starting DMX frame broadcast stream (~${Math.round(1000 / this.REFRESH_RATE_MS)}Hz)`);
+    this.logger.log(
+      `🚀 Starting DMX frame broadcast stream (~${Math.round(1000 / this.REFRESH_RATE_MS)}Hz, drain ${this.drain ? 'on' : 'off'})`,
+    );
     this.frameRateWindowStart = Date.now();
     this.intervalId = setInterval(() => {
       this.logFrameRateIfDue();

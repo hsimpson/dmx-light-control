@@ -18,10 +18,19 @@ function loadLogLevels(): LogLevel[] {
   return LOG_LEVELS.slice(index);
 }
 
+function loadDmxSerialDrain(): boolean {
+  const value = process.env.DMX_SERIAL_DRAIN ?? 'true';
+  if (value !== 'true' && value !== 'false') {
+    throw new Error('Environment variable DMX_SERIAL_DRAIN must be true or false');
+  }
+  return value === 'true';
+}
+
 export function loadConfig(): Config {
   return {
     port: parseInt(getEnvVariable('BACKEND_PORT'), 10),
     logLevels: loadLogLevels(),
+    dmxSerialDrain: loadDmxSerialDrain(),
     database: {
       user: getEnvVariable('POSTGRES_USER'),
       password: getEnvVariable('POSTGRES_PASSWORD'),

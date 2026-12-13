@@ -14,6 +14,7 @@ describe('config', () => {
       POSTGRES_PORT: '5432',
       POSTGRES_DB: 'db',
       LOG_LEVEL: 'warn',
+      DMX_SERIAL_DRAIN: 'false',
     });
   });
 
@@ -26,6 +27,7 @@ describe('config', () => {
     expect(config).toEqual({
       port: 3000,
       logLevels: ['warn', 'error', 'fatal'],
+      dmxSerialDrain: false,
       database: { user: 'u', password: 'p', host: 'h', port: 5432, name: 'db' },
     });
   });
@@ -45,6 +47,16 @@ describe('config', () => {
     expect(() => loadConfig()).toThrow(
       'Environment variable LOG_LEVEL must be one of verbose, debug, log, warn, error, fatal',
     );
+  });
+
+  it('defaults DMX serial drain to on when DMX_SERIAL_DRAIN is not set', () => {
+    delete process.env.DMX_SERIAL_DRAIN;
+    expect(loadConfig().dmxSerialDrain).toBe(true);
+  });
+
+  it('throws when DMX_SERIAL_DRAIN is not true or false', () => {
+    process.env.DMX_SERIAL_DRAIN = 'yes';
+    expect(() => loadConfig()).toThrow('Environment variable DMX_SERIAL_DRAIN must be true or false');
   });
 
   it('throws when an env variable is missing', () => {

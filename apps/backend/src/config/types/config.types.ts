@@ -11,5 +11,6 @@ export type DatabaseConfig = {
 export type Config = {
   port: number;
   logLevels: LogLevel[];
+  dmxSerialDrain: boolean;
   database: DatabaseConfig;
 };
