@@ -9,6 +9,7 @@ export class DmxSerialPort {
   private readonly logger: Logger;
   private frameInFlight = false;
   private breakTimerId: NodeJS.Timeout | null = null;
+  private framesWritten = 0;
 
   private constructor(
     private readonly port: SerialPort,
@@ -74,6 +75,13 @@ export class DmxSerialPort {
     });
   }
 
+  /** Logs frames completed on the wire since the last call; ticks skipped while a frame is in flight do not count. */
+  public logFrameRate(elapsedMs: number): void {
+    const fps = (this.framesWritten * 1000) / elapsedMs;
+    this.logger.log(`${fps.toFixed(1)} fps (${this.framesWritten} frames in ${(elapsedMs / 1000).toFixed(1)} s)`);
+    this.framesWritten = 0;
+  }
+
   public close(): void {
     this.cancelBreakTimer();
     if (this.port.isOpen) {
@@ -98,7 +106,9 @@ export class DmxSerialPort {
       this.frameInFlight = false;
       if (err2) {
         this.logger.error(`Error flushing payload: ${err2.message}`);
+        return;
       }
+      this.framesWritten++;
     });
   }
 

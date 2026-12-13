@@ -1,4 +1,5 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
+import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from 'eventemitter2';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SerialSendService } from './serial-send.service';
@@ -184,6 +185,15 @@ describe('SerialSendService', () => {
     await vi.advanceTimersByTimeAsync(100);
 
     expect(portAt('/dev/ttyUSB0').writes).toHaveLength(0);
+  });
+
+  it('GIVEN an open port WHEN 10 s of frames are written THEN it logs the measured frame rate', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log');
+    await service.open('/dev/ttyUSB0');
+
+    await vi.advanceTimersByTimeAsync(10_040);
+
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^30\.\d fps \(\d+ frames in 10\.0 s\)$/));
   });
 
   it('GIVEN an unknown path WHEN closed THEN nothing happens', () => {
