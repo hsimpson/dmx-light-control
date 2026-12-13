@@ -102,7 +102,7 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
    * Updates the local data frame buffer with incoming changes
    */
   private setChannelValues(channelValues: DmxValue[]): void {
-    this.logger.debug(`Updating frame state: ${JSON.stringify(channelValues)}`);
+    this.logger.verbose(`Updating frame state: ${JSON.stringify(channelValues)}`);
 
     for (const { channel, value } of channelValues) {
       if (channel < 1 || channel > 512) {
