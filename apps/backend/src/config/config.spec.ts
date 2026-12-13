@@ -15,6 +15,7 @@ describe('config', () => {
       POSTGRES_DB: 'db',
       LOG_LEVEL: 'warn',
       DMX_SERIAL_DRAIN: 'false',
+      DMX_FRAME_RATE_LOG: 'true',
     });
   });
 
@@ -28,6 +29,7 @@ describe('config', () => {
       port: 3000,
       logLevels: ['warn', 'error', 'fatal'],
       dmxSerialDrain: false,
+      dmxFrameRateLog: true,
       database: { user: 'u', password: 'p', host: 'h', port: 5432, name: 'db' },
     });
   });
@@ -57,6 +59,16 @@ describe('config', () => {
   it('throws when DMX_SERIAL_DRAIN is not true or false', () => {
     process.env.DMX_SERIAL_DRAIN = 'yes';
     expect(() => loadConfig()).toThrow('Environment variable DMX_SERIAL_DRAIN must be true or false');
+  });
+
+  it('defaults DMX frame rate logging to off when DMX_FRAME_RATE_LOG is not set', () => {
+    delete process.env.DMX_FRAME_RATE_LOG;
+    expect(loadConfig().dmxFrameRateLog).toBe(false);
+  });
+
+  it('throws when DMX_FRAME_RATE_LOG is not true or false', () => {
+    process.env.DMX_FRAME_RATE_LOG = '1';
+    expect(() => loadConfig()).toThrow('Environment variable DMX_FRAME_RATE_LOG must be true or false');
   });
 
   it('throws when an env variable is missing', () => {

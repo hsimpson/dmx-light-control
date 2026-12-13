@@ -12,5 +12,6 @@ export type Config = {
   port: number;
   logLevels: LogLevel[];
   dmxSerialDrain: boolean;
+  dmxFrameRateLog: boolean;
   database: DatabaseConfig;
 };

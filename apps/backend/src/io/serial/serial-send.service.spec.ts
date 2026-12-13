@@ -77,8 +77,11 @@ const { fakeSerial } = vi.hoisted(() => {
 
 vi.mock('serialport', () => ({ SerialPort: fakeSerial.FakeSerialPort }));
 
-function serialSendService(eventEmitter: AppEventEmitter, dmxSerialDrain: boolean): SerialSendService {
-  return new SerialSendService(eventEmitter, new ConfigService<Config, true>({ dmxSerialDrain }));
+function serialSendService(
+  eventEmitter: AppEventEmitter,
+  config: Pick<Config, 'dmxSerialDrain' | 'dmxFrameRateLog'>,
+): SerialSendService {
+  return new SerialSendService(eventEmitter, new ConfigService<Config, true>(config));
 }
 
 function portAt(path: string) {
@@ -99,7 +102,7 @@ describe('SerialSendService', () => {
     fakeSerial.setDelayMs = 0;
     fakeSerial.drainDelayMs = 0;
     eventEmitter = new AppEventEmitter(new EventEmitter2());
-    service = serialSendService(eventEmitter, true);
+    service = serialSendService(eventEmitter, { dmxSerialDrain: true, dmxFrameRateLog: true });
     service.onModuleInit();
   });
 
@@ -220,6 +223,18 @@ describe('SerialSendService', () => {
     );
   });
 
+  it('GIVEN frame rate logging off WHEN 2 s of frames are written THEN no frame rate is logged', async () => {
+    service.onModuleDestroy();
+    service = serialSendService(eventEmitter, { dmxSerialDrain: true, dmxFrameRateLog: false });
+    service.onModuleInit();
+    const log = vi.spyOn(Logger.prototype, 'log');
+    await service.open('/dev/ttyUSB0');
+
+    await vi.advanceTimersByTimeAsync(2040);
+
+    expect(log).not.toHaveBeenCalledWith(expect.stringMatching(/ fps /));
+  });
+
   it('GIVEN slow BREAK ioctls WHEN the write starts over 10 ms after the tick THEN the frames are logged as late', async () => {
     const log = vi.spyOn(Logger.prototype, 'log');
     fakeSerial.setDelayMs = 6;
@@ -241,7 +256,7 @@ describe('SerialSendService', () => {
 
   it('GIVEN drain off and a slow drain WHEN the loop ticks THEN every tick sends a frame', async () => {
     service.onModuleDestroy();
-    service = serialSendService(eventEmitter, false);
+    service = serialSendService(eventEmitter, { dmxSerialDrain: false, dmxFrameRateLog: true });
     service.onModuleInit();
     fakeSerial.drainDelayMs = 40;
     await service.open('/dev/ttyUSB0');

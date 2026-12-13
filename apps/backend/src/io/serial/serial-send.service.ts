@@ -22,12 +22,14 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
   private readonly FRAME_RATE_LOG_INTERVAL_MS = 2000;
 
   private readonly drain: boolean;
+  private readonly frameRateLogEnabled: boolean;
 
   public constructor(
     private readonly eventEmitter: AppEventEmitter,
     configService: ConfigService<Config, true>,
   ) {
     this.drain = configService.get('dmxSerialDrain', { infer: true });
+    this.frameRateLogEnabled = configService.get('dmxFrameRateLog', { infer: true });
   }
 
   public onModuleInit(): void {
@@ -86,7 +88,7 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
     );
     this.frameRateWindowStart = Date.now();
     this.intervalId = setInterval(() => {
-      this.logFrameRateIfDue();
+      if (this.frameRateLogEnabled) this.logFrameRateIfDue();
       for (const port of this.ports.values()) {
         port.sendFrame(this.dmxFrame);
       }
