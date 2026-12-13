@@ -5,6 +5,7 @@ import {
   type SequenceChannelValue,
   sequenceFrame,
   type SequenceStart,
+  stepChannelsAt,
   stepDurationAt,
   type StepOverride,
   type StepTiming,
@@ -61,6 +62,8 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   private readonly pendingStarts = new Map<string, symbol>();
   // Beats that arrive while a stepped start still loads; a show's clip would otherwise stay one step behind.
   private readonly pendingSteps = new Map<string, number>();
+  // Stopped without a fade while a start loads; their layers clear once no start is pending.
+  private readonly handovers = new Set<string>();
   private timer: ReturnType<typeof setInterval> | undefined;
   /** Global crossfade time; 0 leaves each step its own timing. */
   private fadeMs = 0;
@@ -127,17 +130,22 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   public async start(functionPublicId: string, stepped = false, beats = 0): Promise<void> {
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
+    this.handovers.delete(functionPublicId);
+    // Taken before loading: a clip ending in the same show tick must still count as the output it fades in from.
+    const stage = this.universe.snapshot();
     const row = await this.functions.findOneByPublicId(functionPublicId);
     const { sequence, intensity } = row ? await this.playable(row) : {};
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
+      this.settleHandovers();
       return;
     }
     this.pendingStarts.delete(functionPublicId);
     if (!sequence) {
+      this.settleHandovers();
       return;
     }
-    // Restarting during a stop fade fades in from where the fade is, not from black.
-    const from = this.takeRelease(functionPublicId, Date.now());
+    const stepBeats = beats + (stepped ? this.takePendingSteps(functionPublicId) : 0);
+    const from = this.startFrom(functionPublicId, sequence, stepped ? Math.max(0, stepBeats - 1) : 0, stage);
     // A (re)start is the newest writer on LTP channels, also when its stop fade still holds the layer.
     this.applyDeltas(this.universe.moveLayerToTop(functionPublicId));
     this.runners.set(functionPublicId, {
@@ -145,14 +153,13 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       sequence,
       startedAt: Date.now(),
       start: { index: 0, from },
-      ...(stepped
-        ? { stepped: { beats: beats + this.takePendingSteps(functionPublicId), beatAt: Date.now(), from } }
-        : {}),
+      ...(stepped ? { stepped: { beats: stepBeats, beatAt: Date.now(), from } } : {}),
       lastValues: [],
       lastIndex: 0,
     });
     this.ensureTicker();
     this.tick();
+    this.settleHandovers();
     this.emitState();
   }
 
@@ -231,13 +238,34 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     const runner = this.runners.get(functionPublicId);
     if (runner) {
       this.runners.delete(functionPublicId);
-      this.end(functionPublicId, fade ? releaseOf(runner, Date.now()) : undefined, fade);
+      const release = fade ? releaseOf(runner, Date.now()) : undefined;
+      if (fade && !release && this.pendingStarts.size > 0) {
+        // Its output stays until the starting clip runs: clearing now would black out while that clip loads.
+        this.handovers.add(functionPublicId);
+      } else {
+        this.end(functionPublicId, release, fade);
+      }
       this.emitState();
     } else if (!fade && this.releases.delete(functionPublicId)) {
       // A second fading stop (show clip end after a single shot finished) must not cut the fade already running.
       this.end(functionPublicId, undefined, false);
     }
+    if (!fade && this.handovers.delete(functionPublicId)) {
+      this.end(functionPublicId, undefined, false);
+    }
+    this.settleHandovers();
     this.stopTickerWhenIdle();
+  }
+
+  /** Clears the layers of stopped clips once no start is loading any more. */
+  private settleHandovers(): void {
+    if (this.pendingStarts.size > 0) {
+      return;
+    }
+    for (const functionPublicId of this.handovers) {
+      this.end(functionPublicId, undefined);
+    }
+    this.handovers.clear();
   }
 
   private end(functionPublicId: string, release: Release | undefined, hold = true): void {
@@ -278,6 +306,27 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       release.hold = false;
     }
     this.applyDeltas(this.universe.releaseHeld());
+  }
+
+  /**
+   * Restarting during a stop fade fades in from where the fade is. Otherwise every channel of the first step fades in
+   * from the `stage` output, as in QLC+: a held shutter never sweeps through "LED off" and a dimmer taken over from an
+   * ending clip never dips.
+   */
+  private startFrom(
+    functionPublicId: string,
+    sequence: SequenceProperties,
+    firstIndex: number,
+    stage: readonly number[],
+  ): SequenceChannelValue[] {
+    const fading = this.takeRelease(functionPublicId, Date.now());
+    if (fading.length > 0) {
+      return fading;
+    }
+    return [...new Set(stepChannelsAt(sequence, firstIndex))].map(channel => ({
+      channel,
+      value: stage[channel - 1] ?? 0,
+    }));
   }
 
   private takeRelease(functionPublicId: string, now: number): SequenceChannelValue[] {

@@ -250,6 +250,25 @@ describe('Show playback', () => {
     expect(states.at(-1)).toMatchObject({ showPublicId: null, status: 'stopped' });
   });
 
+  it('GIVEN a clip that ends where another function starts WHEN the show plays THEN the new clip starts before the old one stops', async () => {
+    const first = await addFunction(`Hand A ${Date.now()}`);
+    const second = await addFunction(`Hand B ${Date.now()}`);
+    const { showPublicId: show } = await addShow([
+      { functionPublicId: first, startMs: 0, durationMs: 1000 },
+      { functionPublicId: second, startMs: 1000, durationMs: 1000 },
+    ]);
+
+    await play(show);
+    await run(1200);
+
+    const handover = emitted.filter(
+      entry =>
+        (entry.event === 'function.start' && entry.functionPublicId === second) ||
+        (entry.event === 'function.stop' && entry.functionPublicId === first),
+    );
+    expect(handover.map(entry => entry.event)).toEqual(['function.start', 'function.stop']);
+  });
+
   it('GIVEN a playing show WHEN it jumps to another position THEN it never reports stopped in between', async () => {
     const chase = await addFunction(`Jump ${Date.now()}`);
     const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
