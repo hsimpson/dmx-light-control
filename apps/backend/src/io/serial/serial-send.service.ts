@@ -1,5 +1,7 @@
+import { Config } from '@/config/types/config.types';
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DmxValue } from '../dmx/types/dmx.types';
 import { DmxSerialPort } from './dmx-serial-port';
 
@@ -13,11 +15,22 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
   // Shared by every port so an output opened later starts with the current universe.
   private readonly dmxFrame = new Uint8Array(513); // Index 0 = Start Code (0x00), 1-512 = Channels
   private intervalId: NodeJS.Timeout | null = null;
+  private frameRateWindowStart = 0;
 
   // Configuration constants
   private readonly REFRESH_RATE_MS = 33; // ~30 Hz refresh rate
+  private readonly FRAME_RATE_LOG_INTERVAL_MS = 2000;
 
-  public constructor(private readonly eventEmitter: AppEventEmitter) {}
+  private readonly drain: boolean;
+  private readonly frameRateLogEnabled: boolean;
+
+  public constructor(
+    private readonly eventEmitter: AppEventEmitter,
+    configService: ConfigService<Config, true>,
+  ) {
+    this.drain = configService.get('dmxSerialDrain', { infer: true });
+    this.frameRateLogEnabled = configService.get('dmxFrameRateLog', { infer: true });
+  }
 
   public onModuleInit(): void {
     this.eventEmitter.on('dmx.channelValues', (values: DmxValue[]) => {
@@ -41,7 +54,7 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
 
     this.logger.log(`Connecting to DMX interface on ${path}...`);
     try {
-      const port = await DmxSerialPort.open(path, () => {
+      const port = await DmxSerialPort.open(path, this.drain, () => {
         this.forget(path);
       });
       this.ports.set(path, port);
@@ -70,12 +83,25 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
   private startSendingLoop(): void {
     if (this.intervalId) return;
 
-    this.logger.log(`🚀 Starting DMX frame broadcast stream (~${Math.round(1000 / this.REFRESH_RATE_MS)}Hz)`);
+    this.logger.log(
+      `🚀 Starting DMX frame broadcast stream (~${Math.round(1000 / this.REFRESH_RATE_MS)}Hz, drain ${this.drain ? 'on' : 'off'})`,
+    );
+    this.frameRateWindowStart = Date.now();
     this.intervalId = setInterval(() => {
+      if (this.frameRateLogEnabled) this.logFrameRateIfDue();
       for (const port of this.ports.values()) {
         port.sendFrame(this.dmxFrame);
       }
     }, this.REFRESH_RATE_MS);
+  }
+
+  private logFrameRateIfDue(): void {
+    const elapsedMs = Date.now() - this.frameRateWindowStart;
+    if (elapsedMs < this.FRAME_RATE_LOG_INTERVAL_MS) return;
+    for (const port of this.ports.values()) {
+      port.logFrameRate(elapsedMs);
+    }
+    this.frameRateWindowStart = Date.now();
   }
 
   private stopSendingLoop(): void {
@@ -89,7 +115,7 @@ export class SerialSendService implements OnModuleInit, OnModuleDestroy {
    * Updates the local data frame buffer with incoming changes
    */
   private setChannelValues(channelValues: DmxValue[]): void {
-    this.logger.debug(`Updating frame state: ${JSON.stringify(channelValues)}`);
+    this.logger.verbose(`Updating frame state: ${JSON.stringify(channelValues)}`);
 
     for (const { channel, value } of channelValues) {
       if (channel < 1 || channel > 512) {

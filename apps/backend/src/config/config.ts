@@ -18,10 +18,20 @@ function loadLogLevels(): LogLevel[] {
   return LOG_LEVELS.slice(index);
 }
 
+function loadBoolean(name: string, defaultValue: boolean): boolean {
+  const value = process.env[name] ?? String(defaultValue);
+  if (value !== 'true' && value !== 'false') {
+    throw new Error(`Environment variable ${name} must be true or false`);
+  }
+  return value === 'true';
+}
+
 export function loadConfig(): Config {
   return {
     port: parseInt(getEnvVariable('BACKEND_PORT'), 10),
     logLevels: loadLogLevels(),
+    dmxSerialDrain: loadBoolean('DMX_SERIAL_DRAIN', true),
+    dmxFrameRateLog: loadBoolean('DMX_FRAME_RATE_LOG', false),
     database: {
       user: getEnvVariable('POSTGRES_USER'),
       password: getEnvVariable('POSTGRES_PASSWORD'),
