@@ -96,5 +96,6 @@ describe('RgbMatrixEditor', () => {
     expect(screen.getByText('A matrix can have at most 512 cells.')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Cell 1, 1' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
+    // each keystroke re-renders up to 96 cell Selects: ~0.7 s locally, over the 5 s default on CI runners
+  }, 15_000);
 });
