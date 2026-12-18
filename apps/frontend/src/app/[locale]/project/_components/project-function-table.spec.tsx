@@ -118,7 +118,7 @@ describe('ProjectFunctionTable', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add function' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Sequence' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sequence', hidden: true }));
     expect(push).toHaveBeenCalledWith('/project/proj-1/functions/new');
 
     await user.click(screen.getByRole('button', { name: 'Add function' }));
