@@ -17,7 +17,7 @@ export const renderWithProviders = (ui: ReactElement, options: RenderWithProvide
 
   const Wrapper = ({ children }: { children: ReactNode }) => {
     const providers = (
-      <MantineProvider>
+      <MantineProvider env="test">
         <IntlProvider defaultLocale="en" {...localizedMessages}>
           {children}
         </IntlProvider>
