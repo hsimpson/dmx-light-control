@@ -97,7 +97,7 @@ describe('MidiMappingEditor', () => {
     });
     expect(within(dialog).getByLabelText('Channel (0-15)')).toHaveValue('1');
     expect(within(dialog).getByLabelText('Note / controller (0-127)')).toHaveValue('48');
-    expect(within(dialog).getByLabelText('Type')).toHaveValue('Slider');
+    expect(within(dialog).getByRole('combobox', { name: 'Type' })).toHaveValue('Slider');
     expect(within(dialog).getByRole('button', { name: 'Learn' })).toBeInTheDocument();
 
     act(() => {
