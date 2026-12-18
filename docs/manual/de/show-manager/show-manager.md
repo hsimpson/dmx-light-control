@@ -94,9 +94,10 @@ Clips auf verschiedenen Spuren dürfen sich überlappen.
 Nutzen Sie **Abspielen**, **Pause** und **Stopp** oben rechts. Die Zeiten zeigen vergangene, gesamte und verbleibende Zeit.
 
 - Ziehen Sie die rote Markierung oder klicken bzw. ziehen Sie irgendwo auf dem Zeitlineal, um vor- und zurückzuspulen. Läuft die Show, springt sie beim Loslassen dorthin. Ist sie pausiert oder gestoppt, legt die Markierung fest, wo **Abspielen** beginnt.
-- **Pause** hält Musik und Funktionen der Show an und behält die Position; **Abspielen** macht dort weiter.
-- Am Ende der Show oder bei **Stopp** werden die Funktionen der Show beendet.
-- Eine Funktion, bei der im Sequenz-Editor **Ausblenden beim Stopp** gesetzt ist, blendet nach dem Ende ihres Clips über diese Zeit aus, auch bei **Pause** und **Stopp**. Nur Dimmer- und Farbkanäle blenden aus; Shutter-, Strobe- und Makro-Kanäle behalten ihren Wert, bis das Ausblenden vorbei ist.
+- **Pause** hält die Musik an und friert das Licht der Show ein, wie es gerade ist, auch mitten in einer Überblendung; **Abspielen** macht dort weiter. Funktionen, die Sie selbst gestartet haben, etwa über eine Konsolentaste, laufen weiter.
+- Eine eingefrorene Funktion gilt weiter als laufend: Ihre Konsolentaste leuchtet weiter, und wenn Sie sie dort stoppen, geht ihr Licht aus. **Abspielen** startet sie wieder, wenn ihr Clip noch nicht vorbei ist.
+- Am Ende der Show oder bei **Stopp** werden die Funktionen der Show beendet. Auch das Löschen der Show oder das Öffnen eines anderen Projekts stoppt sie.
+- Eine Funktion, bei der im Sequenz-Editor **Ausblenden beim Stopp** gesetzt ist, blendet nach dem Ende ihres Clips über diese Zeit aus, auch bei **Stopp**. **Pause** friert auch dieses Ausblenden ein. Nur Dimmer- und Farbkanäle blenden aus; Shutter-, Strobe- und Makro-Kanäle behalten ihren Wert, bis das Ausblenden vorbei ist.
 - Der Server spielt die gespeicherte Show. Ungespeicherte Änderungen werden erst nach **Speichern** abgespielt.
 - Es läuft immer nur eine Show. Starten Sie eine andere, wird die laufende beendet.
 - Läuft eine Funktion schon, wenn ihr Clip beginnt, etwa über eine Konsolentaste, bleibt sie der Konsole überlassen: Die Show startet sie weder neu noch beendet sie sie.

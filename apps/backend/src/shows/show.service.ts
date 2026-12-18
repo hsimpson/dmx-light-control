@@ -1,4 +1,5 @@
 import { isPostgresUniqueViolation } from '@/db/postgres-errors';
+import { AppEventEmitter } from '@/events/app-event-emitter';
 import { ProjectNotFoundException } from '@/projects/project.exceptions';
 import { ProjectFunctionRepository } from '@/projects/repositories/project-function.repository';
 import { ProjectRepository } from '@/projects/repositories/project.repository';
@@ -26,6 +27,7 @@ export class ShowService {
     private readonly projectRepository: ProjectRepository,
     private readonly projectFunctionRepository: ProjectFunctionRepository,
     private readonly showAudioService: ShowAudioService,
+    private readonly eventEmitter: AppEventEmitter,
   ) {}
 
   public async listShows(projectPublicId: string) {
@@ -76,6 +78,8 @@ export class ShowService {
   public async deleteShow(publicId: string): Promise<{ publicId: string; deleted: boolean }> {
     const deleted = await this.showRepository.deleteAndUnbind(publicId);
     if (deleted) {
+      // First: a playing show still has its audio files open.
+      this.eventEmitter.emit('show.deleted', { showPublicId: publicId });
       await this.showAudioService.removeShowFiles(publicId);
     }
     return { publicId, deleted };
