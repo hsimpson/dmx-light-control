@@ -31,6 +31,10 @@ type Session = {
   active: ActiveFunctions;
   /** Functions this show started; one the console already ran is left to the console. */
   claimed: Set<string>;
+  /** Every function this show started, also ended ones: those may still be fading out. */
+  started: Set<string>;
+  /** Functions frozen by a pause. */
+  paused: string[];
   positionMs: number;
   audioAttached: boolean;
 };
@@ -45,6 +49,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   private running = new Set<string>();
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastStateAt = 0;
+  private projectPublicId: string | null = null;
   // Bumped by every play and stop: a show that finishes loading after a newer request must not start.
   private playToken = 0;
 
@@ -70,8 +75,22 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.eventEmitter.on('show.state.request', () => {
       this.emitState();
     });
+    this.eventEmitter.on('show.deleted', ({ showPublicId }) => {
+      this.stopRemoved([showPublicId]);
+    });
+    this.eventEmitter.on('shows.removed', ({ showPublicIds }) => {
+      this.stopRemoved(showPublicIds);
+    });
+    this.eventEmitter.on('project.virtualConsoleUpdated', ({ projectPublicId }) => {
+      // Also sent for reconnects and console or patch edits of the same project: only a switch ends the show.
+      if (projectPublicId === this.projectPublicId) return;
+      this.projectPublicId = projectPublicId;
+      this.stop();
+    });
     this.eventEmitter.on('function.state', ({ running }) => {
+      const stopped = [...this.running].filter(id => !running.includes(id));
       this.running = new Set(running);
+      if (this.status === 'paused' && this.session) this.giveUp(this.session, stopped);
     });
   }
 
@@ -81,6 +100,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public async play(showPublicId: string, fromMs?: number): Promise<void> {
     if (this.status === 'paused' && this.session?.show.publicId === showPublicId && fromMs === undefined) {
+      this.resumeFunctions(this.session);
       this.startAt(this.session, this.session.positionMs);
       return;
     }
@@ -101,8 +121,12 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   public pause(): void {
     const session = this.session;
     if (this.status !== 'playing' || !session) return;
-    session.positionMs = this.clock.positionMs();
-    this.halt(session);
+    // Plays up to this moment first, or a beat since the last tick would be lost; that may end the show.
+    this.tick();
+    if (this.session !== session) return;
+    this.stopClock(session);
+    session.paused = [...session.started].filter(id => session.claimed.has(id) || !this.running.has(id));
+    this.eventEmitter.emit('function.pause', { functionPublicIds: session.paused });
     this.status = 'paused';
     this.emitState();
   }
@@ -112,6 +136,12 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (this.status === 'stopped') return;
     this.status = 'stopped';
     this.emitState();
+  }
+
+  /** Nothing is left to stop a deleted show with, so its light must not stay on. */
+  private stopRemoved(showPublicIds: string[]): void {
+    const playing = this.session?.show.publicId;
+    if (playing && showPublicIds.includes(playing)) this.stop();
   }
 
   /** Ends the session and cancels a pending load; the status is left to the caller. */
@@ -132,6 +162,8 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       clips: show.audioClips.flatMap(clip => this.openClip(show, clip)),
       active: new Map(),
       claimed: new Set(),
+      started: new Set(),
+      paused: [],
       positionMs: 0,
       audioAttached: false,
     };
@@ -163,11 +195,29 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.emitState();
   }
 
-  /** Stops time, sound and the show's functions; the position stays. */
-  private halt(session: Session): void {
+  private stopClock(session: Session): void {
     clearInterval(this.timer);
     this.timer = undefined;
     this.detachAudio(session);
+  }
+
+  /** Functions the console stopped during a pause: Play claims them anew, unless the console runs them by then. */
+  private giveUp(session: Session, functionPublicIds: string[]): void {
+    for (const id of functionPublicIds) {
+      if (session.claimed.delete(id)) session.active.delete(id);
+    }
+  }
+
+  private resumeFunctions(session: Session): void {
+    this.eventEmitter.emit('function.resume', { functionPublicIds: session.paused });
+    session.paused = [];
+  }
+
+  /** Stops time, sound and the show's functions. */
+  private halt(session: Session): void {
+    this.stopClock(session);
+    // A fade frozen by a pause must still end.
+    this.resumeFunctions(session);
     for (const id of session.claimed) this.eventEmitter.emit('function.stop', { functionPublicId: id });
     session.claimed.clear();
     session.active = new Map();
@@ -207,6 +257,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   private claim(session: Session, id: string, active: ActiveFunction | undefined, positionMs: number): boolean {
     if (!active || this.running.has(id)) return false;
     session.claimed.add(id);
+    session.started.add(id);
     // Seeking into a clip starts it on the step it would have reached; the beat count already covers this tick.
     const beats = active.stepped ? beatCount(session.beatsMs, active.beatsFromMs, positionMs) : 0;
     this.eventEmitter.emit('function.start', { functionPublicId: id, stepped: active.stepped, beats });

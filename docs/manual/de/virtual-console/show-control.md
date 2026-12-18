@@ -26,7 +26,7 @@ Das Steuerelement trägt den Namen seiner Show; eine eigene **Beschriftung** hat
 Nutzen Sie die Tasten im ausgekoppelten Fenster (das Symbol **Auskoppeln** im Bereich **Konsole**). Im Editor lassen sie sich nicht drücken.
 
 - **Abspielen** startet die Show am Anfang; eine pausierte Show macht dort weiter, wo sie war.
-- **Pause** hält Musik und Licht der Show an und behält die Position.
+- **Pause** hält die Musik an, friert das Licht der Show ein, wie es gerade ist, und behält die Position.
 - **Stopp** beendet die Show.
 - Ziehen oder klicken Sie auf der Zeitleiste oder bewegen Sie sie mit den Pfeiltasten, um zu springen: Die Show spielt ab der Stelle, an der Sie loslassen, auch wenn sie pausiert oder gestoppt ist.
 - Die gelben Linien auf der Zeitleiste sind die [Cues](../show-manager/show-manager.md#cues) der Show. Darunter hat jeder Cue eine Schaltfläche mit seinem Namen; klicken Sie darauf, um die Show ab diesem Cue abzuspielen. Die Schaltfläche des zuletzt passierten Cues ist hervorgehoben.

@@ -888,6 +888,166 @@ describe('FunctionPlaybackService', () => {
     });
   });
 
+  describe('pause', () => {
+    const pause = { functionPublicIds: [FUNCTION_ID] };
+
+    async function started(row: ReturnType<typeof fadingRow> | ReturnType<typeof steppedRow>, stepped = false) {
+      const rig = build();
+      rig.functions.findOneByPublicId.mockResolvedValue(row);
+      await rig.service.start(FUNCTION_ID, stepped);
+      const emit = (event: string, payload: object) => rig.listeners.get(event)?.(payload as never);
+      const level = (channel: number) => rig.universe.getFrame()[channel];
+      return { ...rig, emit, level };
+    }
+
+    it('GIVEN a fade-in WHEN paused and resumed THEN the picture freezes and the fade goes on from there', async () => {
+      const { service, emit, level } = await started(fadingRow(0, 400));
+      vi.advanceTimersByTime(200);
+
+      emit('function.pause', pause);
+      vi.advanceTimersByTime(5000);
+      expect(level(1)).toBe(100);
+      expect(service.runningIds()).toEqual([FUNCTION_ID]);
+
+      emit('function.resume', pause);
+      vi.advanceTimersByTime(100);
+      expect(level(1)).toBe(150);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a stop fade WHEN paused and resumed THEN it freezes and then ends', async () => {
+      const { service, emit, level } = await started(fadingRow(400));
+      service.stop(FUNCTION_ID);
+      vi.advanceTimersByTime(200);
+
+      emit('function.pause', pause);
+      vi.advanceTimersByTime(5000);
+      expect(level(1)).toBe(100);
+
+      emit('function.resume', pause);
+      vi.advanceTimersByTime(100);
+      expect(level(1)).toBe(50);
+      vi.advanceTimersByTime(100);
+      expect(level(1)).toBe(0);
+    });
+
+    it('GIVEN a start still loading WHEN paused THEN it freezes on its first frame', async () => {
+      const { service, functions, listeners, universe } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0, 400));
+      const starting = service.start(FUNCTION_ID);
+      listeners.get('function.pause')?.(pause as never);
+      vi.advanceTimersByTime(100);
+      await starting;
+
+      vi.advanceTimersByTime(5000);
+      expect(universe.getFrame()[1]).toBe(0);
+
+      listeners.get('function.resume')?.(pause as never);
+      vi.advanceTimersByTime(200);
+      expect(universe.getFrame()[1]).toBe(100);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a beat-driven function WHEN paused and resumed THEN it keeps its step and the next beat plays the next', async () => {
+      const { service, emit, level } = await started(steppedRow(), true);
+      service.step(FUNCTION_ID);
+      const before = level(4);
+
+      emit('function.pause', pause);
+      service.step(FUNCTION_ID);
+      vi.advanceTimersByTime(5000);
+      expect(level(4)).toBe(before);
+
+      emit('function.resume', pause);
+      expect(level(4)).toBe(before);
+      service.step(FUNCTION_ID);
+      vi.advanceTimersByTime(100);
+      expect(level(4)).toBe(200);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a tapped step WHEN paused and resumed THEN the step plays out the rest of its time', async () => {
+      const { service, emit, level } = await started(steppedRow());
+      service.tap(undefined, 100);
+      vi.advanceTimersByTime(50);
+
+      emit('function.pause', pause);
+      vi.advanceTimersByTime(5000);
+      expect(level(4)).toBe(140);
+
+      emit('function.resume', pause);
+      vi.advanceTimersByTime(25);
+      expect(level(4)).toBe(170);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a tapped step that went dark WHEN paused THEN it stays dark', async () => {
+      const { service, emit, level } = await started(steppedRow());
+      service.tap();
+      service.tap();
+      vi.advanceTimersByTime(25);
+      service.tap({ fadeIn: 0, hold: 0, fadeOut: 10 }, 400);
+      vi.advanceTimersByTime(50);
+      expect(level(4)).toBe(0);
+
+      emit('function.pause', pause);
+      vi.advanceTimersByTime(5000);
+
+      expect(level(4)).toBe(0);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a paused function WHEN tapped or the fade time changes THEN its picture stays and goes on without a jump', async () => {
+      const { service, emit, level } = await started(fadingRow(0, 400));
+      vi.advanceTimersByTime(200);
+      emit('function.pause', pause);
+
+      service.tap();
+      service.setFadeTime(1000);
+      vi.advanceTimersByTime(5000);
+      expect(level(1)).toBe(100);
+
+      emit('function.resume', pause);
+      vi.advanceTimersByTime(500);
+      expect(level(1)).toBe(150);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a paused function WHEN stopped THEN it fades out from the frozen picture', async () => {
+      const { service, emit, level } = await started(fadingRow(400));
+      emit('function.pause', pause);
+      vi.advanceTimersByTime(5000);
+
+      service.stop(FUNCTION_ID);
+      vi.advanceTimersByTime(200);
+
+      expect(level(1)).toBe(100);
+      vi.advanceTimersByTime(200);
+      expect(level(1)).toBe(0);
+    });
+
+    it('GIVEN a paused function WHEN started again THEN it runs', async () => {
+      const { service, emit, level } = await started(fadingRow(0, 400));
+      emit('function.pause', pause);
+
+      await service.start(FUNCTION_ID);
+      vi.advanceTimersByTime(400);
+
+      expect(level(1)).toBe(200);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a running function WHEN another one is paused THEN it keeps running', async () => {
+      const { service, emit, level } = await started(fadingRow(0, 400));
+
+      emit('function.pause', { functionPublicIds: [PAR_ID] });
+      vi.advanceTimersByTime(200);
+
+      expect(level(1)).toBe(100);
+      service.stop(FUNCTION_ID, false);
+    });
+  });
+
   describe('LTP channels of the active project', () => {
     const PROJECT_ID = '33333333-3333-4333-8333-333333333333';
     const OTHER_PROJECT_ID = '44444444-4444-4444-8444-444444444444';
