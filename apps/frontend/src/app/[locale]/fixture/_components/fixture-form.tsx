@@ -295,7 +295,7 @@ const FixtureForm = ({ fixture, vendors }: FixtureFormProps) => {
         </Combobox.Target>
 
         <Combobox.Dropdown>
-          <Combobox.Options>
+          <Combobox.Options mah={240} style={{ overflowY: 'auto' }}>
             {comboBoxOptions}
             {!exactOptionMatch && comboBoxSearch.trim().length > 0 && (
               <Combobox.Option value="$create">+ Create {comboBoxSearch}</Combobox.Option>

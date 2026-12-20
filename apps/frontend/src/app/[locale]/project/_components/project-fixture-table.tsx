@@ -223,8 +223,8 @@ const ProjectFixtureTable = ({ projectPublicId }: ProjectFixtureTableProperties)
     updating;
 
   return (
-    <>
-      <Group justify="flex-end" mb="md">
+    <Stack>
+      <Group justify="flex-end">
         <Button rightSection={<PlusCircleIcon size={ICON_SIZE} weight="duotone" />} onClick={openCreateForm}>
           {t({ id: 'ProjectFixtures.add', defaultMessage: 'Add fixture' })}
         </Button>
@@ -395,7 +395,7 @@ const ProjectFixtureTable = ({ projectPublicId }: ProjectFixtureTableProperties)
           </Group>
         </Stack>
       </Modal>
-    </>
+    </Stack>
   );
 };
 

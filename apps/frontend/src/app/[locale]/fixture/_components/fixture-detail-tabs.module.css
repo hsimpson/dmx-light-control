@@ -5,18 +5,14 @@
   min-height: 0;
 }
 
+.root > :global(.mantine-Tabs-panel) {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Fills the height, so the 3D preview can grow. */
 .propertiesPanel {
   display: flex;
   flex: 1 1 0%;
   flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.root :global(.mantine-Tabs-panel[data-active]) {
-  display: flex !important;
-  flex: 1 1 0%;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
 }

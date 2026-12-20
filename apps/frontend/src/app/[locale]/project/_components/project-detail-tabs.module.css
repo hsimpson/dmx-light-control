@@ -5,12 +5,10 @@
   min-height: 0;
 }
 
-.root :global(.mantine-Tabs-panel[data-active]) {
-  display: flex !important;
-  flex: 1 1 0%;
-  flex-direction: column;
+/* `:where` keeps the specificity low, so .threeDPanel can opt out of scrolling. */
+:where(.root) > :global(.mantine-Tabs-panel) {
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .threeDPanel {
