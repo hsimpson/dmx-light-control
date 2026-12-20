@@ -77,7 +77,8 @@ export class SoundInputService implements OnModuleDestroy {
           this.onInput(pcm, channels);
         },
         null,
-        RtAudioStreamFlags.RTAUDIO_MINIMIZE_LATENCY,
+        // Not MINIMIZE_LATENCY: CoreAudio then replaces FRAMES_PER_BUFFER with the device's smallest block size.
+        RtAudioStreamFlags.RTAUDIO_SCHEDULE_REALTIME,
         (type, message) => {
           this.onStreamError(type, message);
         },
