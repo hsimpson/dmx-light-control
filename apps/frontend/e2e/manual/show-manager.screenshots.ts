@@ -183,6 +183,8 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
     });
 
     test('clip settings', async ({ page }) => {
+      // Wide enough for all clip settings in one row.
+      await page.setViewportSize({ width: 1500, height: 900 });
       await page.goto(`/${locale}/project/${demoProject.publicId}/shows`);
       await page.getByRole('button', { name: 'Chase' }).click();
       const followBeat = page.getByRole('switch', { name: labels.followBeat });

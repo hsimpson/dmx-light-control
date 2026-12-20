@@ -77,6 +77,7 @@ Klicken Sie einen Clip an, um ihn zu ändern:
 ![Einstellungen eines Clips](images/show-manager-clip.png)
 
 - **Funktion**: die Funktion, die der Clip abspielt.
+- **Funktion öffnen** öffnet diese Funktion in ihrem Editor, in einem neuen Browser-Tab. Die Show bleibt mit ihren ungespeicherten Änderungen offen. Änderungen, die Sie im Editor speichern, gelten ab dem nächsten Start der Funktion. Haben Sie eine Funktion umbenannt, speichern Sie die Show und laden Sie ihren Tab neu, um den neuen Namen zu sehen.
 - **Dem Beat folgen** (bei neuen Clips an): Die Funktion startet dunkel und geht auf jedem Beat innerhalb des Clips einen Schritt weiter. Aus: Die Funktion läuft ab dem Anfang des Clips mit ihrem eigenen Timing.
 - **Clip entfernen** oder die Entf-Taste löscht den Clip.
 - **Start**, **Dauer** und **Ende** zeigen die Zeiten des Clips auf die Millisekunde genau und folgen dem Clip, während Sie ihn ziehen. Geben Sie eine Zeit als `m:ss.mmm` ein, zum Beispiel `0:11.586` (auch mit Komma), und drücken Sie Enter oder verlassen Sie das Feld; Escape verwirft sie. **Start** verschiebt den Clip und behält seine Länge, **Dauer** und **Ende** ändern seine Länge und behalten seinen Anfang. Ein Clip ist mindestens 0,1 s lang, Zeiten reichen bis 12 Stunden. Eingegebene Zeiten rasten nicht an Beat-Linien ein.
