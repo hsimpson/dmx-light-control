@@ -64,6 +64,8 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   private readonly pendingSteps = new Map<string, number>();
   // Stopped without a fade while a start loads; their layers clear once no start is pending.
   private readonly handovers = new Set<string>();
+  /** Functions frozen by a paused show, with the fade time their picture was made with. */
+  private readonly paused = new Map<string, { at: number; fadeMs: number }>();
   private timer: ReturnType<typeof setInterval> | undefined;
   /** Global crossfade time; 0 leaves each step its own timing. */
   private fadeMs = 0;
@@ -97,6 +99,12 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.eventEmitter.on('function.stop', payload => {
       this.stop(payload.functionPublicId);
     });
+    this.eventEmitter.on('function.pause', ({ functionPublicIds }) => {
+      this.pause(functionPublicIds);
+    });
+    this.eventEmitter.on('function.resume', ({ functionPublicIds }) => {
+      this.resume(functionPublicIds);
+    });
     this.eventEmitter.on('function.deleted', payload => {
       this.stop(payload.functionPublicId, false);
     });
@@ -128,6 +136,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   }
 
   public async start(functionPublicId: string, stepped = false, beats = 0): Promise<void> {
+    this.resume([functionPublicId]);
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     this.handovers.delete(functionPublicId);
@@ -157,8 +166,13 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       lastValues: [],
       lastIndex: 0,
     });
+    // Paused while it loaded: it shows its first frame and stands still from there on.
+    const pausedWhileLoading = this.paused.delete(functionPublicId);
     this.ensureTicker();
     this.tick();
+    if (pausedWhileLoading) {
+      this.pause([functionPublicId]);
+    }
     this.settleHandovers();
     this.emitState();
   }
@@ -166,6 +180,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   /** Plays the next step of a beat-driven function at once, with `timing` instead of the step's own when given. */
   public step(functionPublicId: string, timing?: StepTiming): void {
     const runner = this.runners.get(functionPublicId);
+    if (runner && this.paused.has(functionPublicId)) {
+      return;
+    }
     if (!runner?.stepped) {
       if (this.pendingStarts.has(functionPublicId)) {
         this.pendingSteps.set(functionPublicId, (this.pendingSteps.get(functionPublicId) ?? 0) + 1);
@@ -195,6 +212,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   public tap(timing?: StepTiming, gapMs?: number): void {
     const now = Date.now();
     for (const [functionPublicId, runner] of this.runners) {
+      if (this.paused.has(functionPublicId)) {
+        continue;
+      }
       if (runner.stepped) {
         this.step(functionPublicId, timing);
         continue;
@@ -219,13 +239,42 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     this.fadeMs = ms;
     const now = Date.now();
-    for (const runner of this.runners.values()) {
-      if (!runner.stepped && !runner.tapped) {
-        runner.start = { index: runner.lastIndex, from: runner.lastValues };
-        runner.startedAt = now;
+    for (const [functionPublicId, runner] of this.runners) {
+      if (!this.paused.has(functionPublicId)) {
+        replayStep(runner, now);
       }
     }
     this.tick();
+  }
+
+  /** Freezes the output of these functions and of their stop fades; a start still loading freezes on its first frame. */
+  public pause(functionPublicIds: readonly string[]): void {
+    for (const functionPublicId of functionPublicIds) {
+      this.paused.set(functionPublicId, { at: Date.now(), fadeMs: this.fadeMs });
+    }
+  }
+
+  /** Goes on from the frozen output, as if no time had passed. */
+  public resume(functionPublicIds: readonly string[]): void {
+    const now = Date.now();
+    for (const functionPublicId of functionPublicIds) {
+      const paused = this.paused.get(functionPublicId);
+      if (!paused) {
+        continue;
+      }
+      this.paused.delete(functionPublicId);
+      const release = this.releases.get(functionPublicId);
+      if (release) {
+        release.at += now - paused.at;
+      }
+      const runner = this.runners.get(functionPublicId);
+      if (runner) {
+        shiftTime(runner, now - paused.at);
+        if (paused.fadeMs !== this.fadeMs) {
+          replayStep(runner, now);
+        }
+      }
+    }
   }
 
   /**
@@ -233,6 +282,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
    * stop with `fade` leaves its LTP values held; without (deleted function) its current values are not held.
    */
   public stop(functionPublicId: string, fade = true): void {
+    this.resume([functionPublicId]);
     this.pendingStarts.delete(functionPublicId);
     this.pendingSteps.delete(functionPublicId);
     const runner = this.runners.get(functionPublicId);
@@ -370,6 +420,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     const now = Date.now();
     let stateChanged = false;
     for (const [functionPublicId, runner] of this.runners) {
+      if (this.paused.has(functionPublicId)) {
+        continue;
+      }
       const frame = this.frame(runner, now);
       runner.lastValues = frame.values;
       if (frame.finished) {
@@ -389,6 +442,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   private tickReleases(now: number): void {
     for (const [functionPublicId, release] of this.releases) {
+      if (this.paused.has(functionPublicId)) {
+        continue;
+      }
       const ratio = (now - release.at) / release.ms;
       if (ratio >= 1) {
         this.releases.delete(functionPublicId);
@@ -449,6 +505,25 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   private emitState(): void {
     this.eventEmitter.emit('function.state', { running: this.runningIds() });
+  }
+}
+
+/** Free runners play their current step again from the output now; beats and taps took their fade time already. */
+function replayStep(runner: Runner, now: number): void {
+  if (!runner.stepped && !runner.tapped) {
+    runner.start = { index: runner.lastIndex, from: runner.lastValues };
+    runner.startedAt = now;
+  }
+}
+
+function shiftTime(runner: Runner, ms: number): void {
+  runner.startedAt += ms;
+  if (runner.stepped) {
+    runner.stepped.beatAt += ms;
+  }
+  if (runner.tapped) {
+    runner.tapped.at += ms;
+    runner.tapped.until += ms;
   }
 }
 

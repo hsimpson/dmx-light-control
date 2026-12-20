@@ -1,6 +1,8 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import { AudioOutputService, type AudioOutputSource } from '@/io/audio-output/audio-output.service';
+import { DmxUniverseService } from '@/io/dmx/dmx-universe.service';
 import type { ShowPlaybackState } from '@/io/show-playback/show-events';
+import { ProjectFixtureRepository } from '@/projects/repositories/project-fixture.repository';
 import { createE2eApp } from '@/testhelpers/e2e-app';
 import { graphqlQuery } from '@/testhelpers/graphql-test-client';
 import { kickTrackWav } from '@/testhelpers/wav';
@@ -10,6 +12,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** Every test function plays on this DMX channel. */
+const CHANNEL = 7;
 
 type Emitted = { event: string; functionPublicId?: string; stepped?: boolean; beats?: number };
 
@@ -50,7 +55,7 @@ describe('Show playback', () => {
     return result.data;
   }
 
-  async function addFunction(name: string): Promise<string> {
+  async function addFunction(name: string, stopFadeOut = 0): Promise<string> {
     const data = await mutate<{ addProjectFunction: { publicId: string } }>(
       gql`
         mutation ($input: AddProjectFunctionInput!) {
@@ -67,9 +72,10 @@ describe('Show playback', () => {
           sequence: {
             direction: 'Forward',
             runOrder: 'Loop',
+            stopFadeOut,
             steps: [
-              { fadeIn: 0, hold: 100, fadeOut: 0, dmxValues: [{ channel: 7, value: 100 }] },
-              { fadeIn: 0, hold: 100, fadeOut: 0, dmxValues: [{ channel: 7, value: 200 }] },
+              { fadeIn: 0, hold: 100, fadeOut: 0, dmxValues: [{ channel: CHANNEL, value: 100 }] },
+              { fadeIn: 0, hold: 100, fadeOut: 0, dmxValues: [{ channel: CHANNEL, value: 200 }] },
             ],
           },
         },
@@ -149,6 +155,8 @@ describe('Show playback', () => {
     while (!states.slice(before).some(state => state.status === 'playing')) await settle();
   }
 
+  const level = () => app.get(DmxUniverseService).getFrame()[CHANNEL] ?? 0;
+
   const beatsUpTo = (beatsMs: number[], ms: number) => beatsMs.filter(beat => beat <= ms).length;
 
   const ofKind = (event: string) => emitted.filter(entry => entry.event === event);
@@ -215,24 +223,243 @@ describe('Show playback', () => {
     expect(states.at(-1)).toMatchObject({ showPublicId: show, status: 'playing', durationMs: 3000 });
   });
 
-  it('GIVEN a playing show WHEN paused and resumed THEN its functions stop and restart on the beat they reached', async () => {
+  it('GIVEN a playing show WHEN paused and resumed THEN the light freezes and its functions go on without a restart', async () => {
     const chase = await addFunction(`Pause ${Date.now()}`);
     const { showPublicId: show, beatsMs } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
     await play(show);
     await run(1300);
 
+    const before = level();
     events.emit('show.pause');
     const paused = states.at(-1);
     await run(500);
-    await play(show);
 
+    expect(before).toBeGreaterThan(0);
+    expect(level()).toBe(before);
     expect(paused).toMatchObject({ status: 'paused' });
     expect(paused?.positionMs).toBeGreaterThanOrEqual(1250);
+    expect(states.at(-1)?.positionMs).toBe(paused?.positionMs);
+
+    await play(show);
+    await run(600);
+
+    expect(ofKind('function.stop')).toEqual([]);
+    expect(ofKind('function.start')).toHaveLength(1);
+    const beats = (ofKind('function.start')[0]?.beats ?? 0) + ofKind('function.step').length;
+    expect(beats).toBe(beatsUpTo(beatsMs, states.at(-1)?.positionMs ?? 0));
+  });
+
+  it('GIVEN a paused show WHEN stopped THEN its light goes out', async () => {
+    const chase = await addFunction(`Pause stop ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await play(show);
+    await run(1300);
+    events.emit('show.pause');
+    await run(100);
+
+    events.emit('show.stop');
+
+    expect(level()).toBe(0);
     expect(ofKind('function.stop').map(entry => entry.functionPublicId)).toEqual([chase]);
-    expect(ofKind('function.start').at(-1)).toMatchObject({
-      functionPublicId: chase,
-      beats: beatsUpTo(beatsMs, paused?.positionMs ?? 0),
-    });
+    expect(states.at(-1)).toMatchObject({ status: 'stopped' });
+  });
+
+  it('GIVEN a paused show WHEN it jumps behind the clip THEN the frozen light goes out', async () => {
+    const chase = await addFunction(`Pause jump ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 1500 }]);
+    await play(show);
+    await run(1300);
+    events.emit('show.pause');
+    await run(100);
+
+    await play(show, 2000);
+
+    expect(level()).toBe(0);
+    expect(states.map(state => state.status)).not.toContain('stopped');
+  });
+
+  it('GIVEN an ended clip still fading out WHEN paused THEN the fade freezes, and a stop lets it end', async () => {
+    // Only intensity channels fade on stop: patch a dimmer on the channel.
+    const patch = vi.spyOn(app.get(ProjectFixtureRepository), 'findManyByProjectId').mockResolvedValue([
+      {
+        startAddress: CHANNEL,
+        fixtureChannelMode: {
+          fixtureChannelAssignments: [
+            { channelNumber: 1, fixtureChannelDefinition: { preset: 'IntensityMasterDimmer' } },
+          ],
+        },
+      },
+    ] as never);
+    const wash = await addFunction(`Pause fade ${Date.now()}`, 1000);
+    const { showPublicId: show } = await addShow([{ functionPublicId: wash, startMs: 0, durationMs: 1000 }]);
+    await play(show);
+    await run(1500);
+
+    const before = level();
+    events.emit('show.pause');
+    await run(2000);
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(200);
+    expect(level()).toBe(before);
+
+    events.emit('show.stop');
+    await run(1000);
+    expect(level()).toBe(0);
+    patch.mockRestore();
+  });
+
+  it('GIVEN a function the console runs WHEN the show pauses THEN that function keeps playing', async () => {
+    const chase = await addFunction(`Pause console ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    events.emit('function.start', { functionPublicId: chase });
+    await run(25);
+    await play(show);
+    await run(100);
+
+    events.emit('show.pause');
+    const levels = new Set<number>();
+    for (let tick = 0; tick < 12; tick++) {
+      await run(25);
+      levels.add(level());
+    }
+
+    expect([...levels].sort()).toEqual([100, 200]);
+    events.emit('function.stop', { functionPublicId: chase });
+  });
+
+  it('GIVEN a paused show WHEN the console stops its function THEN Play starts it again for its clip', async () => {
+    const chase = await addFunction(`Pause flash ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await play(show);
+    await run(1300);
+    events.emit('show.pause');
+    events.emit('function.stop', { functionPublicId: chase });
+    expect(level()).toBe(0);
+
+    await play(show);
+    await run(100);
+
+    expect(level()).toBeGreaterThan(0);
+  });
+
+  it('GIVEN a paused show WHEN the console takes over its function THEN the show no longer stops it', async () => {
+    const chase = await addFunction(`Pause takeover ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await play(show);
+    await run(1300);
+    events.emit('show.pause');
+    events.emit('function.stop', { functionPublicId: chase });
+    events.emit('function.start', { functionPublicId: chase });
+    await run(50);
+
+    await play(show);
+    await run(100);
+    events.emit('show.stop');
+
+    expect(level()).toBeGreaterThan(0);
+    events.emit('function.stop', { functionPublicId: chase });
+  });
+
+  it('GIVEN a paused show WHEN another show plays THEN the frozen light goes out', async () => {
+    const chase = await addFunction(`Pause other ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    const { showPublicId: other } = await addShow([]);
+    await play(show);
+    await run(1300);
+    events.emit('show.pause');
+
+    await play(other);
+
+    expect(level()).toBe(0);
+  });
+
+  async function pausedShow(name: string): Promise<string> {
+    const chase = await addFunction(`${name} ${Date.now()}`);
+    const { showPublicId } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await play(showPublicId);
+    await run(1300);
+    events.emit('show.pause');
+    expect(level()).toBeGreaterThan(0);
+    return showPublicId;
+  }
+
+  async function deleteShow(publicId: string): Promise<void> {
+    await mutate(
+      gql`
+        mutation ($publicId: UUID!) {
+          deleteShow(publicId: $publicId) {
+            deleted
+          }
+        }
+      `,
+      { publicId },
+    );
+  }
+
+  async function activateProject(publicId: string): Promise<void> {
+    await mutate(
+      gql`
+        mutation ($publicId: UUID!) {
+          activateProject(publicId: $publicId) {
+            publicId
+          }
+        }
+      `,
+      { publicId },
+    );
+  }
+
+  it('GIVEN a paused show WHEN it is deleted THEN it stops and its light goes out', async () => {
+    const show = await pausedShow('Delete paused');
+
+    await deleteShow(show);
+
+    expect(level()).toBe(0);
+    expect(states.at(-1)).toMatchObject({ showPublicId: null, status: 'stopped' });
+  });
+
+  it('GIVEN a paused show WHEN a project import removes it THEN it stops and its light goes out', async () => {
+    const show = await pausedShow('Import removes');
+
+    events.emit('shows.removed', { showPublicIds: [show] });
+
+    expect(level()).toBe(0);
+    expect(states.at(-1)).toMatchObject({ status: 'stopped' });
+  });
+
+  it('GIVEN a paused show WHEN another show is deleted THEN it stays paused', async () => {
+    const { showPublicId: other } = await addShow([]);
+    await pausedShow('Delete other');
+    const before = level();
+
+    await deleteShow(other);
+
+    expect(level()).toBe(before);
+    expect(states.at(-1)).toMatchObject({ status: 'paused' });
+  });
+
+  it('GIVEN a paused show WHEN its project is activated again THEN it stays paused, and another project stops it', async () => {
+    const other = await mutate<{ createProject: { publicId: string } }>(
+      gql`
+        mutation ($input: CreateProjectInput!) {
+          createProject(input: $input) {
+            publicId
+          }
+        }
+      `,
+      { input: { name: `Other project ${Date.now()}` } },
+    );
+    await activateProject(projectPublicId);
+    await pausedShow('Switch project');
+    const before = level();
+
+    await activateProject(projectPublicId);
+    expect(level()).toBe(before);
+    expect(states.at(-1)).toMatchObject({ status: 'paused' });
+
+    await activateProject(other.createProject.publicId);
+    expect(level()).toBe(0);
+    expect(states.at(-1)).toMatchObject({ status: 'stopped' });
   });
 
   it('GIVEN back-to-back clips of a function WHEN the show plays to the end THEN it restarts once and the show stops', async () => {
