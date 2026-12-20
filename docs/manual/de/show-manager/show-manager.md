@@ -12,6 +12,7 @@ Im Tab **Show-Manager** bauen Sie zeitgesteuerte Lichtshows zur Musik. Eine Show
   - [Beat-Linien](#beat-linien)
   - [Cues](#cues)
 - [Lichtspuren](#lichtspuren)
+  - [Solo und Stumm](#solo-und-stumm)
   - [Clip-Einstellungen](#clip-einstellungen)
   - [Überlappende Clips](#überlappende-clips)
 - [Show abspielen](#show-abspielen)
@@ -69,6 +70,19 @@ Cues gehören zur Show, nicht zu einem Audio-Clip: Verschieben oder Entfernen vo
 Mit der Tastatur drücken Sie Tab, bis ein Clip den Fokus hat. Dann verschiebt ←/→ ihn um einen Schritt des Zeitlineals, Umschalt+←/→ macht ihn kürzer oder länger und ↑/↓ verschiebt ihn auf die Lichtspur darüber oder darunter. Pfeiltasten rasten nicht an Beat-Linien ein.
 
 Klicken Sie ohne ausgewählten Clip auf einen Spurnamen, um die Spur umzubenennen (**Spurname**) oder zu löschen (**Spur entfernen**). Mit den Lupen-Symbolen oder dem Mausrad über der Zeitleiste vergrößern und verkleinern Sie sie; beim Mausrad bleibt die Stelle unter dem Mauszeiger, wo sie ist. Halten Sie Umschalt gedrückt, um mit dem Mausrad seitwärts zu blättern. Weit vergrößert zeigt das Zeitlineal Schritte bis zu 10 ms und Zeiten als `m:ss.mmm`, zum Beispiel `0:11.570`.
+
+### Solo und Stumm
+
+Die Schaltflächen unter einem Spurnamen legen fest, welche Lichtspuren spielen, etwa um eine Spur allein zu prüfen:
+
+- **S** (Solo): Nur Spuren mit Solo spielen. Solo geht auch für mehrere Spuren.
+- **M** (Stumm): Die Spur spielt nicht, auch wenn sie auf Solo steht.
+
+Spuren, die nicht spielen, sind abgeblendet. Die Schaltflächen wirken sofort, auch während die Show läuft; die Musik spielt weiter. Ist die Show pausiert, bleibt ihr Licht eingefroren und die Änderung gilt, sobald Sie auf **Abspielen** klicken.
+
+- Stummschalten stoppt die Funktionen der Spur, als wären ihre Clips zu Ende, auch mit **Ausblenden beim Stopp**. Eine Funktion, die auch auf einer anderen spielenden Spur läuft, läuft weiter.
+- Heben Sie Stumm mitten in einem Clip auf, startet seine Funktion dort: mit **Dem Beat folgen** auf dem Schritt, den sie erreicht hätte, sonst mit ihrem ersten Schritt.
+- Solo und Stumm werden nicht mit der Show gespeichert oder exportiert. Sie gelten in allen offenen Fenstern und auch, wenn die Show über die virtuelle Konsole läuft, bis Sie ein anderes Projekt öffnen oder der Server neu startet.
 
 ### Clip-Einstellungen
 

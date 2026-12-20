@@ -254,4 +254,24 @@ describe('DmxWebsocketService', () => {
     ]);
     service.onModuleDestroy();
   });
+
+  it('GIVEN a client WHEN it solos a show track THEN that becomes an event and the new state is broadcast', () => {
+    const eventEmitter = new AppEventEmitter(new EventEmitter2());
+    const received: unknown[] = [];
+    eventEmitter.on('show.track', payload => {
+      received.push(payload);
+    });
+    const service = new DmxWebsocketService(new DmxUniverseService(), eventEmitter);
+    service.onModuleInit();
+    const client = new FakeSocket();
+    handleDmxWebsocketConnection(client);
+    client.sent.length = 0;
+
+    client.emit('message', JSON.stringify({ type: 'showTrack', trackId: 'track-1', solo: true, muted: false }));
+    eventEmitter.emit('show.tracks', { solo: ['track-1'], muted: [] });
+
+    expect(received).toEqual([{ trackId: 'track-1', solo: true, muted: false }]);
+    expect(client.sent).toEqual([JSON.stringify({ type: 'showTracks', solo: ['track-1'], muted: [] })]);
+    service.onModuleDestroy();
+  });
 });

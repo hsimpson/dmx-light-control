@@ -3,6 +3,7 @@ import {
   addCue,
   addLightClip,
   addLightTrack,
+  audibleTrackIds,
   audioClipsOverlap,
   createLightClip,
   cueAt,
@@ -38,6 +39,20 @@ const emptyShow = (): ShowDocument => ({
   audioClips: [],
   lightTracks: [],
   cues: [],
+});
+
+describe('audibleTrackIds', () => {
+  const tracks = ['front', 'back'].map(id => ({ id }));
+
+  it.each([
+    { given: 'nothing set', solo: [], muted: [], plays: ['front', 'back'] },
+    { given: 'a muted track', solo: [], muted: ['back'], plays: ['front'] },
+    { given: 'a soloed track', solo: ['back'], muted: [], plays: ['back'] },
+    { given: 'a track both soloed and muted', solo: ['front'], muted: ['front'], plays: [] },
+    { given: 'a soloed track of another show', solo: ['other'], muted: [], plays: ['front', 'back'] },
+  ])('GIVEN $given WHEN filtered THEN $plays play', ({ solo, muted, plays }) => {
+    expect([...audibleTrackIds(tracks, { solo, muted })]).toEqual(plays);
+  });
 });
 
 describe('show document', () => {

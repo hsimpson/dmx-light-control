@@ -4,7 +4,7 @@ import { AUDIO_OUTPUT_FRAMES, AudioOutputService } from '@/io/audio-output/audio
 import { errorMessage } from '@/io/rt-audio';
 import { LoadedShow, ShowRepository } from '@/shows/repositories/show.repository';
 import { ShowAudioService } from '@/shows/show-audio.service';
-import { showBeatsMs, showDurationMs } from '@/shows/show';
+import { showBeatsMs, showDurationMs, type ShowLightTrack } from '@/shows/show';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { ShowClock } from './show-clock';
@@ -14,6 +14,7 @@ import {
   ActiveFunction,
   ActiveFunctions,
   activeFunctions,
+  audibleTracks,
   beatCount,
   beatsBetween,
   diffActive,
@@ -47,6 +48,8 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   private session: Session | null = null;
   private status: ShowPlaybackStatus = 'stopped';
   private running = new Set<string>();
+  private readonly solo = new Set<string>();
+  private readonly muted = new Set<string>();
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastStateAt = 0;
   private projectPublicId: string | null = null;
@@ -74,6 +77,12 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     });
     this.eventEmitter.on('show.state.request', () => {
       this.emitState();
+      this.emitTracks();
+    });
+    this.eventEmitter.on('show.track', ({ trackId, solo, muted }) => {
+      toggle(this.solo, trackId, solo);
+      toggle(this.muted, trackId, muted);
+      this.emitTracks();
     });
     this.eventEmitter.on('show.deleted', ({ showPublicId }) => {
       this.stopRemoved([showPublicId]);
@@ -86,6 +95,9 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       if (projectPublicId === this.projectPublicId) return;
       this.projectPublicId = projectPublicId;
       this.stop();
+      this.solo.clear();
+      this.muted.clear();
+      this.emitTracks();
     });
     this.eventEmitter.on('function.state', ({ running }) => {
       const stopped = [...this.running].filter(id => !running.includes(id));
@@ -232,14 +244,15 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.stop();
       return;
     }
-    const started = this.applyFunctions(session, positionMs);
-    this.applyBeats(session, positionMs, started);
+    const lightTracks = audibleTracks(session.show.lightTracks, this.solo, this.muted);
+    const started = this.applyFunctions(session, lightTracks, positionMs);
+    this.applyBeats(session, lightTracks, positionMs, started);
     session.positionMs = positionMs;
     if (positionMs - this.lastStateAt >= STATE_INTERVAL_MS) this.emitState();
   }
 
-  private applyFunctions(session: Session, positionMs: number): Set<string> {
-    const next = activeFunctions(session.show.lightTracks, positionMs);
+  private applyFunctions(session: Session, lightTracks: ShowLightTrack[], positionMs: number): Set<string> {
+    const next = activeFunctions(lightTracks, positionMs);
     const { stop, start } = diffActive(session.active, next);
     const release = (id: string) => {
       if (session.claimed.delete(id)) this.eventEmitter.emit('function.stop', { functionPublicId: id });
@@ -264,9 +277,9 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     return true;
   }
 
-  private applyBeats(session: Session, positionMs: number, started: Set<string>): void {
+  private applyBeats(session: Session, lightTracks: ShowLightTrack[], positionMs: number, started: Set<string>): void {
     for (const beatMs of beatsBetween(session.beatsMs, session.positionMs, positionMs)) {
-      for (const id of functionsSteppedAt(session.show.lightTracks, beatMs)) {
+      for (const id of functionsSteppedAt(lightTracks, beatMs)) {
         if (session.claimed.has(id) && !started.has(id)) {
           this.eventEmitter.emit('function.step', { functionPublicId: id });
         }
@@ -299,6 +312,10 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     session.audioAttached = false;
   }
 
+  private emitTracks(): void {
+    this.eventEmitter.emit('show.tracks', { solo: [...this.solo], muted: [...this.muted] });
+  }
+
   private emitState(): void {
     const session = this.session;
     const positionMs = session ? Math.round(session.positionMs) : 0;
@@ -310,6 +327,11 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       durationMs: session?.durationMs ?? 0,
     });
   }
+}
+
+function toggle(ids: Set<string>, id: string, on: boolean): void {
+  if (on) ids.add(id);
+  else ids.delete(id);
 }
 
 function msToFrames(ms: number): number {

@@ -1,7 +1,7 @@
 import { dmxStore, resetDmxStore } from '@/lib/dmx/dmx-store';
 import { GetShowsDocument } from '@/shared/types/graphql/graphql';
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createControl } from '../virtual-console-document';
 import ShowControl from './show-control';
@@ -25,7 +25,12 @@ const showsQuery = {
           durationMs: 200_000,
           beatsMs: [],
           audioClips: [],
-          lightTracks: [],
+          lightTracks: ['front', 'back', 'floor'].map(id => ({
+            __typename: 'ShowLightTrackDto' as const,
+            id,
+            name: id,
+            clips: [],
+          })),
           cues: [{ __typename: 'ShowCueDto' as const, id: 'cue-1', name: 'Chorus', ms: 50_000 }],
         },
       ],
@@ -110,6 +115,23 @@ describe('ShowControl', () => {
     fireEvent.keyDown(bar, { key: 'ArrowRight' });
 
     expect(socket.playShow).toHaveBeenCalledWith(SHOW_ID, 1000);
+  });
+
+  it('GIVEN silenced tracks WHEN rendered THEN the control says how many, also for a solo, and nothing otherwise', async () => {
+    dmxStore.getState().setShowTracks({ solo: ['track-of-another-show'], muted: [] });
+    renderWithProviders(<ShowControl control={control} mode="play" />, { apolloMocks: [showsQuery] });
+    await screen.findByText('Opening');
+    expect(screen.queryByText(/light tracks muted/)).not.toBeInTheDocument();
+
+    act(() => {
+      dmxStore.getState().setShowTracks({ solo: [], muted: ['back'] });
+    });
+    expect(screen.getByText('1 of 3 light tracks muted')).toBeInTheDocument();
+
+    act(() => {
+      dmxStore.getState().setShowTracks({ solo: ['front'], muted: [] });
+    });
+    expect(screen.getByText('2 of 3 light tracks muted')).toBeInTheDocument();
   });
 
   it('GIVEN edit mode WHEN rendered THEN the transport does not catch the pointer', () => {

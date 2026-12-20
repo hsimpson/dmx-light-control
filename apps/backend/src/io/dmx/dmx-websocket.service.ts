@@ -9,6 +9,7 @@ import {
   dmxWsFunctionStateMessage,
   dmxWsMidiInputMessage,
   dmxWsShowStateMessage,
+  dmxWsShowTracksMessage,
   dmxWsSnapshotMessage,
   dmxWsSoundLevelMessage,
   parseDmxWsClientMessage,
@@ -49,6 +50,9 @@ export class DmxWebsocketService implements OnModuleInit, OnModuleDestroy {
     });
     this.eventEmitter.on('show.state', state => {
       this.broadcast(JSON.stringify(dmxWsShowStateMessage(state)));
+    });
+    this.eventEmitter.on('show.tracks', state => {
+      this.broadcast(JSON.stringify(dmxWsShowTracksMessage(state)));
     });
     this.eventEmitter.on('soundInput.level', ({ levels }) => {
       this.broadcast(JSON.stringify(dmxWsSoundLevelMessage(levels)));
@@ -102,6 +106,9 @@ export class DmxWebsocketService implements OnModuleInit, OnModuleDestroy {
         return;
       case 'showStop':
         this.eventEmitter.emit('show.stop');
+        return;
+      case 'showTrack':
+        this.eventEmitter.emit('show.track', { trackId: parsed.trackId, solo: parsed.solo, muted: parsed.muted });
         return;
       case 'controlValue':
         if (parsed.value > 0) {

@@ -29,6 +29,11 @@ export type ShowPlaybackState = {
 
 export const STOPPED_SHOW: ShowPlaybackState = { showPublicId: null, status: 'stopped', positionMs: 0, durationMs: 0 };
 
+/** Ids of the soloed and muted light tracks; the backend keeps them in memory only. */
+export type ShowTracksState = { solo: string[]; muted: string[] };
+
+export const NO_SHOW_TRACKS: ShowTracksState = { solo: [], muted: [] };
+
 export type DmxStoreState = {
   channels: number[];
   status: DmxConnectionStatus;
@@ -43,6 +48,7 @@ export type DmxStoreState = {
   /** Beats per minute per enabled audio triggers control while the backend knows one. */
   audioBpm: Record<string, number>;
   showPlayback: ShowPlaybackState;
+  showTracks: ShowTracksState;
   applySnapshot: (values: ArrayLike<number>) => void;
   applyDelta: (updates: DmxChannelUpdate[]) => void;
   setStatus: (status: DmxConnectionStatus) => void;
@@ -53,6 +59,7 @@ export type DmxStoreState = {
   setAudioLevels: (levels: Record<string, number[]>) => void;
   setAudioBpm: (bpm: Record<string, number>) => void;
   setShowPlayback: (state: ShowPlaybackState) => void;
+  setShowTracks: (state: ShowTracksState) => void;
 };
 
 function createZeroChannels(): number[] {
@@ -74,6 +81,7 @@ export function createDmxStore() {
     audioLevels: {},
     audioBpm: {},
     showPlayback: STOPPED_SHOW,
+    showTracks: NO_SHOW_TRACKS,
     applySnapshot: values => {
       const next = createZeroChannels();
       const length = Math.min(DMX_CHANNEL_COUNT, values.length);
@@ -129,6 +137,9 @@ export function createDmxStore() {
     setShowPlayback: showPlayback => {
       set({ showPlayback });
     },
+    setShowTracks: showTracks => {
+      set({ showTracks });
+    },
   }));
 }
 
@@ -148,6 +159,7 @@ export function resetDmxStore(): void {
     audioLevels: {},
     audioBpm: {},
     showPlayback: STOPPED_SHOW,
+    showTracks: NO_SHOW_TRACKS,
     status: 'idle',
   });
 }

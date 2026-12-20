@@ -1,9 +1,16 @@
+import { dmxStore } from '@/lib/dmx/dmx-store';
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShowDocument } from './show-document';
 import ShowTimeline, { type ShowSelection } from './show-timeline';
+
+const socket = vi.hoisted(() => ({ setShowTrack: vi.fn() }));
+
+vi.mock('@/lib/dmx/dmx-socket-connector', () => ({
+  getDmxWebsocketClient: () => socket,
+}));
 
 const show: ShowDocument = {
   publicId: 'show-1',
@@ -36,6 +43,7 @@ function renderTimeline(selection: ShowSelection = null, pixelsPerSecond = 100) 
   const onSelect = vi.fn();
   const onSeek = vi.fn();
   const onZoom = vi.fn<(factor: number) => void>();
+  const onSelectTrack = vi.fn<(trackId: string) => void>();
   const view = renderWithProviders(
     <ShowTimeline
       show={show}
@@ -45,14 +53,14 @@ function renderTimeline(selection: ShowSelection = null, pixelsPerSecond = 100) 
       selection={selection}
       selectedTrackId={null}
       onSelect={onSelect}
-      onSelectTrack={vi.fn()}
+      onSelectTrack={onSelectTrack}
       onChange={onChange}
       onSeek={onSeek}
       onZoom={onZoom}
     />,
   );
   const lastChange = () => onChange.mock.calls.at(-1)?.[0];
-  return { ...view, onChange, onSelect, onSeek, onZoom, lastChange };
+  return { ...view, onChange, onSelect, onSelectTrack, onSeek, onZoom, lastChange };
 }
 
 /** Feeds every change back in, like the show manager does. */
@@ -78,6 +86,38 @@ function EditableTimeline() {
 const clipStart = (next: ShowDocument | undefined) => next?.lightTracks[0]?.clips[0]?.startMs;
 
 describe('ShowTimeline', () => {
+  beforeEach(() => {
+    socket.setShowTrack.mockClear();
+  });
+
+  it('GIVEN a track WHEN Solo is clicked and Mute pressed with the keyboard THEN only that is sent', async () => {
+    dmxStore.getState().setShowTracks({ solo: ['track-2'], muted: [] });
+    const { user, onSelectTrack } = renderTimeline();
+
+    await user.click(screen.getByRole('button', { name: 'Solo Front' }));
+    screen.getByRole('button', { name: 'Mute Back' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(socket.setShowTrack.mock.calls).toEqual([
+      ['track-1', { solo: true, muted: false }],
+      ['track-2', { solo: true, muted: true }],
+    ]);
+    expect(onSelectTrack).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Front' }));
+    expect(onSelectTrack).toHaveBeenCalledWith('track-1');
+  });
+
+  it('GIVEN a soloed track WHEN rendered THEN its button is on and the other track is marked as silent', () => {
+    dmxStore.getState().setShowTracks({ solo: ['track-2'], muted: [] });
+    renderTimeline();
+
+    expect(screen.getByRole('button', { name: 'Solo Back' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Solo Front' })).toHaveAttribute('aria-pressed', 'false');
+    const silent = screen.getAllByTestId('show-light-lane').map(lane => lane.dataset.silent);
+    expect(silent).toEqual(['true', 'false']);
+  });
+
   it('GIVEN the default zoom WHEN rendered THEN the ruler marks whole seconds', () => {
     renderTimeline();
 
