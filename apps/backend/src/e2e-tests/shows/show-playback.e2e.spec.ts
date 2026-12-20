@@ -8,6 +8,7 @@ import { graphqlQuery } from '@/testhelpers/graphql-test-client';
 import { kickTrackWav } from '@/testhelpers/wav';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import gql from 'graphql-tag';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -84,8 +85,10 @@ describe('Show playback', () => {
     return data.addProjectFunction.publicId;
   }
 
-  /** A show with a 3 s kick track (beats at 0, 500, … 2500 ms) and one clip per given function. */
-  async function addShow(clips: { functionPublicId: string; startMs: number; durationMs: number }[]) {
+  type ClipInput = { functionPublicId: string; startMs: number; durationMs: number; followBeat?: boolean };
+
+  /** A show with a 3 s kick track (beats at 0, 500, … 2500 ms) and the clips on track `t1`, then `t2`, … */
+  async function addShow(...tracks: ClipInput[][]) {
     const created = await mutate<{ addShow: { publicId: string } }>(
       gql`
         mutation ($input: AddShowInput!) {
@@ -125,13 +128,11 @@ describe('Show playback', () => {
       {
         input: {
           publicId: showPublicId,
-          lightTracks: [
-            {
-              id: 't1',
-              name: 'Front',
-              clips: clips.map((clip, index) => ({ id: `c${index}`, followBeat: true, ...clip })),
-            },
-          ],
+          lightTracks: tracks.map((clips, track) => ({
+            id: `t${track + 1}`,
+            name: `Track ${track + 1}`,
+            clips: clips.map((clip, index) => ({ id: `t${track + 1}-c${index}`, followBeat: true, ...clip })),
+          })),
         },
       },
     );
@@ -197,6 +198,7 @@ describe('Show playback', () => {
 
   afterEach(() => {
     events.emit('show.stop');
+    for (const trackId of ['t1', 't2']) events.emit('show.track', { trackId, solo: false, muted: false });
     vi.useRealTimers();
   });
 
@@ -532,6 +534,99 @@ describe('Show playback', () => {
 
     expect(emitted).toEqual([]);
     events.emit('function.stop', { functionPublicId: chase });
+  });
+
+  it('GIVEN a muted track WHEN the show plays THEN its functions neither start nor step, until it is unmuted', async () => {
+    const front = await addFunction(`Muted ${Date.now()}`);
+    const back = await addFunction(`Audible ${Date.now()}`);
+    const { showPublicId: show, beatsMs } = await addShow(
+      [{ functionPublicId: front, startMs: 0, durationMs: 3000 }],
+      [{ functionPublicId: back, startMs: 0, durationMs: 3000 }],
+    );
+    const of = (id: string) => emitted.filter(entry => entry.functionPublicId === id);
+
+    events.emit('show.track', { trackId: 't1', solo: false, muted: true });
+    await play(show);
+    await run(1300);
+
+    expect(of(front)).toEqual([]);
+    expect(of(back).map(entry => entry.event)).toContain('function.step');
+
+    events.emit('show.track', { trackId: 't1', solo: false, muted: false });
+    await run(50);
+
+    // Starts on the step it would have reached by now.
+    expect(of(front)).toEqual([
+      expect.objectContaining({ event: 'function.start', stepped: true, beats: beatsUpTo(beatsMs, 1350) }),
+    ]);
+  });
+
+  it('GIVEN a playing show WHEN a track is soloed THEN the functions of the other tracks stop at once', async () => {
+    const front = await addFunction(`Solo ${Date.now()}`);
+    const back = await addFunction(`Others ${Date.now()}`);
+    const { showPublicId: show } = await addShow(
+      [{ functionPublicId: front, startMs: 0, durationMs: 3000 }],
+      [{ functionPublicId: back, startMs: 0, durationMs: 3000 }],
+    );
+    await play(show);
+    await run(300);
+
+    events.emit('show.track', { trackId: 't1', solo: true, muted: false });
+    await run(25);
+
+    expect(ofKind('function.stop').map(entry => entry.functionPublicId)).toEqual([back]);
+    expect(states.at(-1)?.status).toBe('playing');
+  });
+
+  it('GIVEN a function on two tracks WHEN one of them is muted THEN it keeps running', async () => {
+    const chase = await addFunction(`Shared ${Date.now()}`);
+    const clip = { functionPublicId: chase, startMs: 0, durationMs: 3000 };
+    const { showPublicId: show } = await addShow([clip], [clip]);
+    await play(show);
+    await run(300);
+
+    events.emit('show.track', { trackId: 't1', solo: false, muted: true });
+    await run(300);
+
+    expect(ofKind('function.start')).toHaveLength(1);
+    expect(ofKind('function.stop')).toEqual([]);
+  });
+
+  it('GIVEN a paused show WHEN its track is muted THEN the light stays frozen until Play', async () => {
+    const chase = await addFunction(`Pause mute ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await play(show);
+    await run(1300);
+    events.emit('show.pause');
+    const frozen = level();
+
+    events.emit('show.track', { trackId: 't1', solo: false, muted: true });
+    await run(100);
+    expect(frozen).toBeGreaterThan(0);
+    expect(level()).toBe(frozen);
+
+    await play(show);
+    await run(100);
+    expect(level()).toBe(0);
+  });
+
+  it('GIVEN soloed and muted tracks WHEN a window connects or the project changes THEN it gets the state, then an empty one', () => {
+    const tracks: { solo: string[]; muted: string[] }[] = [];
+    events.on('show.tracks', state => {
+      tracks.push(state);
+    });
+    events.emit('show.track', { trackId: 't1', solo: true, muted: false });
+    events.emit('show.track', { trackId: 't2', solo: true, muted: true });
+    events.emit('show.track', { trackId: 't1', solo: false, muted: false });
+    tracks.length = 0;
+
+    events.emit('show.state.request');
+    events.emit('project.virtualConsoleUpdated', { projectPublicId: randomUUID() });
+
+    expect(tracks).toEqual([
+      { solo: ['t2'], muted: ['t2'] },
+      { solo: [], muted: [] },
+    ]);
   });
 
   it('GIVEN an audio output WHEN the device pulls buffers THEN it gets the show audio and the clock follows it', async () => {

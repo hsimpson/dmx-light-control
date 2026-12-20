@@ -78,4 +78,12 @@ describe('parseDmxWsSetMessage', () => {
     expect(parseDmxWsClientMessage(JSON.stringify({ type: 'showPause' }))).toEqual({ type: 'showPause' });
     expect(parseDmxWsClientMessage(JSON.stringify({ type: 'showStop' }))).toEqual({ type: 'showStop' });
   });
+
+  it('GIVEN a show track message WHEN parsed THEN only a track id of saved length with two flags is kept', () => {
+    const track = { type: 'showTrack', trackId: 'track-1', solo: true, muted: false };
+    expect(parseDmxWsClientMessage(JSON.stringify(track))).toEqual(track);
+    for (const broken of [{ trackId: '' }, { trackId: 'x'.repeat(65) }, { trackId: 1 }, { solo: 1 }, { muted: null }]) {
+      expect(parseDmxWsClientMessage(JSON.stringify({ ...track, ...broken }))).toBeUndefined();
+    }
+  });
 });

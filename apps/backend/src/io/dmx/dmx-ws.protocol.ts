@@ -1,4 +1,4 @@
-import type { ShowPlaybackState } from '@/io/show-playback/show-events';
+import type { ShowPlaybackState, ShowTracksState } from '@/io/show-playback/show-events';
 import { DmxValue } from './types/dmx.types';
 
 export const DMX_WS_PATH = '/dmx';
@@ -61,13 +61,27 @@ export type DmxWsShowPlayMessage = { type: 'showPlay'; showPublicId: string; fro
 
 export type DmxWsShowTransportMessage = { type: 'showPause' | 'showStop' };
 
+/** Solo and mute of one light track; both flags are always sent. */
+export type DmxWsShowTrackMessage = { type: 'showTrack'; trackId: string; solo: boolean; muted: boolean };
+
+export type DmxWsShowTracksMessage = { type: 'showTracks' } & ShowTracksState;
+
 export type DmxWsShowStateMessage = { type: 'showState' } & ShowPlaybackState;
 
 export type DmxWsClientMessage =
-  DmxWsSetMessage | DmxWsFunctionMessage | DmxWsControlValueMessage | DmxWsShowPlayMessage | DmxWsShowTransportMessage;
+  | DmxWsSetMessage
+  | DmxWsFunctionMessage
+  | DmxWsControlValueMessage
+  | DmxWsShowPlayMessage
+  | DmxWsShowTransportMessage
+  | DmxWsShowTrackMessage;
 
 export function dmxWsShowStateMessage(state: ShowPlaybackState): DmxWsShowStateMessage {
   return { type: 'showState', ...state };
+}
+
+export function dmxWsShowTracksMessage(state: ShowTracksState): DmxWsShowTracksMessage {
+  return { type: 'showTracks', ...state };
 }
 
 export function dmxWsSnapshotMessage(channels: number[]): DmxWsSnapshotMessage {
@@ -119,12 +133,18 @@ export function parseDmxWsClientMessage(raw: string): DmxWsClientMessage | undef
     value?: unknown;
     showPublicId?: unknown;
     fromMs?: unknown;
+    trackId?: unknown;
+    solo?: unknown;
+    muted?: unknown;
   };
   if (message.type === 'showPause' || message.type === 'showStop') {
     return { type: message.type };
   }
   if (message.type === 'showPlay') {
     return parseShowPlay(message.showPublicId, message.fromMs);
+  }
+  if (message.type === 'showTrack') {
+    return parseShowTrack(message.trackId, message.solo, message.muted);
   }
   if (message.type === 'controlValue') {
     return parseControlValue(message.controlId, message.value);
@@ -160,6 +180,7 @@ export function parseDmxWsSetMessage(raw: string): DmxValue[] | undefined {
   return message.values;
 }
 
+const MAX_TRACK_ID_LENGTH = 64;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Must be a UUID: the database rejects anything else; an unknown one plays nothing.
@@ -168,6 +189,13 @@ function parseShowPlay(showPublicId: unknown, fromMs: unknown): DmxWsShowPlayMes
   if (fromMs === undefined) return { type: 'showPlay', showPublicId };
   if (typeof fromMs !== 'number' || !Number.isFinite(fromMs) || fromMs < 0) return undefined;
   return { type: 'showPlay', showPublicId, fromMs };
+}
+
+// Same id length as a saved track; an unknown id affects nothing.
+function parseShowTrack(trackId: unknown, solo: unknown, muted: unknown): DmxWsShowTrackMessage | undefined {
+  if (typeof trackId !== 'string' || trackId.length === 0 || trackId.length > MAX_TRACK_ID_LENGTH) return undefined;
+  if (typeof solo !== 'boolean' || typeof muted !== 'boolean') return undefined;
+  return { type: 'showTrack', trackId, solo, muted };
 }
 
 // Ids are allowlisted later against the active console; here only the shape is checked.

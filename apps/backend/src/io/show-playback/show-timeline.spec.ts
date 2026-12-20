@@ -1,6 +1,13 @@
 import type { ShowLightTrack } from '@/shows/show';
 import { describe, expect, it } from 'vitest';
-import { activeFunctions, beatCount, beatsBetween, diffActive, functionsSteppedAt } from './show-timeline';
+import {
+  activeFunctions,
+  audibleTracks,
+  beatCount,
+  beatsBetween,
+  diffActive,
+  functionsSteppedAt,
+} from './show-timeline';
 
 type ClipSpec = [id: string, fn: string, startMs: number, durationMs: number, followBeat: boolean];
 
@@ -17,6 +24,22 @@ const tracks = (...clips: ClipSpec[]): ShowLightTrack[] => [
     })),
   },
 ];
+
+describe('audibleTracks', () => {
+  const lightTracks: ShowLightTrack[] = ['front', 'back', 'floor'].map(id => ({ id, name: id, clips: [] }));
+  const audible = (solo: string[], muted: string[]) =>
+    audibleTracks(lightTracks, new Set(solo), new Set(muted)).map(track => track.id);
+
+  it.each([
+    { given: 'nothing set', solo: [], muted: [], plays: ['front', 'back', 'floor'] },
+    { given: 'a muted track', solo: [], muted: ['back'], plays: ['front', 'floor'] },
+    { given: 'two soloed tracks', solo: ['front', 'back'], muted: [], plays: ['front', 'back'] },
+    { given: 'a track both soloed and muted', solo: ['front'], muted: ['front'], plays: [] },
+    { given: 'a soloed track of another show', solo: ['other'], muted: [], plays: ['front', 'back', 'floor'] },
+  ])('GIVEN $given WHEN filtered THEN $plays play', ({ solo, muted, plays }) => {
+    expect(audible(solo, muted)).toEqual(plays);
+  });
+});
 
 describe('activeFunctions', () => {
   it('GIVEN overlapping clips of one function WHEN one follows the beat THEN the shared runner is stepped from its start', () => {

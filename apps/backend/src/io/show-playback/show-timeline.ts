@@ -8,6 +8,16 @@ export type ActiveFunction = { stepped: boolean; clipIds: Set<string>; beatsFrom
 
 export type ActiveFunctions = Map<string, ActiveFunction>;
 
+/** The tracks that play: no muted one and, once any track of the show is soloed, only soloed ones. */
+export function audibleTracks(
+  lightTracks: readonly ShowLightTrack[],
+  solo: ReadonlySet<string>,
+  muted: ReadonlySet<string>,
+): ShowLightTrack[] {
+  const anySolo = lightTracks.some(track => solo.has(track.id));
+  return lightTracks.filter(track => !muted.has(track.id) && (!anySolo || solo.has(track.id)));
+}
+
 export function activeFunctions(lightTracks: readonly ShowLightTrack[], positionMs: number): ActiveFunctions {
   const active: ActiveFunctions = new Map();
   for (const clip of lightTracks.flatMap(track => track.clips)) {
