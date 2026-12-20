@@ -36,6 +36,8 @@ Der Tab **Funktionen** listet alle Funktionen des Projekts auf, Sequenzen ebenso
 - **Schritte**: die Anzahl der Schritte einer Sequenz. Bei einer RGB-Matrix bleibt das Feld leer.
 - Das Stiftsymbol (**Funktion bearbeiten**) öffnet die Funktion in ihrem Editor. Das Papierkorbsymbol (**Funktion löschen**) löscht sie.
 
+Geben Sie einen Teil des Namens in **Funktionen filtern** ein, um nur Funktionen zu sehen, deren Name ihn enthält. Groß- und Kleinschreibung spielt keine Rolle. Leeren Sie das Feld, um wieder alle Funktionen zu sehen.
+
 Klicken Sie auf **Funktion hinzufügen** und wählen Sie **Sequenz** oder **RGB-Matrix**, um eine Funktion anzulegen.
 
 ### Funktion löschen

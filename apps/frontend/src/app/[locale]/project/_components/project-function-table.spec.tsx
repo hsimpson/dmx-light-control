@@ -16,15 +16,22 @@ vi.mock('mantine-datatable', () => ({
   DataTable: ({
     records,
     columns,
+    noRecordsText,
   }: {
     records: Record<string, unknown>[];
     columns: {
       accessor: string;
       render?: (record: Record<string, unknown>) => ReactNode;
     }[];
+    noRecordsText?: string;
   }) => (
     <table>
       <tbody>
+        {records.length === 0 ? (
+          <tr>
+            <td>{noRecordsText}</td>
+          </tr>
+        ) : null}
         {records.map(record => (
           <tr key={String(record.publicId)}>
             {columns.map(column => (
@@ -127,6 +134,33 @@ describe('ProjectFunctionTable', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit function' }));
     expect(push).toHaveBeenCalledWith('/project/proj-1/functions/fn-1');
+  });
+
+  it('GIVEN two functions WHEN filtered by name THEN only matches are listed until the filter is cleared', async () => {
+    const { user } = renderWithProviders(<ProjectFunctionTable projectPublicId="proj-1" />, {
+      apolloMocks: [projectQuery([chase, { ...chase, publicId: 'fn-2', name: 'Front wall' }])],
+    });
+    const filter = await screen.findByRole('textbox', { name: 'Filter functions' });
+    expect(screen.getByText('Chase')).toBeInTheDocument();
+
+    await user.type(filter, ' WALL ');
+    expect(screen.getByText('Front wall')).toBeInTheDocument();
+    expect(screen.queryByText('Chase')).not.toBeInTheDocument();
+
+    await user.clear(filter);
+    expect(screen.getByText('Chase')).toBeInTheDocument();
+    expect(screen.getByText('Front wall')).toBeInTheDocument();
+  });
+
+  it('GIVEN a filter WHEN nothing matches THEN an empty state is shown and adding stays possible', async () => {
+    const { user } = renderWithProviders(<ProjectFunctionTable projectPublicId="proj-1" />, {
+      apolloMocks: [projectQuery()],
+    });
+
+    await user.type(await screen.findByRole('textbox', { name: 'Filter functions' }), 'strobe');
+    expect(screen.getByText('No functions found')).toBeInTheDocument();
+    expect(screen.queryByText('Chase')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add function' })).toBeInTheDocument();
   });
 
   it('warns about console bindings and deletes the function', async () => {
