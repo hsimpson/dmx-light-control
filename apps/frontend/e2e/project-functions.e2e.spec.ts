@@ -51,4 +51,11 @@ test.describe('project functions', () => {
     await expect(page.getByRole('cell', { name: 'Wall' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'RGB-Matrix' })).toBeVisible();
   });
+
+  test('shows the empty state when the filter matches nothing', async ({ page }) => {
+    await page.goto(`/de/project/${mockedProject.publicId}/functions`);
+    await page.getByRole('textbox', { name: 'Funktionen filtern' }).fill('zzz');
+    // toBeVisible ignores clipping: without a minimum height the empty table cuts the text off.
+    await expect(page.getByText('Keine Funktionen gefunden')).toBeInViewport({ ratio: 0.95 });
+  });
 });

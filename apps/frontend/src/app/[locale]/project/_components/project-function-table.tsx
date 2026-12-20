@@ -5,8 +5,8 @@ import { ICON_SIZE } from '@/lib/constants';
 import { useTranslation } from '@/lib/i18n/use-translation';
 import { DeleteProjectFunctionDocument, GetProjectDocument, ProjectFunctionType } from '@/shared/types/graphql/graphql';
 import { skipToken, useMutation, useQuery } from '@apollo/client/react';
-import { ActionIcon, Button, Group, Menu, Modal, Stack, Text } from '@mantine/core';
-import { PencilSimpleIcon, PlusCircleIcon, TrashIcon } from '@phosphor-icons/react';
+import { ActionIcon, Button, Group, Menu, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { MagnifyingGlassIcon, PencilSimpleIcon, PlusCircleIcon, TrashIcon } from '@phosphor-icons/react';
 import { DataTable } from 'mantine-datatable';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -26,13 +26,16 @@ const ProjectFunctionTable = ({ projectPublicId }: ProjectFunctionTablePropertie
     projectPublicId ? { variables: { publicId: projectPublicId } } : skipToken,
   );
   const [deleteProjectFunction, { loading: deleting }] = useMutation(DeleteProjectFunctionDocument);
+  const [query, setQuery] = useState('');
   const [functionToDelete, setFunctionToDelete] = useState<ProjectFunctionRow | null>(null);
 
   if (loading && !data) {
     return <Loading />;
   }
 
-  const functions = data?.project?.projectFunctions ?? [];
+  const needle = query.trim().toLowerCase();
+  const functions = (data?.project?.projectFunctions ?? []).filter(fn => fn.name.toLowerCase().includes(needle));
+  const filterLabel = t({ id: 'ProjectFunction.filter', defaultMessage: 'Filter functions' });
   const typeLabels: Record<ProjectFunctionType, string> = {
     [ProjectFunctionType.Sequence]: t({ id: 'ProjectFunction.typeSequence', defaultMessage: 'Sequence' }),
     [ProjectFunctionType.RgbMatrix]: t({ id: 'ProjectFunction.typeRgbMatrix', defaultMessage: 'RGB Matrix' }),
@@ -43,7 +46,16 @@ const ProjectFunctionTable = ({ projectPublicId }: ProjectFunctionTablePropertie
 
   return (
     <Stack>
-      <Group justify="flex-end">
+      <Group justify="space-between">
+        <TextInput
+          aria-label={filterLabel}
+          placeholder={filterLabel}
+          leftSection={<MagnifyingGlassIcon />}
+          value={query}
+          onChange={event => {
+            setQuery(event.currentTarget.value);
+          }}
+        />
         <Menu position="bottom-end">
           <Menu.Target>
             <Button leftSection={<PlusCircleIcon size={ICON_SIZE} />}>
@@ -70,6 +82,8 @@ const ProjectFunctionTable = ({ projectPublicId }: ProjectFunctionTablePropertie
       </Group>
       <DataTable
         records={functions}
+        minHeight={150}
+        noRecordsText={t({ id: 'ProjectFunction.nothingFound', defaultMessage: 'No functions found' })}
         idAccessor="publicId"
         columns={[
           { accessor: 'name', title: t({ id: 'ProjectFunction.name', defaultMessage: 'Name' }) },

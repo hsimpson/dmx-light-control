@@ -36,6 +36,8 @@ The **Functions** tab lists all functions of the project, sequences and [RGB mat
 - **Steps**: the number of steps of a sequence. It is empty for an RGB matrix.
 - The pencil icon (**Edit function**) opens the function in its editor. The trash icon (**Delete function**) deletes it.
 
+Type part of a name into **Filter functions** to list only the functions whose name contains it. Upper and lower case do not matter. Clear the field to see all functions again.
+
 Click **Add function** and choose **Sequence** or **RGB Matrix** to create a function.
 
 ### Delete a function
