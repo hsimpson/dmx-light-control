@@ -1,5 +1,39 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { mockGraphql, mockedProject } from './graphql-mock';
+
+const LIST_LENGTH = 60;
+
+/** Fills the mocked project through the intercepted GraphQL route; needs a loaded page. */
+const seedLongLists = async (page: Page) =>
+  page.evaluate(
+    async ({ projectPublicId, length }) => {
+      const send = async (operationName: string, input: Record<string, unknown>) =>
+        fetch('/graphql', { method: 'POST', body: JSON.stringify({ operationName, variables: { input } }) });
+      for (let index = 1; index <= length; index++) {
+        await send('AddProjectFunction', { projectPublicId, name: `Function ${index}` });
+        await send('AddProjectFixture', { projectPublicId, startAddress: index });
+      }
+    },
+    { projectPublicId: mockedProject.publicId, length: LIST_LENGTH },
+  );
+
+const scrollToEnd = async (page: Page) => {
+  await page.getByRole('tabpanel').hover();
+  await page.mouse.wheel(0, 10_000);
+};
+
+/** Elements in the open tab, the panel included, that the user can scroll vertically. */
+const verticalScrollers = async (page: Page) =>
+  page
+    .getByRole('tabpanel')
+    .evaluate(
+      panel =>
+        [panel, ...panel.querySelectorAll('*')].filter(
+          element =>
+            element.scrollHeight > element.clientHeight + 1 &&
+            ['auto', 'scroll'].includes(getComputedStyle(element).overflowY),
+        ).length,
+    );
 
 test.describe('project detail', () => {
   test.beforeEach(async ({ page }) => {
@@ -63,4 +97,45 @@ test.describe('project detail', () => {
     await expect(page.getByRole('tab', { name: 'Page 1' })).toBeVisible();
     await expect(page.getByTestId('virtual-console-canvas')).toBeVisible();
   });
+
+  for (const tab of ['functions', 'fixtures']) {
+    test(`scrolls a long ${tab} list to its last row with a single scrollbar`, async ({ page }) => {
+      await page.goto(`/de/project/${mockedProject.publicId}/${tab}`);
+      await seedLongLists(page);
+      await page.reload();
+      const rows = page.getByRole('tabpanel').locator('tbody').getByRole('row');
+      await expect(rows).toHaveCount(LIST_LENGTH);
+
+      await scrollToEnd(page);
+
+      await expect(rows.last()).toBeInViewport({ ratio: 1 });
+      expect(await verticalScrollers(page)).toBe(1);
+    });
+  }
+
+  test('scrolls the universe to its last channel', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.goto(`/de/project/${mockedProject.publicId}/universe`);
+    const lastChannel = page.getByTestId('universe-channel-512');
+    await expect(lastChannel).toBeAttached();
+
+    await scrollToEnd(page);
+
+    await expect(lastChannel).toBeInViewport({ ratio: 1 });
+  });
+
+  for (const [tab, content] of [
+    ['3d', 'canvas'],
+    ['console', '[data-testid=virtual-console-canvas]'],
+  ] as const) {
+    test(`keeps the ${tab} tab at full height without a scrollbar on the panel`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      await page.goto(`/de/project/${mockedProject.publicId}/${tab}`);
+      const panel = page.locator('[role=tabpanel]:visible').first();
+      await expect(panel.locator(content).first()).toBeVisible();
+
+      await expect(panel).toHaveCSS('overflow-y', 'hidden');
+      await expect(panel).toBeInViewport({ ratio: 1 });
+    });
+  }
 });
