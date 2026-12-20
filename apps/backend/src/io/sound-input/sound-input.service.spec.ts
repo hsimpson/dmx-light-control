@@ -9,6 +9,8 @@ const { audio } = vi.hoisted(() => {
     deviceId: number;
     nChannels: number;
     sampleRate: number;
+    frames: number;
+    flags: number;
     onInput: (pcm: Buffer) => void;
     onError: (type: number, message: string) => void;
   };
@@ -31,15 +33,15 @@ const { audio } = vi.hoisted(() => {
       input: { deviceId: number; nChannels: number },
       _format: number,
       sampleRate: number,
-      _frames: number,
+      frames: number,
       _name: string,
       onInput: (pcm: Buffer) => void,
       _onOutput: null,
-      _flags: number,
+      flags: number,
       onError: (type: number, message: string) => void,
     ): void {
       if (state.openFailure) throw state.openFailure;
-      state.stream = { ...input, sampleRate, onInput, onError };
+      state.stream = { ...input, sampleRate, frames, flags, onInput, onError };
       state.opened++;
     }
     public isStreamOpen(): boolean {
@@ -57,7 +59,7 @@ vi.mock('audify', () => ({
   RtAudio: audio.FakeRtAudio,
   RtAudioApi: { LINUX_PULSE: 4 },
   RtAudioFormat: { RTAUDIO_SINT16: 2 },
-  RtAudioStreamFlags: { RTAUDIO_MINIMIZE_LATENCY: 2 },
+  RtAudioStreamFlags: { RTAUDIO_MINIMIZE_LATENCY: 2, RTAUDIO_SCHEDULE_REALTIME: 8 },
   RtAudioErrorType: { WARNING: 0, DEBUG_WARNING: 1, DRIVER_ERROR: 8 },
 }));
 
@@ -111,6 +113,14 @@ describe('SoundInputService', () => {
   afterEach(() => {
     service.onModuleDestroy();
     vi.useRealTimers();
+  });
+
+  it('GIVEN a sound input WHEN opened THEN the block size is fixed and not left to the driver', () => {
+    service.sync({ handle: 'StreamCam', channels: 1 });
+
+    expect(audio.state.stream?.frames).toBe(1024);
+    // 8 = realtime scheduling. MINIMIZE_LATENCY (2) would let CoreAudio pick its own block size.
+    expect(audio.state.stream?.flags).toBe(8);
   });
 
   it('GIVEN a kick right after a level emit WHEN captured THEN the beat is not held back by the meter throttle', () => {
