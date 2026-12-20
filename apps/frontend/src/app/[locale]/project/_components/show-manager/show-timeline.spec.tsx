@@ -249,6 +249,25 @@ describe('ShowTimeline', () => {
     expect(lastChange()?.lightTracks[0]?.clips[0]?.durationMs).toBe(100);
   });
 
+  it.each([
+    { where: 'far from beats', deltaPx: 50, shiftKey: false, startMs: 1500, durationMs: 500 },
+    { where: 'near a beat', deltaPx: -93, shiftKey: false, startMs: 0, durationMs: 2000 },
+    { where: 'near a beat with Shift held', deltaPx: -93, shiftKey: true, startMs: 70, durationMs: 1930 },
+    { where: 'before the timeline start', deltaPx: -500, shiftKey: true, startMs: 0, durationMs: 2000 },
+    { where: 'past the right edge', deltaPx: 500, shiftKey: false, startMs: 1900, durationMs: 100 },
+  ])(
+    'GIVEN a light clip ending at 2 s WHEN its left edge is dragged $where THEN it starts at $startMs ms and still ends at 2 s',
+    ({ deltaPx, shiftKey, startMs, durationMs }) => {
+      const { onSelect, lastChange } = renderTimeline();
+
+      fireEvent.pointerDown(screen.getByTestId('show-clip-resize-start'), { clientX: 0 });
+      fireEvent.pointerMove(window, { clientX: deltaPx, shiftKey });
+
+      expect(onSelect).toHaveBeenCalledWith({ kind: 'light', id: 'clip-1' });
+      expect(lastChange()?.lightTracks[0]?.clips[0]).toMatchObject({ startMs, durationMs });
+    },
+  );
+
   it('GIVEN an audio clip WHEN dragged THEN it moves on the audio track and its beats with it', () => {
     const { onSelect, lastChange } = renderTimeline();
     const clip = screen.getByRole('button', { name: 'intro.mp3' });
