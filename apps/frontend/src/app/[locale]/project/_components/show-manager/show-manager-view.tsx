@@ -29,6 +29,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
+  ArrowSquareOutIcon,
   FlagIcon,
   MagnifyingGlassMinusIcon,
   MagnifyingGlassPlusIcon,
@@ -38,6 +39,7 @@ import {
   RowsPlusBottomIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
+import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import {
   addCue,
@@ -80,6 +82,7 @@ const sameShow = (a: ShowDocument, b: ShowDocument) =>
 
 const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
   const { t } = useTranslation();
+  const { locale } = useParams<{ locale: string }>();
   const showsQuery = { query: GetShowsDocument, variables: { projectPublicId } };
   const { data, loading, refetch } = useQuery(GetShowsDocument, { variables: { projectPublicId } });
   const { data: projectData } = useQuery(GetProjectDocument, { variables: { publicId: projectPublicId } });
@@ -410,6 +413,17 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
                 if (value) edit(updateLightClip(draft, selectedClip.id, { functionPublicId: value }));
               }}
             />
+            {/* A new tab keeps unsaved show changes. */}
+            <Button
+              component="a"
+              href={`/${locale}/project/${projectPublicId}/functions/${selectedClip.functionPublicId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="default"
+              leftSection={<ArrowSquareOutIcon />}
+            >
+              {t({ id: 'ShowManager.openFunction', defaultMessage: 'Open function' })}
+            </Button>
             <Switch
               label={t({ id: 'ShowManager.followBeat', defaultMessage: 'Follow beat' })}
               checked={selectedClip.followBeat}

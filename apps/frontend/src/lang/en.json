@@ -491,6 +491,7 @@
   "ShowManager.jumpToCue": "Jump to {name}",
   "ShowManager.name": "Name",
   "ShowManager.nextCue": "Next: {name} in {time}",
+  "ShowManager.openFunction": "Open function",
   "ShowManager.pause": "Pause",
   "ShowManager.play": "Play",
   "ShowManager.position": "Position",

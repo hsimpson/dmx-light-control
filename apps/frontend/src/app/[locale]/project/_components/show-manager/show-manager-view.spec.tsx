@@ -8,13 +8,17 @@ import {
 import { mockGetProjectResult } from '@/testhelpers/mock-project-dto';
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ShowManagerView from './show-manager-view';
 
 const socket = vi.hoisted(() => ({ playShow: vi.fn(), pauseShow: vi.fn(), stopShow: vi.fn() }));
 
 vi.mock('@/lib/dmx/dmx-socket-connector', () => ({
   getDmxWebsocketClient: () => socket,
+}));
+
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ locale: 'en', publicId: 'proj-1' }),
 }));
 
 const SHOW_ID = '5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b';
@@ -71,10 +75,14 @@ const showsQuery = (shows: unknown[]) => ({
 
 const projectQuery = {
   request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
-  result: mockGetProjectResult({ projectFunctions: [chase] }),
+  result: mockGetProjectResult({ projectFunctions: [chase, { ...chase, publicId: 'fn-2', name: 'Wash' }] }),
 };
 
 describe('ShowManagerView', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
   afterEach(() => {
     resetDmxStore();
     vi.clearAllMocks();
@@ -168,6 +176,33 @@ describe('ShowManagerView', () => {
     expect(field('Start')).toHaveValue('0:00.500');
     expect(field('Duration')).toHaveValue('0:04.000');
     expect(field('End')).toHaveValue('0:04.500');
+  });
+
+  it('GIVEN a show WHEN a clip is selected THEN its function can be opened in a new tab', async () => {
+    renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [showsQuery([show]), projectQuery],
+    });
+    const clip = await screen.findByRole('button', { name: 'Chase' });
+    expect(screen.queryByRole('link', { name: 'Open function' })).not.toBeInTheDocument();
+
+    fireEvent.pointerDown(clip);
+
+    const link = await screen.findByRole('link', { name: 'Open function' });
+    expect(link).toHaveAttribute('href', '/en/project/proj-1/functions/fn-1');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('GIVEN a selected clip WHEN its function is changed but not saved THEN the new function is opened', async () => {
+    const { user } = await selectClip();
+
+    await user.click(screen.getByRole('combobox', { name: 'Function' }));
+    await user.click(await screen.findByRole('option', { name: 'Wash', hidden: true }));
+
+    expect(screen.getByRole('link', { name: 'Open function' })).toHaveAttribute(
+      'href',
+      '/en/project/proj-1/functions/fn-2',
+    );
+    expect(screen.getByText('Unsaved changes play after saving')).toBeInTheDocument();
   });
 
   it('GIVEN a selected clip WHEN a start is typed THEN the clip moves and keeps its duration', async () => {

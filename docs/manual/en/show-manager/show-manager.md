@@ -77,6 +77,7 @@ Click a clip to change it:
 ![Settings of a clip](images/show-manager-clip.png)
 
 - **Function**: the function the clip plays.
+- **Open function** opens that function in its editor, in a new browser tab. The show stays open with its unsaved changes. Changes you save in the editor apply the next time the function starts. After renaming a function, save the show and reload its tab to see the new name.
 - **Follow beat** (on for new clips): the function starts dark and takes one step on every beat inside the clip. Off: the function runs from the start of the clip with its own timing.
 - **Remove clip**, or the Delete key, deletes the clip.
 - **Start**, **Duration** and **End** show the clip's times to the millisecond and follow the clip while you drag it. Type a time as `m:ss.mmm`, for example `0:11.586` (a comma works too), and press Enter or leave the field; Escape discards it. **Start** moves the clip and keeps its length, **Duration** and **End** change its length and keep its start. A clip is at least 0.1 s long, and times go up to 12 hours. Typed times do not snap to beat lines.
