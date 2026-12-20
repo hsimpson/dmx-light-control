@@ -53,7 +53,7 @@ type SelectionKind = 'light' | 'audio' | 'cue';
 export type ShowSelection = { kind: SelectionKind; id: string } | null;
 
 type Drag = {
-  kind: 'move' | 'resize' | 'audio' | 'scrub' | 'cue';
+  kind: 'move' | 'resize' | 'resizeStart' | 'audio' | 'scrub' | 'cue';
   id: string;
   originX: number;
   startMs: number;
@@ -128,6 +128,12 @@ const ShowTimeline = ({
     if (trackId) onSelectTrack(trackId);
   };
 
+  const resizeClipStart = (drag: Drag, place: (ms: number) => number, deltaMs: number) => {
+    const endMs = drag.startMs + drag.durationMs;
+    const startMs = Math.round(Math.max(0, Math.min(endMs - SHOW_MIN_CLIP_MS, place(drag.startMs + deltaMs))));
+    onChange(updateLightClip(show, drag.id, { startMs, durationMs: endMs - startMs }));
+  };
+
   /** `free` (Shift held) places at the pointer instead of snapping to a beat. */
   const dragTo = (clientX: number, clientY: number, free: boolean) => {
     const drag = dragRef.current;
@@ -144,6 +150,8 @@ const ShowTimeline = ({
       onChange(moveAudioClip(show, drag.id, place(drag.startMs + deltaMs, others)));
     } else if (drag.kind === 'move') {
       moveClip(drag, place, deltaMs, clientX, clientY);
+    } else if (drag.kind === 'resizeStart') {
+      resizeClipStart(drag, place, deltaMs);
     } else {
       const endMs = place(drag.startMs + drag.durationMs + deltaMs);
       onChange(
@@ -423,6 +431,18 @@ const ShowTimeline = ({
                       onSelect({ kind: 'light', id: clip.id });
                       startDrag(
                         { kind: 'resize', id: clip.id, startMs: clip.startMs, durationMs: clip.durationMs },
+                        event,
+                      );
+                    }}
+                  />
+                  <div
+                    className={classes.resizeStart}
+                    aria-hidden
+                    data-testid="show-clip-resize-start"
+                    onPointerDown={event => {
+                      onSelect({ kind: 'light', id: clip.id });
+                      startDrag(
+                        { kind: 'resizeStart', id: clip.id, startMs: clip.startMs, durationMs: clip.durationMs },
                         event,
                       );
                     }}

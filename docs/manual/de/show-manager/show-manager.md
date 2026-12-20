@@ -63,7 +63,7 @@ Cues gehören zur Show, nicht zu einem Audio-Clip: Verschieben oder Entfernen vo
 
 1. Klicken Sie auf **Lichtspur hinzufügen**. Klicken Sie auf einen Spurnamen, um die Spur auszuwählen.
 2. Klicken Sie auf **Funktion hinzufügen**: Auf der ausgewählten Spur erscheint am roten Abspielkopf ein Clip von 8 s mit der ersten Funktion des Projekts.
-3. Ziehen Sie einen Clip, um ihn zu verschieben, auch auf eine andere Lichtspur, und ziehen Sie seinen rechten Rand, um ihn länger oder kürzer zu machen. Clip-Ränder rasten an einer nahen Beat-Linie ein. Halten Sie beim Ziehen Umschalt gedrückt, um ihn frei zu platzieren, ohne Einrasten.
+3. Ziehen Sie einen Clip, um ihn zu verschieben, auch auf eine andere Lichtspur, und ziehen Sie seinen linken oder rechten Rand, um ihn länger oder kürzer zu machen; der andere Rand bleibt, wo er ist. Clip-Ränder rasten an einer nahen Beat-Linie ein. Halten Sie beim Ziehen Umschalt gedrückt, um ihn frei zu platzieren, ohne Einrasten.
 4. Klicken Sie auf **Speichern**.
 
 Mit der Tastatur drücken Sie Tab, bis ein Clip den Fokus hat. Dann verschiebt ←/→ ihn um einen Schritt des Zeitlineals, Umschalt+←/→ macht ihn kürzer oder länger und ↑/↓ verschiebt ihn auf die Lichtspur darüber oder darunter. Pfeiltasten rasten nicht an Beat-Linien ein.

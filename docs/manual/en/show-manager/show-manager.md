@@ -63,7 +63,7 @@ Cues belong to the show, not to an audio clip: moving or removing audio leaves t
 
 1. Click **Add light track**. Click a track name to select the track.
 2. Click **Add function**: a clip of 8 s with the project's first function appears on the selected track at the red playhead.
-3. Drag a clip to move it, also onto another light track, and drag its right edge to make it longer or shorter. Clip edges snap to a beat line close by. Hold Shift while dragging to place it freely, without snapping.
+3. Drag a clip to move it, also onto another light track, and drag its left or right edge to make it longer or shorter; the other edge stays in place. Clip edges snap to a beat line close by. Hold Shift while dragging to place it freely, without snapping.
 4. Click **Save**.
 
 With the keyboard, press Tab until a clip has focus. Then ←/→ moves it by one step of the time ruler, Shift+←/→ makes it shorter or longer, and ↑/↓ moves it to the light track above or below. Arrow keys do not snap to beat lines.
