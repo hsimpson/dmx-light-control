@@ -31,6 +31,7 @@ Nutzen Sie die Tasten im ausgekoppelten Fenster (das Symbol **Auskoppeln** im Be
 - Ziehen oder klicken Sie auf der Zeitleiste oder bewegen Sie sie mit den Pfeiltasten, um zu springen: Die Show spielt ab der Stelle, an der Sie loslassen, auch wenn sie pausiert oder gestoppt ist.
 - Die gelben Linien auf der Zeitleiste sind die [Cues](../show-manager/show-manager.md#cues) der Show. Darunter hat jeder Cue eine Schaltfläche mit seinem Namen; klicken Sie darauf, um die Show ab diesem Cue abzuspielen. Die Schaltfläche des zuletzt passierten Cues ist hervorgehoben.
 - Läuft die Show oder ist sie pausiert, nennt **Als Nächstes: … in …** hinter den Zeiten den nächsten Cue und zählt bis zu ihm herunter.
+- Spielen Lichtspuren wegen [Solo oder Stumm](../show-manager/show-manager.md#solo-und-stumm) im Show-Manager nicht, nennt ein gelber Hinweis ihre Anzahl, zum Beispiel **1 von 3 Lichtspuren stumm**. Ändern können Sie das nur im Show-Manager.
 - Eine dem Steuerelement zugewiesene MIDI-Taste wirkt wie Abspielen und Pause in einem: Ein Druck spielt seine Show ab oder pausiert sie, während sie läuft. Ihre LED leuchtet, solange die Show läuft.
 
 Die Show läuft auf dem Server, daher zeigen alle offenen Konsolen, das ausgekoppelte Fenster und der Show-Manager dieselbe Position. Die Regeln der Wiedergabe stehen auf der Seite [Show-Manager](../show-manager/show-manager.md#show-abspielen).

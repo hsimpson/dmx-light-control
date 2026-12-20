@@ -148,6 +148,24 @@ describe('DmxWebsocketClient', () => {
     client.disconnect();
   });
 
+  it('GIVEN an open socket WHEN a track is soloed THEN it is sent and the state of all tracks is kept', () => {
+    const store = createDmxStore();
+    const client = new DmxWebsocketClient(store, 'ws://localhost/dmx', FakeWebSocket);
+    client.connect();
+    const socket = FakeWebSocket.instances[0];
+    socket?.open();
+
+    client.setShowTrack('track-1', { solo: true, muted: false });
+    socket?.receive({ type: 'showTracks', solo: ['track-1', 7], muted: ['track-2'] });
+    socket?.receive({ type: 'showTracks', solo: 'broken', muted: [] });
+
+    expect(socket?.sent.map((raw): unknown => JSON.parse(raw))).toEqual([
+      { type: 'showTrack', trackId: 'track-1', solo: true, muted: false },
+    ]);
+    expect(store.getState().showTracks).toEqual({ solo: ['track-1'], muted: ['track-2'] });
+    client.disconnect();
+  });
+
   it('queues set until a snapshot arrives, then flushes automatically', () => {
     const store = createDmxStore();
     const client = new DmxWebsocketClient(store, 'ws://localhost/dmx', FakeWebSocket);

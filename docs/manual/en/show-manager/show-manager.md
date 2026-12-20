@@ -12,6 +12,7 @@ The **Show manager** tab builds timed light shows to music. A show is a timeline
   - [Beat lines](#beat-lines)
   - [Cue points](#cue-points)
 - [Light tracks](#light-tracks)
+  - [Solo and mute](#solo-and-mute)
   - [Clip settings](#clip-settings)
   - [Overlapping clips](#overlapping-clips)
 - [Play a show](#play-a-show)
@@ -69,6 +70,19 @@ Cues belong to the show, not to an audio clip: moving or removing audio leaves t
 With the keyboard, press Tab until a clip has focus. Then ←/→ moves it by one step of the time ruler, Shift+←/→ makes it shorter or longer, and ↑/↓ moves it to the light track above or below. Arrow keys do not snap to beat lines.
 
 Click a track name without a clip selected to rename the track (**Track name**) or delete it (**Remove track**). Use the magnifier icons or the mouse wheel over the timeline to zoom it in and out; the wheel keeps the spot under the pointer in place. Hold Shift while turning the wheel to scroll sideways. Zoomed in far, the time ruler marks steps down to 10 ms and shows times as `m:ss.mmm`, for example `0:11.570`.
+
+### Solo and mute
+
+The buttons below a track name choose which light tracks play, for example to check one track on its own:
+
+- **S** (solo): only soloed tracks play. You can solo several tracks.
+- **M** (mute): the track does not play, even if it is soloed.
+
+Tracks that do not play are dimmed. The buttons take effect at once, also while the show plays; the music keeps playing. While the show is paused, its lights stay frozen and the change applies when you click **Play**.
+
+- Muting stops the track's functions as if their clips had ended, including **Fade out on stop**. A function that also runs on another track that plays keeps running.
+- Unmuting in the middle of a clip starts its function there: with **Follow beat** on the step it would have reached, otherwise from its first step.
+- Solo and mute are not saved with the show or exported. They apply in all open windows and when the show is played from the virtual console, until you open another project or the server restarts.
 
 ### Clip settings
 

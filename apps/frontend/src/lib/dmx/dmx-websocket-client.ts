@@ -66,6 +66,11 @@ export class DmxWebsocketClient {
     this.send({ type: 'showStop' });
   }
 
+  /** Solo and mute of one light track; the backend applies it at once and tells every window. */
+  public setShowTrack(trackId: string, state: { solo: boolean; muted: boolean }): void {
+    this.send({ type: 'showTrack', trackId, ...state });
+  }
+
   public setChannels(values: DmxChannelUpdate[]): void {
     if (values.length === 0) {
       return;
@@ -128,6 +133,8 @@ export class DmxWebsocketClient {
       portName?: unknown;
       message?: unknown;
       levels?: unknown;
+      solo?: unknown;
+      muted?: unknown;
     };
     if (message.type === 'snapshot' && Array.isArray(message.channels)) {
       this.store.getState().applySnapshot(message.channels as number[]);
@@ -164,8 +171,12 @@ export class DmxWebsocketClient {
       if (state) this.store.getState().setShowPlayback(state);
       return;
     }
+    if (message.type === 'showTracks' && Array.isArray(message.solo) && Array.isArray(message.muted)) {
+      this.store.getState().setShowTracks({ solo: onlyStrings(message.solo), muted: onlyStrings(message.muted) });
+      return;
+    }
     if (message.type === 'functionState' && Array.isArray(message.running)) {
-      this.store.getState().setRunningFunctionIds(message.running.filter((id): id is string => typeof id === 'string'));
+      this.store.getState().setRunningFunctionIds(onlyStrings(message.running));
       return;
     }
     if (message.type === 'controlState' && typeof message.values === 'object' && message.values !== null) {
@@ -212,6 +223,10 @@ export class DmxWebsocketClient {
       this.reconnectTimer = undefined;
     }
   }
+}
+
+function onlyStrings(values: unknown[]): string[] {
+  return values.filter((value): value is string => typeof value === 'string');
 }
 
 function parseAudioBpm(bpm: unknown): Record<string, number> {

@@ -1,10 +1,12 @@
 'use client';
 
+import { useDmxStore } from '@/lib/dmx/dmx-store';
 import { useTranslation } from '@/lib/i18n/use-translation';
 import { GetShowsDocument } from '@/shared/types/graphql/graphql';
 import { skipToken, useQuery } from '@apollo/client/react';
-import { Stack, Text } from '@mantine/core';
+import { Badge, Group, Stack, Text } from '@mantine/core';
 import { useParams } from 'next/navigation';
+import { audibleTrackIds } from '../show-manager/show-document';
 import ShowTransport from '../show-manager/show-transport';
 import { controlFontStyle } from '../virtual-console-fonts';
 import type { VirtualConsoleControlProperties } from './virtual-console-control-properties';
@@ -18,6 +20,9 @@ const ShowControl = ({ control, mode, selected = false }: Omit<VirtualConsoleCon
     projectPublicId && control.showPublicId ? { variables: { projectPublicId } } : skipToken,
   );
   const show = data?.shows.find(candidate => candidate.publicId === control.showPublicId);
+  const showTracks = useDmxStore(state => state.showTracks);
+  const lightTracks = show?.lightTracks ?? [];
+  const silentCount = lightTracks.length - audibleTrackIds(lightTracks, showTracks).size;
 
   return (
     <Stack
@@ -37,9 +42,22 @@ const ShowControl = ({ control, mode, selected = false }: Omit<VirtualConsoleCon
       }}
       data-testid="virtual-console-show"
     >
-      <Text inherit truncate>
-        {show?.name}
-      </Text>
+      <Group gap="xs" wrap="nowrap">
+        <Text inherit truncate>
+          {show?.name}
+        </Text>
+        {silentCount > 0 ? (
+          <Badge color="yellow" autoContrast tt="none" miw={0}>
+            {t(
+              {
+                id: 'ProjectDetail.virtualConsole.mutedTracks',
+                defaultMessage: '{count} of {total} light tracks muted',
+              },
+              { count: silentCount, total: lightTracks.length },
+            )}
+          </Badge>
+        ) : null}
+      </Group>
       {control.showPublicId ? (
         <ShowTransport
           showPublicId={control.showPublicId}

@@ -1,3 +1,4 @@
+import type { ShowTracksState } from '@/lib/dmx/dmx-store';
 import type { ShowFieldsFragment, UpdateShowInput } from '@/shared/types/graphql/graphql';
 
 export type ShowDocument = ShowFieldsFragment;
@@ -35,6 +36,13 @@ export const removeLightTrack = (show: ShowDocument, trackId: string): ShowDocum
   ...show,
   lightTracks: show.lightTracks.filter(track => track.id !== trackId),
 });
+
+/** The tracks that play; same rule as `audibleTracks` in the backend: mute wins, and any solo silences the rest. */
+export const audibleTrackIds = (tracks: readonly { id: string }[], { solo, muted }: ShowTracksState): Set<string> => {
+  const ids = tracks.map(track => track.id);
+  const anySolo = ids.some(id => solo.includes(id));
+  return new Set(ids.filter(id => !muted.includes(id) && (!anySolo || solo.includes(id))));
+};
 
 export const addLightClip = (show: ShowDocument, trackId: string, clip: ShowLightClip): ShowDocument => ({
   ...show,

@@ -16,10 +16,10 @@ test.describe('show manager', () => {
     await expect(page.getByRole('combobox', { name: 'Show' })).toHaveValue('Opener');
 
     await page.getByRole('button', { name: 'Lichtspur hinzufügen' }).click();
-    await expect(page.getByRole('button', { name: 'Spur 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Spur 1', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
     await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Spur 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Spur 1', exact: true })).toBeVisible();
   });
 });

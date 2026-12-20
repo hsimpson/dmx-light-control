@@ -1,5 +1,6 @@
 'use client';
 
+import { useDmxStore } from '@/lib/dmx/dmx-store';
 import { useTranslation } from '@/lib/i18n/use-translation';
 import {
   useEffect,
@@ -12,6 +13,7 @@ import {
   type PointerEvent,
 } from 'react';
 import {
+  audibleTrackIds,
   formatShowTime,
   formatShowTimeMs,
   moveAudioClip,
@@ -29,6 +31,7 @@ import {
   type ShowLightClip,
 } from './show-document';
 import classes from './show-timeline.module.css';
+import ShowTrackLabel from './show-track-label';
 
 /** Same as the label column in show-timeline.module.css. */
 const LABEL_WIDTH_PX = 140;
@@ -99,6 +102,8 @@ const ShowTimeline = ({
   const [viewport, setViewport] = useState({ left: 0, width: 0 });
   const markerMs = scrubMs ?? playheadMs;
   const beatsMs = showBeatsMs(show);
+  const showTracks = useDmxStore(state => state.showTracks);
+  const audible = audibleTrackIds(show.lightTracks, showTracks);
   const isSelected = (kind: SelectionKind, id: string) => selection?.kind === kind && selection.id === id;
   const toPx = (ms: number) => (ms / MS_PER_SECOND) * pixelsPerSecond;
   const toMs = (px: number) => (px / pixelsPerSecond) * MS_PER_SECOND;
@@ -384,21 +389,19 @@ const ShowTimeline = ({
         </div>
         {show.lightTracks.map((track, trackIndex) => (
           <div key={track.id} className={classes.row}>
-            <div
-              role="button"
-              tabIndex={0}
-              className={`${classes.label} ${track.id === selectedTrackId ? classes.labelSelected : ''}`}
-              aria-pressed={track.id === selectedTrackId}
-              onClick={() => {
+            <ShowTrackLabel
+              track={track}
+              selected={track.id === selectedTrackId}
+              onSelect={() => {
                 onSelectTrack(track.id);
               }}
-              onKeyDown={onActivate(() => {
-                onSelectTrack(track.id);
-              })}
+            />
+            <div
+              className={`${classes.lane} ${audible.has(track.id) ? '' : classes.laneSilent}`}
+              data-track-id={track.id}
+              data-silent={!audible.has(track.id)}
+              data-testid="show-light-lane"
             >
-              {track.name}
-            </div>
-            <div className={classes.lane} data-track-id={track.id}>
               {track.clips.map(clip => (
                 <div
                   key={clip.id}
