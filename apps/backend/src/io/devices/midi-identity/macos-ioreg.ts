@@ -1,5 +1,7 @@
-import { parse, type PlistObject, type PlistValue } from 'plist';
+import { parse, type PlistValue } from 'plist';
 import { normalizeUsbId, type UsbIdentity } from '../usb-identity';
+
+type PlistDict = Record<string, PlistValue>;
 
 /** `ioreg -a -r -d 1 -c IOUSBHostDevice` prints a plist array with one dictionary per USB device. */
 export const IOREG_ARGS = ['-a', '-r', '-d', '1', '-c', 'IOUSBHostDevice'];
@@ -24,8 +26,14 @@ export function parseIoregUsbDevices(xml: string): UsbIdentity[] {
   });
 }
 
-function isDict(value: PlistValue): value is PlistObject {
-  return typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date) && !Buffer.isBuffer(value);
+function isDict(value: PlistValue): value is PlistDict {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !(value instanceof Date) &&
+    !(value instanceof Uint8Array)
+  );
 }
 
 function text(value: PlistValue | undefined): string | null {
