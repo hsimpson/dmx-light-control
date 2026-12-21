@@ -7,7 +7,7 @@ import {
 } from '@/shared/types/graphql/graphql';
 import { mockGetProjectResult } from '@/testhelpers/mock-project-dto';
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ShowManagerView from './show-manager-view';
 
@@ -252,6 +252,234 @@ describe('ShowManagerView', () => {
 
     expect(field('Start')).toHaveValue('0:00.500');
     expect(field('End')).toHaveValue('0:04.500');
+  });
+
+  const undo = (target: Element = document.body) => fireEvent.keyDown(target, { key: 'z', ctrlKey: true });
+  const redo = () => fireEvent.keyDown(document.body, { key: 'y', metaKey: true });
+  const unsaved = () => screen.queryByText('Unsaved changes play after saving');
+
+  it('GIVEN two typed edits WHEN undone and redone THEN the clip steps back and forth through them', async () => {
+    const { user, field } = await selectClip();
+    await retype(user, field('Start'), '0:02{Enter}');
+    await retype(user, field('Duration'), '0:01{Enter}');
+
+    undo();
+    expect(field('Duration')).toHaveValue('0:04.000');
+    expect(field('Start')).toHaveValue('0:02.000');
+    undo();
+    expect(field('Start')).toHaveValue('0:00.500');
+    expect(unsaved()).not.toBeInTheDocument();
+
+    redo();
+    redo();
+    expect(field('Start')).toHaveValue('0:02.000');
+    expect(field('Duration')).toHaveValue('0:01.000');
+  });
+
+  it('GIVEN a clip dragged over several pointer moves WHEN undone once THEN it is back where the drag began', async () => {
+    const { field } = await selectClip();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Chase' }), { clientX: 0 });
+    fireEvent.pointerMove(window, { clientX: 40, shiftKey: true });
+    fireEvent.pointerMove(window, { clientX: 80, shiftKey: true });
+    fireEvent.pointerUp(window);
+    expect(field('Start')).toHaveValue('0:02.500');
+
+    undo();
+
+    expect(field('Start')).toHaveValue('0:00.500');
+    expect(unsaved()).not.toBeInTheDocument();
+  });
+
+  it('GIVEN an undone edit WHEN a new edit is made THEN redo does nothing', async () => {
+    const { user, field } = await selectClip();
+    await retype(user, field('Start'), '0:02{Enter}');
+    undo();
+
+    await retype(user, field('Duration'), '0:01{Enter}');
+    redo();
+
+    expect(field('Start')).toHaveValue('0:00.500');
+    expect(field('Duration')).toHaveValue('0:01.000');
+  });
+
+  it('GIVEN an edit WHEN Ctrl+Z is pressed in a text field THEN the show edit stays', async () => {
+    const { user, field } = await selectClip();
+    await retype(user, field('Start'), '0:02{Enter}');
+
+    undo(field('Duration'));
+
+    expect(field('Start')).toHaveValue('0:02.000');
+  });
+
+  it('GIVEN an edit on one show WHEN another show is selected THEN undo does nothing there', async () => {
+    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [showsQuery([show, { ...show, publicId: 'show-2', name: 'Finale' }]), projectQuery],
+    });
+    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Chase' }));
+    await retype(user, await screen.findByRole('textbox', { name: 'Start' }), '0:02{Enter}');
+    // Cancel is a step too; it leaves the draft clean, so the show list unlocks.
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('combobox', { name: 'Show' }));
+    await user.click(await screen.findByRole('option', { name: 'Finale', hidden: true }));
+
+    undo();
+
+    expect(unsaved()).not.toBeInTheDocument();
+  });
+
+  const dragBy = (element: HTMLElement, ...stepsPx: number[]) => {
+    fireEvent.pointerDown(element, { clientX: 0 });
+    for (const px of stepsPx) fireEvent.pointerMove(window, { clientX: px, shiftKey: true });
+    fireEvent.pointerUp(window);
+  };
+
+  it('GIVEN a dragged cue WHEN undone THEN it is back where the drag began', async () => {
+    renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [
+        showsQuery([{ ...show, cues: [{ __typename: 'ShowCueDto', id: 'cue-1', name: 'Drop', ms: 3000 }] }]),
+        projectQuery,
+      ],
+    });
+    const cue = await screen.findByRole('button', { name: 'Drop' });
+    dragBy(cue, 40, 80);
+    expect(cue).toHaveStyle({ left: '200px' });
+
+    undo();
+
+    expect(screen.getByRole('button', { name: 'Drop' })).toHaveStyle({ left: '120px' });
+  });
+
+  it('GIVEN a dragged audio clip WHEN undone THEN it is back where the drag began', async () => {
+    renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [showsQuery([show]), projectQuery],
+    });
+    dragBy(await screen.findByRole('button', { name: 'intro.mp3' }), 40, 80);
+    expect(unsaved()).toBeInTheDocument();
+
+    undo();
+
+    expect(unsaved()).not.toBeInTheDocument();
+  });
+
+  it('GIVEN cancelled edits WHEN undone THEN the edits are back', async () => {
+    const { user, field } = await selectClip();
+    await retype(user, field('Start'), '0:02{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(unsaved()).not.toBeInTheDocument();
+
+    undo();
+
+    expect(unsaved()).toBeInTheDocument();
+  });
+
+  it('GIVEN a saved edit WHEN undone THEN the show has unsaved changes again', async () => {
+    const moved = {
+      ...show,
+      lightTracks: show.lightTracks.map(track => ({
+        ...track,
+        clips: track.clips.map(clip => ({ ...clip, startMs: 2000 })),
+      })),
+    };
+    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [
+        showsQuery([show]),
+        projectQuery,
+        {
+          request: {
+            query: UpdateShowDocument,
+            variables: {
+              input: {
+                publicId: SHOW_ID,
+                name: 'Opening',
+                lightTracks: [
+                  {
+                    id: 'track-1',
+                    name: 'Front',
+                    clips: [
+                      { id: 'clip-1', functionPublicId: 'fn-1', startMs: 2000, durationMs: 4000, followBeat: true },
+                    ],
+                  },
+                ],
+                audioClips: [{ publicId: 'audio-1', startMs: 0 }],
+                cues: [],
+              },
+            },
+          },
+          result: { data: { updateShow: moved } },
+        },
+        showsQuery([moved]),
+      ],
+    });
+    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Chase' }));
+    await retype(user, await screen.findByRole('textbox', { name: 'Start' }), '0:02{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(unsaved()).not.toBeInTheDocument();
+    });
+
+    undo();
+
+    expect(unsaved()).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('0:00.500');
+  });
+
+  it('GIVEN an edit and then a rename WHEN undone THEN the new name is kept', async () => {
+    const renamed = { ...show, name: 'Finale' };
+    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [
+        showsQuery([show]),
+        projectQuery,
+        {
+          request: { query: UpdateShowDocument, variables: { input: { publicId: SHOW_ID, name: 'Finale' } } },
+          result: { data: { updateShow: renamed } },
+        },
+        showsQuery([renamed]),
+      ],
+    });
+    await user.click(await screen.findByRole('button', { name: 'Add light track' }));
+    await user.click(screen.getByRole('button', { name: 'Rename show' }));
+    await retype(user, await screen.findByLabelText('Name'), 'Finale');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    undo();
+    await user.click(screen.getByRole('button', { name: 'Rename show' }));
+
+    expect(await screen.findByLabelText('Name')).toHaveValue('Finale');
+  });
+
+  it('GIVEN an undoable edit WHEN audio is added THEN undo does nothing', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 201 }));
+    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [showsQuery([show]), projectQuery, showsQuery([show])],
+    });
+    await user.click(await screen.findByRole('button', { name: 'Add light track' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('no file input');
+
+    await user.upload(input, new File(['x'], 'drop.mp3', { type: 'audio/mpeg' }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Add audio' })).toBeEnabled();
+    });
+    undo();
+
+    expect(unsaved()).not.toBeInTheDocument();
+    fetchMock.mockRestore();
+  });
+
+  it('GIVEN an edit WHEN Ctrl+Shift+Z is pressed THEN the edit stays', async () => {
+    const { user, field } = await selectClip();
+    await retype(user, field('Start'), '0:02{Enter}');
+
+    fireEvent.keyDown(document.body, { key: 'Z', ctrlKey: true, shiftKey: true });
+
+    expect(field('Start')).toHaveValue('0:02.000');
   });
 
   it('GIVEN a typed start WHEN another clip is clicked THEN the typed start is kept', async () => {
