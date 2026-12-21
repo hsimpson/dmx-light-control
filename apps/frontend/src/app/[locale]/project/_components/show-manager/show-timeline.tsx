@@ -72,7 +72,8 @@ type ShowTimelineProperties = {
   selectedTrackId: string | null;
   onSelect: (selection: ShowSelection) => void;
   onSelectTrack: (trackId: string) => void;
-  onChange: (show: ShowDocument) => void;
+  /** `drag` is the same object for every change of one drag, so it can be undone as one step. */
+  onChange: (show: ShowDocument, drag?: object) => void;
   onSeek: (ms: number) => void;
   onZoom: (factor: number) => void;
 };
@@ -129,14 +130,14 @@ const ShowTimeline = ({
     const startMs = Math.max(0, Math.round(place(drag.startMs + deltaMs)));
     const moved = updateLightClip(show, drag.id, { startMs });
     const trackId = lightTrackAt(clientX, clientY);
-    onChange(trackId ? moveLightClipToTrack(moved, drag.id, trackId) : moved);
+    onChange(trackId ? moveLightClipToTrack(moved, drag.id, trackId) : moved, drag);
     if (trackId) onSelectTrack(trackId);
   };
 
   const resizeClipStart = (drag: Drag, place: (ms: number) => number, deltaMs: number) => {
     const endMs = drag.startMs + drag.durationMs;
     const startMs = Math.round(Math.max(0, Math.min(endMs - SHOW_MIN_CLIP_MS, place(drag.startMs + deltaMs))));
-    onChange(updateLightClip(show, drag.id, { startMs, durationMs: endMs - startMs }));
+    onChange(updateLightClip(show, drag.id, { startMs, durationMs: endMs - startMs }), drag);
   };
 
   /** `free` (Shift held) places at the pointer instead of snapping to a beat. */
@@ -148,11 +149,11 @@ const ShowTimeline = ({
     if (drag.kind === 'scrub') {
       setScrubMs(Math.max(0, Math.round(drag.startMs + deltaMs)));
     } else if (drag.kind === 'cue') {
-      onChange(updateCue(show, drag.id, { ms: Math.max(0, Math.round(place(drag.startMs + deltaMs))) }));
+      onChange(updateCue(show, drag.id, { ms: Math.max(0, Math.round(place(drag.startMs + deltaMs))) }), drag);
     } else if (drag.kind === 'audio') {
       // Its own beats move with it; snapping to them would hold it in place.
       const others = showBeatsMs({ ...show, audioClips: show.audioClips.filter(clip => clip.publicId !== drag.id) });
-      onChange(moveAudioClip(show, drag.id, place(drag.startMs + deltaMs, others)));
+      onChange(moveAudioClip(show, drag.id, place(drag.startMs + deltaMs, others)), drag);
     } else if (drag.kind === 'move') {
       moveClip(drag, place, deltaMs, clientX, clientY);
     } else if (drag.kind === 'resizeStart') {
@@ -161,6 +162,7 @@ const ShowTimeline = ({
       const endMs = place(drag.startMs + drag.durationMs + deltaMs);
       onChange(
         updateLightClip(show, drag.id, { durationMs: Math.round(Math.max(SHOW_MIN_CLIP_MS, endMs - drag.startMs)) }),
+        drag,
       );
     }
   };

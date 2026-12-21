@@ -15,6 +15,7 @@ Im Tab **Show-Manager** bauen Sie zeitgesteuerte Lichtshows zur Musik. Eine Show
   - [Solo und Stumm](#solo-und-stumm)
   - [Clip-Einstellungen](#clip-einstellungen)
   - [Überlappende Clips](#überlappende-clips)
+- [Rückgängig und Wiederholen](#rückgängig-und-wiederholen)
 - [Show abspielen](#show-abspielen)
 - [Export und Import](#export-und-import)
 - [Einschränkungen](#einschränkungen)
@@ -103,6 +104,15 @@ Clips auf verschiedenen Spuren dürfen sich überlappen.
 - Clips verschiedener Funktionen spielen gleichzeitig. Nutzen sie denselben Kanal, gewinnt auf Intensitätskanälen der höchste Wert und auf allen anderen Kanälen, etwa Shutter oder Strobe, der zuletzt gestartete Clip. Diese anderen Werte bleiben nach dem Ende ihres Clips stehen, bis ein anderer Clip den Kanal setzt oder die Show stoppt; ein Sprung zu einem Cue oder der Start einer anderen Show behält sie. Siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen).
 - Clips derselben Funktion teilen sich eine laufende Funktion: Sie läuft, solange einer von ihnen unter dem Abspielkopf liegt, und folgt dem Beat, wenn einer von ihnen das tut.
 - Zwei Clips derselben Funktion direkt hintereinander starten die Funktion beim zweiten Clip neu.
+
+## Rückgängig und Wiederholen
+
+Drücken Sie Strg+Z (Cmd+Z auf dem Mac), um die letzte Änderung an der Show rückgängig zu machen, und Strg+Y (Cmd+Y), um sie zu wiederholen. Das gilt für Licht-Clips, Lichtspuren, Cues und das Verschieben von Audio-Clips; ein ganzes Ziehen ist ein Schritt, und auch **Abbrechen** lässt sich rückgängig machen.
+
+- Eine neue Änderung nach dem Rückgängigmachen verwirft die Schritte, die Sie wiederholen könnten.
+- Rückgängig geht auch hinter **Speichern** zurück; die Show hat dann wieder ungespeicherte Änderungen.
+- In einem Textfeld machen die Tasten stattdessen Ihre Eingabe rückgängig.
+- Der Wechsel zu einer anderen Show sowie das Hinzufügen oder Entfernen von Audio leeren den Verlauf. Das Umbenennen einer Show wird sofort gespeichert und nicht rückgängig gemacht.
 
 ## Show abspielen
 

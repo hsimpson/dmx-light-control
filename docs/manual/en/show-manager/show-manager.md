@@ -15,6 +15,7 @@ The **Show manager** tab builds timed light shows to music. A show is a timeline
   - [Solo and mute](#solo-and-mute)
   - [Clip settings](#clip-settings)
   - [Overlapping clips](#overlapping-clips)
+- [Undo and redo](#undo-and-redo)
 - [Play a show](#play-a-show)
 - [Export and import](#export-and-import)
 - [Limitations](#limitations)
@@ -103,6 +104,15 @@ Clips on different tracks may overlap.
 - Clips of different functions play at the same time. Where they use the same channel, the highest value wins on intensity channels, and the clip that started last wins on all other channels, such as shutter or strobe. Those other values stay after their clip ends until another clip sets the channel or the show stops; jumping to a cue or starting another show keeps them. See [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine).
 - Clips of the same function share one running function: it runs while any of them is under the playhead and follows the beat if one of them does.
 - Two clips of the same function back to back start the function over at the second clip.
+
+## Undo and redo
+
+Press Ctrl+Z (Cmd+Z on a Mac) to undo the last change to the show and Ctrl+Y (Cmd+Y) to redo it. This covers light clips, light tracks, cues and moving audio clips; a whole drag is one step, and **Cancel** can be undone too.
+
+- A new change after an undo drops the steps you could redo.
+- Undo goes back past **Save**; the show then has unsaved changes again.
+- In a text field the keys undo your typing instead.
+- Switching to another show, adding or removing audio clears the history. Renaming a show is saved at once and is not undone.
 
 ## Play a show
 

@@ -27,6 +27,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
+import { useHotkeys } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import {
   ArrowSquareOutIcon,
@@ -40,7 +41,7 @@ import {
   TrashIcon,
 } from '@phosphor-icons/react';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   addCue,
   addLightClip,
@@ -77,6 +78,11 @@ type ShowManagerViewProperties = { projectPublicId: string };
 
 type NameDialog = { mode: 'add' | 'rename'; name: string } | null;
 
+/** Drafts before (`past`) and after (`future`) the shown one, nearest last in `past` and first in `future`. */
+type EditHistory = { past: ShowDocument[]; future: ShowDocument[] };
+
+const NO_HISTORY: EditHistory = { past: [], future: [] };
+
 const sameShow = (a: ShowDocument, b: ShowDocument) =>
   JSON.stringify(toUpdateShowInput(a)) === JSON.stringify(toUpdateShowInput(b));
 
@@ -104,14 +110,38 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
   const [busy, setBusy] = useState(false);
   // A seek while paused moves the cursor and Play starts there; valid only while still paused at that position.
   const [pausedSeekAt, setPausedSeekAt] = useState<number | null>(null);
+  const [history, setHistory] = useState<EditHistory>(NO_HISTORY);
+  const lastDragRef = useRef<object | undefined>(undefined);
+
+  const shows = data?.shows ?? [];
+  const saved = shows.find(show => show.publicId === selectedShowId) ?? shows[0];
+  const draft = edits ?? saved;
+
+  // The name is saved at once on rename, so a step keeps the current one.
+  const restore = (step: ShowDocument, next: EditHistory) => {
+    if (!draft) return;
+    setHistory(next);
+    setEdits({ ...step, name: draft.name });
+    lastDragRef.current = undefined;
+  };
+  const undo = () => {
+    const step = history.past.at(-1);
+    if (step && draft) restore(step, { past: history.past.slice(0, -1), future: [draft, ...history.future] });
+  };
+  const redo = () => {
+    const [step, ...future] = history.future;
+    if (step && draft) restore(step, { past: [...history.past, draft], future });
+  };
+  // Ignores inputs, so text fields keep their own undo.
+  useHotkeys([
+    ['mod+Z', undo],
+    ['mod+Y', redo],
+  ]);
 
   if (loading && !data) {
     return <Loading />;
   }
 
-  const shows = data?.shows ?? [];
-  const saved = shows.find(show => show.publicId === selectedShowId) ?? shows[0];
-  const draft = edits ?? saved;
   const dirty = edits !== null && saved !== undefined && !sameShow(edits, saved);
   const functions = projectData?.project?.projectFunctions ?? [];
   const functionNames = new Map(functions.map(fn => [fn.publicId, fn.name]));
@@ -131,9 +161,14 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
     setSelection(null);
     setSelectedTrackId(null);
     setCursorMs(0);
+    setHistory(NO_HISTORY);
   };
 
-  const edit = (next: ShowDocument) => {
+  const edit = (next: ShowDocument, drag?: object) => {
+    if (!draft || sameShow(next, draft)) return;
+    // Only the first change of a drag records a step, so the whole drag undoes at once.
+    if (!drag || drag !== lastDragRef.current) setHistory(h => ({ past: [...h.past, draft], future: [] }));
+    lastDragRef.current = drag;
     setEdits(next);
   };
 
@@ -186,6 +221,8 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
       await refetch();
       // Upload and delete are only offered without unsaved changes; the draft must show the new audio.
       setEdits(null);
+      // Older steps lack the new audio list, and Save would send it.
+      setHistory(NO_HISTORY);
     } catch (error) {
       fail(error);
     } finally {
@@ -375,7 +412,8 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
             variant="default"
             disabled={!dirty}
             onClick={() => {
-              setEdits(null);
+              // Through edit, so Cancel can be undone too.
+              if (saved) edit(saved);
               setSelection(null);
             }}
           >
