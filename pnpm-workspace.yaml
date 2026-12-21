@@ -21,3 +21,5 @@ minimumReleaseAge: 2880 # 2 days in minutes
 overrides:
   # webpack-cli auto-installs it as a peer; 6.x drops sockjs (security alerts in sockjs, websocket-driver, uuid).
   webpack-dev-server: ^6.1.0
+  # audify asks for cmake-js 7, whose tar 6 has security alerts; only used when audify has to be compiled on install.
+  audify>cmake-js: ^9.0.0
