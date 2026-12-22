@@ -1,4 +1,4 @@
-name: run checks on pull request
+name: run checks on pull request and main
 
 permissions:
   contents: read
@@ -8,11 +8,17 @@ permissions:
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
 
-# ensure that only one workflow runs at a time for a given pull request
+# ensure that only one workflow runs at a time for a given pull request; every commit on main gets its own run
 concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}
+  group: checks-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
+
+# main runs every project, so merged pull requests are tested together
+env:
+  NX_RUN: ${{ github.event_name == 'push' && 'run-many' || 'affected' }}
 
 jobs:
   types-lint-and-test:
@@ -43,13 +49,14 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: set nx SHAs for nx affected commands
+        if: ${{ github.event_name == 'pull_request' }}
         uses: nrwl/nx-set-shas@v5
 
       - name: typecheck and lint
-        run: pnpm nx affected --target=typecheck --target=lint
+        run: pnpm nx "$NX_RUN" --target=typecheck --target=lint
 
       - name: test with coverage
-        run: pnpm nx affected --target=test --coverage
+        run: pnpm nx "$NX_RUN" --target=test --coverage
 
       - name: test report
         uses: dorny/test-reporter@v3
@@ -61,7 +68,7 @@ jobs:
 
       - name: merge coverage reports
         id: merge-coverage
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: node scripts/merge-vitest-coverage.mjs
 
       - name: coverage report
