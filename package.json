@@ -94,7 +94,7 @@
   },
   "dependencies": {
     "@apollo/client": "^4.3.8",
-    "@apollo/server": "^5.5.2",
+    "@apollo/server": "^5.5.5",
     "@as-integrations/fastify": "^3.1.0",
     "@audio/decode": "4.2.0",
     "@dnd-kit/helpers": "^0.5.4",
