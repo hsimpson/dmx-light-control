@@ -46,6 +46,13 @@
       },
       "dependsOn": [{ "projects": ["infra"], "target": "db-start" }]
     },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p tsconfig.app.json",
+        "cwd": "{projectRoot}"
+      }
+    },
     "dmx-sniffer": {
       "dependsOn": ["build"],
       "executor": "nx:run-commands",

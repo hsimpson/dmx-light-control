@@ -26,7 +26,7 @@ NestJS backend + Next.js frontend in Nx monorepo.
 | `nx run infra:db-logs`                             | Tail local Postgres logs                                                                                                |
 | `nx dev frontend` / `nx start frontend`            | Frontend Next.js Turbopack-dev (port 3001) / prod start                                                                 |
 | `nx build backend` / `nx build frontend`           | Production build                                                                                                        |
-| `nx typecheck frontend`                            | Type check (backend has no target: `pnpm exec tsc -p apps/backend/tsconfig.app.json --noEmit`)                          |
+| `nx typecheck backend` / `nx typecheck frontend`   | Type check                                                                                                              |
 | `nx lint backend` / `nx lint frontend`             | Lint                                                                                                                    |
 | `nx test backend`                                  | Backend unit/integration + e2e tests                                                                                    |
 | `nx test backend --coverage`                       | Backend coverage under `coverage/apps/backend`                                                                          |
@@ -51,7 +51,7 @@ NestJS backend + Next.js frontend in Nx monorepo.
 
 ## Done means
 
-1. Typecheck and lint pass with zero errors `nx run-many --targets typecheck,lint` plus the backend `tsc` command above (`run-many` skips backend, which has no `typecheck` target).
+1. Typecheck and lint pass with zero errors `nx run-many --targets typecheck,lint`.
 2. Prettier has been run on all created/changed files (see Agent behavior).
 3. Relevant tests run with coverage and pass, including the coverage thresholds in `vitest.base.ts` (show output) `nx run-many --targets test --coverage`.
 4. When changing GraphQL resolvers or DTOs, run `nx test backend` (includes `graphql-schema.spec.ts`) and rebuild Bruno requests `nx run bruno:build`.
