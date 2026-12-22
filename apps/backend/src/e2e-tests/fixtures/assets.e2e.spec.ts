@@ -1,6 +1,6 @@
 import { createE2eApp } from '@/testhelpers/e2e-app';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -59,5 +59,36 @@ describe('Fixture asset REST', () => {
     });
     expect(deleted.statusCode).toBe(200);
     expect(JSON.parse(deleted.body)).toEqual({ kind: 'picture', path: null });
+  });
+
+  it('GIVEN an uploaded picture WHEN its path is requested THEN the file is served', async () => {
+    const inject = app.getHttpAdapter().getInstance();
+    const multipart = pngMultipart('photo.png');
+    const uploaded = await inject.inject({
+      method: 'POST',
+      url: `/fixtures/${fixturePublicId}/assets/picture`,
+      payload: multipart.payload,
+      headers: multipart.headers,
+    });
+    const { path } = JSON.parse(uploaded.body) as { path: string };
+
+    const served = await inject.inject({ method: 'GET', url: path });
+
+    expect(served.statusCode).toBe(200);
+    expect(served.headers['content-type']).toBe('image/png');
+    expect(served.rawPayload).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  });
+
+  it('GIVEN a staged import in a dot folder WHEN it is requested THEN it is not served', async () => {
+    const staging = join(assetsRoot, 'shows', '.import-e2e');
+    await mkdir(staging, { recursive: true });
+    await writeFile(join(staging, 'clip.pcm'), 'staged');
+
+    const served = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({ method: 'GET', url: '/assets/shows/.import-e2e/clip.pcm' });
+
+    expect(served.statusCode).toBe(404);
   });
 });
