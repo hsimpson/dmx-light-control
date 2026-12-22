@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   // apps/frontend/AGENTS.md + CLAUDE.md on every `next dev`.
   agentRules: false,
   experimental: {
+    agentUpgrade: false,
     optimizePackageImports: [
       '@mantine/core',
       '@mantine/form',
