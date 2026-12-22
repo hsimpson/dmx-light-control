@@ -23,3 +23,7 @@ overrides:
   audify>cmake-js: ^9.0.0
   # @apollo/server 5 caps this below the fix for GHSA-c4qx-w738-7hr3, only to keep Node 20 installs working.
   "@graphql-tools/utils@>=12.0.0 <12.0.2": ^12.0.2
+  # Dev tooling (Nx, Jest, @swc/cli, graphql-config) still asks for versions with security alerts.
+  # Keep both together: glob 10-13 silently finds nothing with minimatch 11.
+  "minimatch@>=7.0.0 <11.0.10": ^11.0.10
+  "glob@>=9.0.0 <14.0.6": ^14.0.6
