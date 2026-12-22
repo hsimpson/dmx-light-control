@@ -65,10 +65,12 @@ jobs:
           name: Vitest
           path: "**/test.report.xml"
           reporter: java-junit
+          # a pull request that affects no project (docs, workflows) runs no tests
+          fail-on-empty: false
 
       - name: merge coverage reports
         id: merge-coverage
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('coverage/*/*/coverage-final.json') != '' }}
         run: node scripts/merge-vitest-coverage.mjs
 
       - name: coverage report
