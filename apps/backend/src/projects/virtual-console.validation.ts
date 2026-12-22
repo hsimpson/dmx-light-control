@@ -80,7 +80,7 @@ function sanitizeControlForImport(control: ImportVirtualConsoleControl): Virtual
   return sanitized;
 }
 
-type BindingHolder = Pick<VirtualConsoleControl, 'channelBindings' | 'functionPublicId' | 'functionName'>;
+type BindingHolder = Pick<VirtualConsoleAudioBar, 'channelBindings' | 'functionPublicId' | 'functionName'>;
 
 /** Applies a binding patch to the control and to each of its audio and beat bars, which bind like small controls. */
 function mapBindingHolders(
@@ -94,6 +94,12 @@ function mapBindingHolders(
     ...(control.beatBar ? { beatBar: { ...control.beatBar, ...patch(control.beatBar) } } : {}),
   };
 }
+
+const keepButtonFunctions = (
+  control: VirtualConsoleControl,
+  keeps: (functionPublicId: string) => boolean,
+): VirtualConsoleControl =>
+  control.functionPublicIds ? { ...control, functionPublicIds: control.functionPublicIds.filter(keeps) } : control;
 
 const bindingHolders = (control: VirtualConsoleControl): BindingHolder[] => [
   control,
@@ -452,21 +458,19 @@ function assertBarFunction(bar: VirtualConsoleAudioBar): void {
 }
 
 function assertFunctionBinding(control: VirtualConsoleControl): void {
-  const functionPublicId = control.functionPublicId ?? undefined;
-  const functionName = control.functionName ?? undefined;
+  const functionPublicIds = control.functionPublicIds ?? [];
   const buttonMode = control.buttonMode ?? undefined;
-  const hasFunction = functionPublicId !== undefined || functionName !== undefined;
-  if (!hasFunction && buttonMode === undefined) {
+  if (functionPublicIds.length === 0 && buttonMode === undefined) {
     return;
   }
   if (control.type !== VIRTUAL_CONSOLE_CONTROL_TYPE.Button) {
     throw new InvalidVirtualConsoleException(`Control type ${control.type} cannot have a function binding.`);
   }
-  if (functionPublicId !== undefined && !UUID_PATTERN.test(functionPublicId)) {
-    throw new InvalidVirtualConsoleException('Button functionPublicId must be a UUID.');
+  if (!functionPublicIds.every(functionPublicId => UUID_PATTERN.test(functionPublicId))) {
+    throw new InvalidVirtualConsoleException('Button functionPublicIds must be UUIDs.');
   }
-  if (functionPublicId !== undefined && (control.channelBindings?.length ?? 0) > 0) {
-    throw new InvalidVirtualConsoleException('A button cannot bind both channels and a function.');
+  if (functionPublicIds.length > 0 && (control.channelBindings?.length ?? 0) > 0) {
+    throw new InvalidVirtualConsoleException('A button cannot bind both channels and functions.');
   }
 }
 
@@ -633,7 +637,7 @@ export function remapVirtualConsoleFunctionsForImport(
   };
 
   const remapControl = (control: VirtualConsoleControl): VirtualConsoleControl => {
-    const next = mapBindingHolders(control, remapHolder);
+    const next = keepButtonFunctions(mapBindingHolders(control, remapHolder), id => ids.has(id));
     if (control.type === VIRTUAL_CONSOLE_CONTROL_TYPE.Frame && control.children) {
       return { ...next, children: control.children.map(remapControl) };
     }
@@ -660,7 +664,7 @@ export function removeFunctionBindings(
       : { functionPublicId: boundId ?? undefined, functionName };
 
   const stripControl = (control: VirtualConsoleControl): VirtualConsoleControl => {
-    const next = mapBindingHolders(control, stripHolder);
+    const next = keepButtonFunctions(mapBindingHolders(control, stripHolder), id => id !== functionPublicId);
     return control.children ? { ...next, children: control.children.map(stripControl) } : next;
   };
 
@@ -678,7 +682,8 @@ export function assertVirtualConsoleFunctionBindings(
   functionPublicIds: ReadonlySet<string>,
 ): void {
   const assertControlFunction = (control: VirtualConsoleControl): void => {
-    for (const { functionPublicId } of bindingHolders(control)) {
+    const barFunctions = bindingHolders(control).map(holder => holder.functionPublicId);
+    for (const functionPublicId of [...(control.functionPublicIds ?? []), ...barFunctions]) {
       if (functionPublicId && !functionPublicIds.has(functionPublicId)) {
         throw new InvalidVirtualConsoleException(`Function ${functionPublicId} does not belong to this project.`);
       }

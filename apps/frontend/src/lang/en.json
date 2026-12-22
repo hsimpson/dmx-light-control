@@ -296,6 +296,7 @@
   "ProjectDetail.virtualConsole.foregroundColor": "Foreground",
   "ProjectDetail.virtualConsole.fullscreen": "Fullscreen",
   "ProjectDetail.virtualConsole.function": "Function",
+  "ProjectDetail.virtualConsole.functions": "Functions",
   "ProjectDetail.virtualConsole.height": "Height",
   "ProjectDetail.virtualConsole.horizontal": "Horizontal",
   "ProjectDetail.virtualConsole.label": "Label",

@@ -1,4 +1,5 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
+import { VirtualConsolePlaybackService } from '@/io/virtual-console-playback/virtual-console-playback.service';
 import { createE2eApp } from '@/testhelpers/e2e-app';
 import { graphqlQuery } from '@/testhelpers/graphql-test-client';
 import { exportedDocument, importDocument } from '@/testhelpers/project-bundle';
@@ -190,6 +191,123 @@ describe('Virtual console playback of the active project', () => {
       const publicId = await createProject(`VC MIDI Scope Invalid ${_case}`);
 
       const body = await saveScope(publicId, midiDeviceSerials);
+
+      expect(body.errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT');
+    });
+  });
+
+  describe('button with several functions', () => {
+    const frame = {
+      ...button,
+      id: '77777777-7777-4777-8777-777777777777',
+      type: 'frame',
+      buttonMode: undefined,
+      borderWidth: 2,
+      borderColor: '#868e96',
+    };
+    const importButton = async (
+      publicId: string,
+      schemaVersion: number,
+      functionPublicIds: string[],
+      binding: Record<string, unknown>,
+    ) =>
+      importDocument(app, {
+        schemaVersion,
+        projects: [
+          {
+            publicId,
+            name: `VC Functions v${schemaVersion}`,
+            projectFunctions: functionPublicIds.map((id, index) => ({
+              publicId: id,
+              name: `Chase ${index}`,
+              type: 'Sequence',
+              sequence: {
+                direction: 'forward',
+                runOrder: 'loop',
+                steps: [{ fadeIn: 0, hold: 5000, fadeOut: 0, dmxValues: [{ channel: index + 1, value: 200 }] }],
+              },
+            })),
+            virtualConsole: consoleWith([{ ...frame, children: [{ ...button, ...binding }] }]),
+          },
+        ],
+      });
+    const exportedFunctions = async (publicId: string) => {
+      const document = await exportedDocument<{
+        projects: {
+          publicId: string;
+          virtualConsole: { pages: { controls: { children: { functionPublicIds?: string[] }[] }[] }[] };
+        }[];
+      }>(app);
+      return document.projects.find(project => project.publicId === publicId)?.virtualConsole.pages[0]?.controls[0]
+        ?.children[0]?.functionPublicIds;
+    };
+    const saveButton = async (publicId: string, functionPublicIds: unknown) =>
+      graphqlQuery<{ updateProjectVirtualConsole: { virtualConsole: { pages: { controls: unknown[] }[] } } }>(
+        server,
+        `mutation ($input: UpdateProjectVirtualConsoleInput!) {
+          updateProjectVirtualConsole(input: $input) { virtualConsole { pages { controls { functionPublicIds } } } }
+        }`,
+        { variables: { input: { publicId, virtualConsole: consoleWith([{ ...button, functionPublicIds }]) } } },
+      );
+
+    it('GIVEN two functions WHEN imported, exported and saved over GraphQL THEN both stay bound', async () => {
+      const publicId = await createProject('VC Functions v16');
+      const functionPublicIds = [crypto.randomUUID(), crypto.randomUUID()];
+
+      const imported = await importButton(publicId, 16, functionPublicIds, { functionPublicIds });
+      const exported = await exportedFunctions(publicId);
+      const saved = await saveButton(publicId, functionPublicIds);
+
+      expect(imported.statusCode).toBe(201);
+      expect(exported).toEqual(functionPublicIds);
+      expect(saved.errors).toBeUndefined();
+      expect(saved.data?.updateProjectVirtualConsole.virtualConsole.pages[0]?.controls).toEqual([
+        { functionPublicIds },
+      ]);
+    });
+
+    it('GIVEN a toggle button with two functions WHEN pressed twice THEN both really run and stop, and it reports on', async () => {
+      const publicId = await createProject('VC Functions v13');
+      const functionPublicIds = [crypto.randomUUID(), crypto.randomUUID()].sort();
+      await importButton(publicId, 13, functionPublicIds, { functionPublicIds, buttonMode: 'toggle' });
+      await app.get(VirtualConsolePlaybackService).reload(publicId);
+      const events = app.get(AppEventEmitter);
+      let running: string[] = [];
+      events.on('function.state', state => {
+        running = state.running;
+      });
+
+      press(1);
+      press(0);
+      await vi.waitFor(() => {
+        expect(running).toEqual(functionPublicIds);
+      });
+      const whileOn = states.at(-1)?.[BUTTON_ID];
+      press(1);
+
+      expect(whileOn).toBe(255);
+      expect(running).toEqual([]);
+      expect(states.at(-1)?.[BUTTON_ID]).toBeUndefined();
+    });
+
+    it('GIVEN a v15 file with one function per button WHEN imported THEN the button keeps it', async () => {
+      const publicId = await createProject('VC Functions v15');
+      const functionPublicId = crypto.randomUUID();
+
+      const imported = await importButton(publicId, 15, [functionPublicId], {
+        functionPublicId,
+        functionName: 'Chase 0',
+      });
+
+      expect(imported.statusCode).toBe(201);
+      expect(await exportedFunctions(publicId)).toEqual([functionPublicId]);
+    });
+
+    it.each([
+      ['a duplicate', [BUTTON_ID, BUTTON_ID]],
+      ['too many functions', Array.from({ length: 33 }, () => crypto.randomUUID())],
+    ])('GIVEN %s WHEN saved THEN the input is rejected', async (invalid, functionPublicIds) => {
+      const body = await saveButton(await createProject(`VC Functions with ${invalid}`), functionPublicIds);
 
       expect(body.errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT');
     });

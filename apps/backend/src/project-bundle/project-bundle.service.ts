@@ -1,5 +1,6 @@
 import { AUDIO_BYTES_PER_FRAME, AUDIO_SAMPLE_RATE } from '@/io/audio-file/decode-audio';
 import { ImportProjectsInput } from '@/projects/dto/import-projects.dto';
+import { upgradeButtonFunctions } from '@/projects/legacy-button-functions';
 import { ProjectImportExportService } from '@/projects/project-import-export.service';
 import { ProjectService } from '@/projects/project.service';
 import { SHOW_AUDIO_MAX_DURATION_MS, ShowAudioService } from '@/shows/show-audio.service';
@@ -178,7 +179,7 @@ async function readDocument(zip: ZipReader, entries: readonly Entry[]): Promise<
     throw new BadRequestException(`${PROJECT_BUNDLE_DOCUMENT} is not valid JSON`);
   }
   // Same rules as the GraphQL import: the global ValidationPipe whitelists and transforms.
-  const document = plainToInstance(ImportProjectsInput, parsed);
+  const document = plainToInstance(ImportProjectsInput, upgradeButtonFunctions(parsed));
   const errors = await validate(document, { whitelist: true });
   if (errors.length > 0) {
     throw new BadRequestException(`${PROJECT_BUNDLE_DOCUMENT} is invalid: ${errors.map(String).join('; ')}`);

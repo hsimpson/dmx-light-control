@@ -138,28 +138,37 @@ A **Frame** groups controls so that they stay together on the page. It only arra
 
 ## Buttons
 
-A button does one of two things: it starts a function, or it sets channels. Select the button, then choose under **Binding** in the panel next to the **Console** panel:
+A button does one of two things: it starts one or more functions, or it sets channels. Select the button, then choose under **Binding** in the panel next to the **Console** panel:
 
 - **Function**: a function button.
 - **Channels**: a channel button.
 
-A button binds either channels or a function, never both. Switching **Binding** removes the other one.
+A button binds either channels or functions, never both. Switching **Binding** removes the other one.
 
 **Button mode** decides how a press works:
 
 - **Flash** (the default): the button is active while you hold it.
 - **Toggle**: each press switches the button on or off.
 
-A button looks pressed while it is active. A button without channels and without a function does nothing.
+A button looks pressed while it is active. A button without channels and without functions does nothing.
 
 ### Function buttons
 
-Choose the function under **Function**. The list contains all functions of the project: [sequences](../functions/sequence.md) and [RGB matrices](../functions/rgb-matrix.md). Switching **Binding** to **Function** preselects the first function.
+Choose one or more functions under **Functions**, at most 32; type to search. The list contains all functions of the project: [sequences](../functions/sequence.md) and [RGB matrices](../functions/rgb-matrix.md). Switching **Binding** to **Function** preselects the first function.
 
-- **Flash**: the function runs while you hold the button and stops when you let go.
-- **Toggle**: a press starts the function if it is stopped, and stops it if it is running. Letting go does nothing.
+![A button that starts two functions together](images/console-function-binding.png)
 
-The button looks pressed while its function runs, also when something else started it, for example another button or a [show](show-control.md). **Upper limit** has no effect on a function button.
+- **Flash**: all functions run while you hold the button and stop when you let go.
+- **Toggle**: a press starts the functions, the next press stops them. Letting go does nothing.
+
+With several functions on a **Toggle** button:
+
+- Switching on starts only the functions that are not running yet. A function that already runs, for example from another button, carries on without a restart.
+- Switching off stops only the functions this button started. The others keep running.
+- The button stays on until the last function it started has ended, for example when one of them is a **Single shot** sequence.
+- If all its functions run but something else started them, for example another button or a [show](show-control.md), the button looks pressed too, and a press stops them all.
+
+If you remove a function from a button that started it and click **Save**, that function stops. The functions of a button start together, but in no fixed order: if two of them set the same shutter or strobe channel, either one can win. **Upper limit** has no effect on a function button.
 
 ### Channel buttons
 
@@ -239,7 +248,7 @@ A mapping entry can light the pad. The pad shows the state of its control:
 
 - **Off**: the control is not active.
 - **On**: the control has a value above 0, for example a button that is pressed or switched on.
-- **Monitor**: only for function buttons. The function runs, but something other than this button started it.
+- **Monitor**: only for function buttons. All functions of the button run, but something other than this button started them.
 
 By default the control uses the LED colours of the mapping entry. Switch on **Own LED feedback** to set your own for this control. For **Off** and **On**, set the **Behavior (channel 0-15)** and the **Color (velocity 0-127)**; the lists show names when the mapping defines them, otherwise you enter numbers. How a mapping defines them is explained on the [MIDI mappings](../catalog/midi-mappings.md) page. Switch on **Monitor state: the function runs but was started elsewhere** to set a third look. The LED lights on the controllers selected under **MIDI controllers**; with none selected, on all controllers that use the mapping.
 
@@ -251,7 +260,7 @@ By default the control uses the LED colours of the mapping entry. Switch on **Ow
 | A change has no effect                           | Did you click **Save**? Only the saved console plays.                                                                                  |
 | The slider moves but the fixture stays dark      | The fixture may also need a colour or its master dimmer. Open the [DMX View](../projects/dmx-view.md) to see the values that are sent. |
 | A slider does not darken a channel               | A running function holds the channel. Stop the function.                                                                               |
-| A function button stays pressed                  | The function still runs, for example because it was started elsewhere or the button is a **Toggle**.                                   |
+| A function button stays pressed                  | A function it started still runs, or all its functions run from elsewhere. Press a **Toggle** button again to stop them.               |
 | A pad does nothing                               | Is the controller used and assigned a mapping on the **Input/Output** tab? Is an entry chosen and the console saved?                   |
 | A pad controls the wrong control or several ones | Check **MIDI controllers**: with none selected, every controller that uses the mapping triggers the control.                           |
 
@@ -260,6 +269,6 @@ By default the control uses the LED colours of the mapping entry. Switch on **Ow
 - Controls cannot be operated in the editor.
 - Buttons react to the mouse, to touch and to MIDI, not to the keyboard. Sliders also react to the arrow keys.
 - The server plays the console of the active project, as it was last saved. Unsaved changes do not play.
-- A button binds channels or a function, not both.
+- A button binds channels or functions, not both.
 - A canvas is at most 4096 px wide and high, controls nest up to eight levels deep, and **Snap** goes up to 128 px.
 - There is no confirmation when you delete a page or a control. To discard unsaved changes, leave the tab.

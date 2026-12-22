@@ -22,6 +22,7 @@ import { Field, Float, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsEnum,
   IsIn,
@@ -303,14 +304,11 @@ export class VirtualConsoleControlDto {
   })
   public buttonMode?: VirtualConsoleButtonMode;
 
-  @Field(() => GraphQLUUID, {
+  @Field(() => [GraphQLUUID], {
     nullable: true,
-    description: 'Project function started by this button',
+    description: 'Project functions this button starts and stops together',
   })
-  public functionPublicId?: string;
-
-  @Field({ nullable: true, description: 'Function name used to remap a button binding on import' })
-  public functionName?: string;
+  public functionPublicIds?: string[];
 
   @Field(() => GraphQLUUID, { nullable: true, description: 'MIDI mapping entry that drives this button or slider' })
   public midiEntryPublicId?: string | null;
@@ -516,19 +514,16 @@ export class VirtualConsoleControlInput {
   @IsEnum(VirtualConsoleButtonMode)
   public buttonMode?: VirtualConsoleButtonMode;
 
-  @Field(() => GraphQLUUID, {
+  @Field(() => [GraphQLUUID], {
     nullable: true,
-    description: 'Project function started by this button',
+    description: 'Project functions this button starts and stops together',
   })
   @IsOptional()
-  @Matches(UUID_PATTERN, { message: 'functionPublicId must be a UUID' })
-  public functionPublicId?: string;
-
-  @Field({ nullable: true, description: 'Function name used to remap a button binding on import' })
-  @IsOptional()
-  @IsString()
-  @Length(1, 255)
-  public functionName?: string;
+  @IsArray()
+  @ArrayMaxSize(32)
+  @ArrayUnique()
+  @Matches(UUID_PATTERN, { each: true, message: 'functionPublicIds must be UUIDs' })
+  public functionPublicIds?: string[];
 
   @Field(() => GraphQLUUID, { nullable: true, description: 'MIDI mapping entry that drives this button or slider' })
   @IsOptional()

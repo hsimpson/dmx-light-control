@@ -11,7 +11,7 @@ import { notifications } from '@mantine/notifications';
 import { ArrowsOutIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useParams } from 'next/navigation';
 import { KeyboardEvent, PointerEvent, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import VirtualConsoleChannelSidebar from './virtual-console-channel-sidebar';
+import VirtualConsoleChannelSidebar, { type BindingPatch } from './virtual-console-channel-sidebar';
 import {
   notifyVirtualConsoleSaved,
   reloadVirtualConsolePlayWindow,
@@ -737,7 +737,7 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
     }
     patchActivePageControls(updateControlInTree(activePage.controls, selection.controlId, patch));
   };
-  const patchChannelTarget = (patch: Partial<Pick<VirtualConsoleControl, 'channelBindings' | 'functionPublicId'>>) => {
+  const patchChannelTarget = (patch: BindingPatch) => {
     if (channelControl) {
       patchSelectedControl(patch);
     } else if (selectedBeatBar) {

@@ -15,6 +15,7 @@ const CHASE_ID = 'c0000000-0000-4000-8000-000000000006';
 const STROBE_ID = 'c0000000-0000-4000-8000-000000000007';
 const CHASE_FUNCTION_ID = 'd0000000-0000-4000-8000-000000000001';
 const STROBE_FUNCTION_ID = 'd0000000-0000-4000-8000-000000000002';
+const WASH_FUNCTION_ID = 'f0000000-0000-4000-8000-0000000000aa';
 const PAR_ONE_ID = 'e0000000-0000-4000-8000-000000000001';
 const PAR_TWO_ID = 'e0000000-0000-4000-8000-000000000002';
 const MAPPING_ID = 'f0000000-0000-4000-8000-000000000001';
@@ -83,8 +84,7 @@ const control = (fields: Record<string, unknown>) => ({
   upperLimit: null,
   channelBindings: null,
   buttonMode: null,
-  functionPublicId: null,
-  functionName: null,
+  functionPublicIds: null,
   midiEntryPublicId: null,
   midiDeviceSerials: null,
   feedback: null,
@@ -179,7 +179,7 @@ const chaseButton = button({
   label: 'Chase',
   backgroundColor: '#7048e8',
   buttonMode: 'toggle',
-  functionPublicId: CHASE_FUNCTION_ID,
+  functionPublicIds: [CHASE_FUNCTION_ID, WASH_FUNCTION_ID],
   midiEntryPublicId: ENTRY_ID,
   midiDeviceSerials: [MAIN_PAD_SERIAL],
   feedback: { off: { behavior: 6, color: 0 }, on: { behavior: 6, color: 21 }, monitor: { behavior: 10, color: 9 } },
@@ -194,7 +194,7 @@ const strobeButton = button({
   label: 'Strobe',
   backgroundColor: '#e8590c',
   buttonMode: 'flash',
-  functionPublicId: STROBE_FUNCTION_ID,
+  functionPublicIds: [STROBE_FUNCTION_ID],
 });
 
 const sequence = (publicId: string, name: string) => ({
@@ -230,7 +230,11 @@ const demoProject = {
   },
   projectFixtures: [par(PAR_ONE_ID, 1), par(PAR_TWO_ID, 5)],
   project3dObjects: [],
-  projectFunctions: [sequence(CHASE_FUNCTION_ID, 'Rainbow chase'), sequence(STROBE_FUNCTION_ID, 'Strobe')],
+  projectFunctions: [
+    sequence(CHASE_FUNCTION_ID, 'Rainbow chase'),
+    sequence(WASH_FUNCTION_ID, 'Warm wash'),
+    sequence(STROBE_FUNCTION_ID, 'Strobe'),
+  ],
 };
 
 const led = (name: string, value: number, hex: string | null = null) => ({
@@ -292,6 +296,7 @@ const LABELS = {
     addPage: 'Add page',
     label: 'Label',
     binding: 'Binding',
+    functions: 'Functions',
     clearAssignments: 'Clear assignments',
     buttonMode: 'Button mode',
     toggle: 'Toggle',
@@ -304,6 +309,7 @@ const LABELS = {
     addPage: 'Seite hinzufügen',
     label: 'Beschriftung',
     binding: 'Bindung',
+    functions: 'Funktionen',
     clearAssignments: 'Zuweisungen löschen',
     buttonMode: 'Tastenmodus',
     toggle: 'Umschalten',
@@ -344,8 +350,13 @@ const stage = async (page: Page) => {
     }
   });
   await page.routeWebSocket(/\/dmx$/, ws => {
-    ws.send(JSON.stringify({ type: 'controlState', values: { [DIMMER_ID]: 180, [RED_ID]: 60, [FULL_ID]: 255 } }));
-    ws.send(JSON.stringify({ type: 'functionState', running: [CHASE_FUNCTION_ID] }));
+    ws.send(
+      JSON.stringify({
+        type: 'controlState',
+        values: { [DIMMER_ID]: 180, [RED_ID]: 60, [FULL_ID]: 255, [CHASE_ID]: 255 },
+      }),
+    );
+    ws.send(JSON.stringify({ type: 'functionState', running: [CHASE_FUNCTION_ID, WASH_FUNCTION_ID] }));
   });
 };
 
@@ -421,6 +432,22 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         properties.getByText(labels.buttonMode, { exact: true }),
         mode,
         properties.getByRole('textbox', { name: labels.upperLimit, exact: true }),
+      ]);
+    });
+
+    test('function button', async ({ page }) => {
+      await page.setViewportSize({ width: 1500, height: 1200 });
+      await page.goto(`/${locale}/project/${demoProject.publicId}/console`);
+      await page.getByTestId(`virtual-console-control-${CHASE_ID}`).click();
+      const sidebar = page.getByTestId('virtual-console-channel-sidebar');
+      await expect(sidebar.getByText('Rainbow chase')).toBeVisible();
+      await expect(sidebar.getByText('Warm wash')).toBeVisible();
+      await settle(page);
+
+      await shoot(page, imagePath(locale, 'console-function-binding.png'), [
+        sidebar.getByText(labels.binding, { exact: true }),
+        sidebar.getByRole('combobox', { name: labels.binding, exact: true }),
+        sidebar.getByRole('combobox', { name: labels.functions, exact: true }),
       ]);
     });
 

@@ -45,7 +45,7 @@ const levelControl = (id: string): VirtualConsoleControl => ({
 const button = (id: string, buttonMode: 'flash' | 'toggle'): VirtualConsoleControl => ({
   ...base(id, 'button'),
   buttonMode,
-  functionPublicId: FUNCTION_ID,
+  functionPublicIds: [FUNCTION_ID],
 });
 
 const row = (runOrder: SequenceRunOrder) => ({

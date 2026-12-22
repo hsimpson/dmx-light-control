@@ -116,8 +116,8 @@ export type VirtualConsoleControl = {
   upperLimit?: number;
   channelBindings?: VirtualConsoleChannelBinding[];
   buttonMode?: VirtualConsoleButtonMode;
-  functionPublicId?: string;
-  functionName?: string;
+  /** Functions a button starts and stops together; an empty list is a function button without a function yet. */
+  functionPublicIds?: string[];
   midiEntryPublicId?: string;
   midiDeviceSerials?: string[];
   feedback?: MidiFeedbackValues;
@@ -409,7 +409,7 @@ export type FunctionBindingLocation = {
 type FunctionBindingNode = {
   name?: string;
   label?: string;
-  functionPublicId?: string | null;
+  functionPublicIds?: readonly string[] | null;
   pages?: readonly FunctionBindingNode[] | null;
   controls?: readonly FunctionBindingNode[] | null;
   children?: readonly FunctionBindingNode[] | null;
@@ -429,7 +429,7 @@ export const findFunctionBindings = (
     for (const control of controls ?? []) {
       const bars = control.audioBars ?? [];
       if (
-        control.functionPublicId === functionPublicId ||
+        control.functionPublicIds?.includes(functionPublicId) ||
         control.beatBar?.functionPublicId === functionPublicId ||
         bars.some(bar => bar.functionPublicId === functionPublicId)
       ) {
@@ -448,18 +448,7 @@ const buttonModeToInput = (buttonMode: VirtualConsoleButtonMode): GqlVirtualCons
   buttonMode === 'toggle' ? GqlVirtualConsoleButtonMode.Toggle : GqlVirtualConsoleButtonMode.Flash;
 
 const controlToInput = (control: VirtualConsoleControl): VirtualConsoleControlInput => {
-  const {
-    type,
-    orientation,
-    valueType,
-    children,
-    channelBindings,
-    buttonMode,
-    functionName: _functionName,
-    audioBars,
-    beatBar,
-    ...rest
-  } = control;
+  const { type, orientation, valueType, children, channelBindings, buttonMode, audioBars, beatBar, ...rest } = control;
 
   return {
     ...rest,

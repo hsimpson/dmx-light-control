@@ -11,7 +11,7 @@ import { VirtualConsoleDocument } from '@/projects/virtual-console';
 import { enrichVirtualConsoleForExport } from '@/projects/virtual-console.validation';
 import type { ShowCue, ShowLightTrack } from '@/shows/show';
 
-export const PROJECT_EXPORT_SCHEMA_VERSION = 15;
+export const PROJECT_EXPORT_SCHEMA_VERSION = 16;
 
 export type ProjectExportFixtureChannelAssignment = {
   publicId: string;

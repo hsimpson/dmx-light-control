@@ -3555,14 +3555,9 @@ type VirtualConsoleControlDto {
   foregroundColor: String
 
   """
-  Function name used to remap a button binding on import
+  Project functions this button starts and stops together
   """
-  functionName: String
-
-  """
-  Project function started by this button
-  """
-  functionPublicId: UUID
+  functionPublicIds: [UUID!]
 
   """
   Height in pixels
@@ -3717,14 +3712,9 @@ input VirtualConsoleControlInput {
   foregroundColor: String
 
   """
-  Function name used to remap a button binding on import
+  Project functions this button starts and stops together
   """
-  functionName: String
-
-  """
-  Project function started by this button
-  """
-  functionPublicId: UUID
+  functionPublicIds: [UUID!]
 
   """
   Height in pixels

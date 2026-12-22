@@ -563,10 +563,10 @@ describe('assertValidVirtualConsole', () => {
       throw new Error('missing button');
     }
     button.channelBindings = [{ projectFixturePublicId: FIXTURE_ID, channelAssignmentPublicId: ASSIGNMENT_ID }];
-    button.functionPublicId = '88888888-8888-4888-8888-888888888888';
+    button.functionPublicIds = ['88888888-8888-4888-8888-888888888888'];
     expect(() => {
       assertValidVirtualConsole(document);
-    }).toThrow(/both channels and a function/);
+    }).toThrow(/both channels and functions/);
   });
 
   it('accepts null function fields on a frame from an export', () => {
@@ -575,7 +575,7 @@ describe('assertValidVirtualConsole', () => {
     if (!frame) {
       throw new Error('missing frame');
     }
-    Object.assign(frame, { functionPublicId: null, functionName: null, buttonMode: null });
+    Object.assign(frame, { functionPublicIds: null, buttonMode: null });
     expect(() => {
       assertValidVirtualConsole(document);
     }).not.toThrow();
@@ -587,7 +587,7 @@ describe('assertValidVirtualConsole', () => {
     if (!slider) {
       throw new Error('missing slider');
     }
-    slider.functionPublicId = '88888888-8888-4888-8888-888888888888';
+    slider.functionPublicIds = ['88888888-8888-4888-8888-888888888888'];
     expect(() => {
       assertValidVirtualConsole(document);
     }).toThrow(InvalidVirtualConsoleException);
@@ -599,10 +599,65 @@ describe('assertValidVirtualConsole', () => {
     if (!button) {
       throw new Error('missing button');
     }
-    button.functionPublicId = '88888888-8888-4888-8888-888888888888';
+    button.functionPublicIds = ['88888888-8888-4888-8888-888888888888'];
     expect(() => {
       assertVirtualConsoleFunctionBindings(document, new Set());
     }).toThrow(/does not belong to this project/);
+  });
+
+  describe('button functions', () => {
+    const FIRST_ID = '88888888-8888-4888-8888-888888888888';
+    const SECOND_ID = '99999999-9999-4999-8999-999999999999';
+
+    function documentWithFunctions(functionPublicIds: string[]) {
+      const document = validDocument();
+      const [frame, button] = document.pages[0]?.controls ?? [];
+      if (!frame || !button) {
+        throw new Error('missing controls');
+      }
+      button.functionPublicIds = functionPublicIds;
+      frame.children = [...(frame.children ?? []), { ...button, id: SECOND_ID }];
+      return document;
+    }
+    const boundFunctions = (document: VirtualConsoleDocument) => {
+      const [frame, button] = document.pages[0]?.controls ?? [];
+      return [button?.functionPublicIds, frame?.children?.at(-1)?.functionPublicIds];
+    };
+
+    it('GIVEN several functions of the project WHEN validated THEN they are accepted', () => {
+      const document = documentWithFunctions([FIRST_ID, SECOND_ID]);
+
+      expect(() => {
+        assertValidVirtualConsole(document);
+        assertVirtualConsoleFunctionBindings(document, new Set([FIRST_ID, SECOND_ID]));
+      }).not.toThrow();
+    });
+
+    it('GIVEN one id that is no UUID WHEN validated THEN the document is rejected', () => {
+      expect(() => {
+        assertValidVirtualConsole(documentWithFunctions([FIRST_ID, 'chase']));
+      }).toThrow('Button functionPublicIds must be UUIDs');
+    });
+
+    it('GIVEN one function outside the project WHEN checked THEN it is named in the error', () => {
+      expect(() => {
+        assertVirtualConsoleFunctionBindings(documentWithFunctions([FIRST_ID, SECOND_ID]), new Set([FIRST_ID]));
+      }).toThrow(SECOND_ID);
+    });
+
+    it('GIVEN one of two functions is deleted WHEN bindings are removed THEN the other one stays', () => {
+      const cleaned = removeFunctionBindings(documentWithFunctions([FIRST_ID, SECOND_ID]), FIRST_ID);
+
+      expect(boundFunctions(cleaned)).toEqual([[SECOND_ID], [SECOND_ID]]);
+    });
+
+    it('GIVEN an unknown function WHEN imported THEN only the known one stays', () => {
+      const remapped = remapVirtualConsoleFunctionsForImport(documentWithFunctions([FIRST_ID, SECOND_ID]), [
+        { publicId: SECOND_ID, name: 'Chase' },
+      ]);
+
+      expect(boundFunctions(remapped)).toEqual([[SECOND_ID], [SECOND_ID]]);
+    });
   });
 
   describe('MIDI input binding', () => {
