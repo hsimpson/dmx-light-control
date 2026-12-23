@@ -507,6 +507,7 @@
   "ShowManager.show": "Show",
   "ShowManager.soloTrack": "Solo {name}",
   "ShowManager.stop": "Stop",
+  "ShowManager.stopRunningFunctions": "Stop running functions on start",
   "ShowManager.timeline": "Timeline",
   "ShowManager.trackLabel": "Track name",
   "ShowManager.trackName": "Track {number}",

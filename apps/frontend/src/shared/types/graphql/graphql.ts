@@ -742,6 +742,8 @@ export type UpdateShowInput = {
   name?: string | null | undefined;
   /** The public ID of the show */
   publicId: string;
+  /** True stops every running function when this show starts; omitted or null keeps the current value */
+  stopRunningFunctions?: boolean | null | undefined;
 };
 
 export type VirtualConsoleAudioBarInput = {
@@ -3422,6 +3424,7 @@ export type ShowFieldsFragment = {
   name: string;
   durationMs: number;
   beatsMs: Array<number>;
+  stopRunningFunctions: boolean;
   audioClips: Array<{
     publicId: string;
     fileName: string;
@@ -3448,6 +3451,7 @@ export type GetShowsQuery = {
     name: string;
     durationMs: number;
     beatsMs: Array<number>;
+    stopRunningFunctions: boolean;
     audioClips: Array<{
       publicId: string;
       fileName: string;
@@ -3475,6 +3479,7 @@ export type AddShowMutation = {
     name: string;
     durationMs: number;
     beatsMs: Array<number>;
+    stopRunningFunctions: boolean;
     audioClips: Array<{
       publicId: string;
       fileName: string;
@@ -3502,6 +3507,7 @@ export type UpdateShowMutation = {
     name: string;
     durationMs: number;
     beatsMs: Array<number>;
+    stopRunningFunctions: boolean;
     audioClips: Array<{
       publicId: string;
       fileName: string;
@@ -4985,6 +4991,7 @@ export const ShowFieldsFragmentDoc = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
         ],
       },
     },
@@ -9730,6 +9737,7 @@ export const GetShowsDocument = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
         ],
       },
     },
@@ -9833,6 +9841,7 @@ export const AddShowDocument = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
         ],
       },
     },
@@ -9936,6 +9945,7 @@ export const UpdateShowDocument = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
         ],
       },
     },

@@ -401,6 +401,7 @@ export const mockGraphql = async (page: Page) => {
         name: postData.variables?.input?.name ?? '',
         lightTracks: [],
         cues: [],
+        stopRunningFunctions: false,
       };
       shows.push(show);
       body = { data: { addShow: showDto(show) } };

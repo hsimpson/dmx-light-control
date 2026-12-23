@@ -36,6 +36,7 @@ const show: ShowDocument = {
     { id: 'track-2', name: 'Back', clips: [] },
   ],
   cues: [{ id: 'cue-1', name: 'Chorus', ms: 3000 }],
+  stopRunningFunctions: false,
 };
 
 function renderTimeline(selection: ShowSelection = null, pixelsPerSecond = 100) {

@@ -169,6 +169,7 @@ erDiagram
         varchar name UK
         jsonb light_tracks
         jsonb cues
+        boolean stop_running_functions
         timestamp created_at
         timestamp updated_at
     }

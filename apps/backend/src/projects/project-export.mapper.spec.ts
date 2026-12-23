@@ -36,7 +36,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 16,
+      schemaVersion: 17,
       projects: [
         {
           publicId: 'a',
@@ -108,7 +108,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 16,
+      schemaVersion: 17,
       projects: [
         {
           publicId: '',
@@ -261,7 +261,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 16,
+      schemaVersion: 17,
       projects: [
         {
           publicId: 'p',

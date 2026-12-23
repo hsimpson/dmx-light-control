@@ -22,6 +22,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNumber,
@@ -180,6 +181,10 @@ export class ImportShowInput extends ImportTimestampsInput {
   @ValidateNested({ each: true })
   @Type(() => ShowCueInput)
   public cues: ShowCueInput[];
+
+  @IsOptional()
+  @IsBoolean()
+  public stopRunningFunctions?: boolean | null;
 
   @IsArray()
   @ArrayMaxSize(MAX_AUDIO_CLIPS)

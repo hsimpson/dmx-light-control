@@ -107,7 +107,7 @@ Clips on different tracks may overlap.
 
 ## Undo and redo
 
-Press Ctrl+Z (Cmd+Z on a Mac) to undo the last change to the show and Ctrl+Y (Cmd+Y) to redo it. This covers light clips, light tracks, cues and moving audio clips; a whole drag is one step, and **Cancel** can be undone too.
+Press Ctrl+Z (Cmd+Z on a Mac) to undo the last change to the show and Ctrl+Y (Cmd+Y) to redo it. This covers light clips, light tracks, cues, moving audio clips and **Stop running functions on start**; a whole drag is one step, and **Cancel** can be undone too.
 
 - A new change after an undo drops the steps you could redo.
 - Undo goes back past **Save**; the show then has unsaved changes again.
@@ -125,6 +125,10 @@ Use **Play**, **Pause** and **Stop** at the top right. The times show the elapse
 - A function with **Fade out on stop** set in its sequence editor fades out over that time after its clip ends, also on **Stop**. **Pause** freezes that fade as well. Only dimmer and colour channels fade; shutter, strobe and macro channels keep their value until the fade is over.
 - The server plays the saved show. Unsaved changes play after you click **Save**.
 - One show plays at a time. Starting another show stops the current one.
+- **Stop running functions on start** (off for new shows) stops every running function when the show starts, no matter who started it, so nothing left on from the console mixes into the show. Tick it above the timeline and click **Save**.
+  - It works when you start the show or change to it from another show, not when you continue after **Pause**, move the marker or jump to a cue. Functions you start during the show keep playing.
+  - **Fade out on stop** still applies, and shutter, strobe and other values that are not dimmer or colour stay until a clip sets the channel or the show stops. Manual values and faders stay as they are.
+  - [Audio triggers](../virtual-console/audio-trigger.md) stay switched on and can start functions again during the show.
 - A function that is already running when its clip begins, for example from a console button, is left to the console: the show neither restarts nor stops it.
 - A [Global tap](../virtual-console/global-tap.md) also steps the functions a show is running.
 

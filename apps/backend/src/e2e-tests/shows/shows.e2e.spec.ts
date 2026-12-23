@@ -17,6 +17,7 @@ type Show = {
   audioClips: { publicId: string; fileName: string; startMs: number; durationMs: number; peaks: number[] }[];
   lightTracks: { id: string; clips: { id: string; functionPublicId: string; followBeat: boolean }[] }[];
   cues: { id: string; name: string; ms: number }[];
+  stopRunningFunctions: boolean;
 };
 
 const SHOW_FIELDS = gql`
@@ -45,6 +46,7 @@ const SHOW_FIELDS = gql`
       name
       ms
     }
+    stopRunningFunctions
   }
 `;
 
@@ -241,6 +243,17 @@ describe('Shows', () => {
     expect(saved.data?.updateShow.cues.map(cue => cue.name)).toEqual(['Intro', 'Chorus']);
     expect(saved.data?.updateShow.durationMs).toBe(0);
     expect(replaced.data?.updateShow.cues).toEqual([{ id: 'c', name: 'Drop', ms: 1000 }]);
+  });
+
+  it('GIVEN a new show WHEN stopping running functions is switched on THEN it is saved and other updates keep it', async () => {
+    const show = await addShow('Clean start');
+
+    const enabled = await updateShow({ publicId: show.publicId, stopRunningFunctions: true });
+    const renamed = await updateShow({ publicId: show.publicId, name: 'Clean start 2', stopRunningFunctions: null });
+
+    expect(show.stopRunningFunctions).toBe(false);
+    expect(enabled.data?.updateShow.stopRunningFunctions).toBe(true);
+    expect(renamed.data?.updateShow.stopRunningFunctions).toBe(true);
   });
 
   it('GIVEN a cue beyond twelve hours WHEN saved THEN it is rejected', async () => {

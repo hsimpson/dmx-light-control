@@ -64,9 +64,15 @@ export class ShowService {
     const name = input.name?.trim();
     // Drizzle rejects an update without values, e.g. when only audio clips move.
     const cues = input.cues?.toSorted((a, b) => a.ms - b.ms);
-    if (name !== undefined || input.lightTracks || cues) {
+    const stopRunningFunctions = input.stopRunningFunctions ?? undefined;
+    if (name !== undefined || input.lightTracks || cues || stopRunningFunctions !== undefined) {
       await this.withUniqueName(name ?? existing.name, async () =>
-        this.showRepository.updateOneByPublicId(input.publicId, { name, lightTracks: input.lightTracks, cues }),
+        this.showRepository.updateOneByPublicId(input.publicId, {
+          name,
+          lightTracks: input.lightTracks,
+          cues,
+          stopRunningFunctions,
+        }),
       );
     }
     if (input.audioClips) {

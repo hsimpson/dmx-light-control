@@ -107,7 +107,7 @@ Clips auf verschiedenen Spuren dürfen sich überlappen.
 
 ## Rückgängig und Wiederholen
 
-Drücken Sie Strg+Z (Cmd+Z auf dem Mac), um die letzte Änderung an der Show rückgängig zu machen, und Strg+Y (Cmd+Y), um sie zu wiederholen. Das gilt für Licht-Clips, Lichtspuren, Cues und das Verschieben von Audio-Clips; ein ganzes Ziehen ist ein Schritt, und auch **Abbrechen** lässt sich rückgängig machen.
+Drücken Sie Strg+Z (Cmd+Z auf dem Mac), um die letzte Änderung an der Show rückgängig zu machen, und Strg+Y (Cmd+Y), um sie zu wiederholen. Das gilt für Licht-Clips, Lichtspuren, Cues, das Verschieben von Audio-Clips und **Laufende Funktionen beim Start stoppen**; ein ganzes Ziehen ist ein Schritt, und auch **Abbrechen** lässt sich rückgängig machen.
 
 - Eine neue Änderung nach dem Rückgängigmachen verwirft die Schritte, die Sie wiederholen könnten.
 - Rückgängig geht auch hinter **Speichern** zurück; die Show hat dann wieder ungespeicherte Änderungen.
@@ -125,6 +125,10 @@ Nutzen Sie **Abspielen**, **Pause** und **Stopp** oben rechts. Die Zeiten zeigen
 - Eine Funktion, bei der im Sequenz-Editor **Ausblenden beim Stopp** gesetzt ist, blendet nach dem Ende ihres Clips über diese Zeit aus, auch bei **Stopp**. **Pause** friert auch dieses Ausblenden ein. Nur Dimmer- und Farbkanäle blenden aus; Shutter-, Strobe- und Makro-Kanäle behalten ihren Wert, bis das Ausblenden vorbei ist.
 - Der Server spielt die gespeicherte Show. Ungespeicherte Änderungen werden erst nach **Speichern** abgespielt.
 - Es läuft immer nur eine Show. Starten Sie eine andere, wird die laufende beendet.
+- **Laufende Funktionen beim Start stoppen** (bei neuen Shows aus) stoppt beim Start der Show alle laufenden Funktionen, egal wer sie gestartet hat. So mischt sich nichts in die Show, was von der Konsole noch an ist. Setzen Sie das Häkchen über der Zeitleiste und klicken Sie auf **Speichern**.
+  - Es wirkt, wenn Sie die Show starten oder von einer anderen Show zu ihr wechseln, nicht beim Fortsetzen nach **Pause**, beim Verschieben der Markierung oder beim Sprung zu einem Cue. Funktionen, die Sie während der Show starten, laufen weiter.
+  - **Ausblenden beim Stopp** gilt weiterhin, und Shutter-, Strobe- und andere Werte, die weder Dimmer noch Farbe sind, bleiben, bis ein Clip den Kanal setzt oder die Show stoppt. Manuelle Werte und Fader bleiben, wie sie sind.
+  - [Audio-Trigger](../virtual-console/audio-trigger.md) bleiben eingeschaltet und können während der Show wieder Funktionen starten.
 - Läuft eine Funktion schon, wenn ihr Clip beginnt, etwa über eine Konsolentaste, bleibt sie der Konsole überlassen: Die Show startet sie weder neu noch beendet sie sie.
 - Ein [Globaler Tap](../virtual-console/global-tap.md) schaltet auch die Funktionen weiter, die eine Show abspielt.
 

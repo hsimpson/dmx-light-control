@@ -1,0 +1,1 @@
+ALTER TABLE "shows" ADD COLUMN "stop_running_functions" boolean DEFAULT false NOT NULL;

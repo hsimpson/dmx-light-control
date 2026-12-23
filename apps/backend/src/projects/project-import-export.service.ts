@@ -436,6 +436,7 @@ export class ProjectImportExportService {
             name: entry.name.trim(),
             lightTracks: entry.lightTracks,
             cues: entry.cues.toSorted((a, b) => a.ms - b.ms),
+            stopRunningFunctions: entry.stopRunningFunctions ?? false,
             ...optionalPublicId(entry.publicId),
             ...optionalImportTimestamps(entry),
           })
