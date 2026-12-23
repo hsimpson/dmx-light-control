@@ -53,6 +53,8 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastStateAt = 0;
   private projectPublicId: string | null = null;
+  /** The show that last started and was not stopped since; playing it again is a jump, not a start. */
+  private startedShowId: string | null = null;
   // Bumped by every play and stop: a show that finishes loading after a newer request must not start.
   private playToken = 0;
 
@@ -126,6 +128,8 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.stop();
       return;
     }
+    if (show.stopRunningFunctions && this.startedShowId !== showPublicId) this.stopFunctions(this.running);
+    this.startedShowId = showPublicId;
     this.session = this.open(show);
     this.startAt(this.session, Math.min(fromMs ?? 0, this.session.durationMs));
   }
@@ -145,6 +149,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public stop(): void {
     this.close();
+    this.startedShowId = null;
     if (this.status === 'stopped') return;
     this.status = 'stopped';
     this.emitState();
@@ -230,9 +235,13 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.stopClock(session);
     // A fade frozen by a pause must still end.
     this.resumeFunctions(session);
-    for (const id of session.claimed) this.eventEmitter.emit('function.stop', { functionPublicId: id });
+    this.stopFunctions(session.claimed);
     session.claimed.clear();
     session.active = new Map();
+  }
+
+  private stopFunctions(functionPublicIds: ReadonlySet<string>): void {
+    for (const id of functionPublicIds) this.eventEmitter.emit('function.stop', { functionPublicId: id });
   }
 
   private tick(): void {

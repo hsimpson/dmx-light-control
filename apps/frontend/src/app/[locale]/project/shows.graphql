@@ -27,6 +27,7 @@ fragment ShowFields on ShowDto {
     name
     ms
   }
+  stopRunningFunctions
 }
 
 query GetShows($projectPublicId: UUID!) {

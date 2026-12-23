@@ -18,6 +18,7 @@ type ExportedShow = {
   name: string;
   lightTracks: { id: string; name: string; clips: { id: string; functionPublicId: string }[] }[];
   cues: { id: string; name: string; ms: number }[];
+  stopRunningFunctions: boolean;
   audioClips: {
     publicId: string;
     fileName: string;
@@ -95,6 +96,7 @@ describe('Project import/export with shows', () => {
     expect(shows).toMatchObject([
       {
         ...opening,
+        stopRunningFunctions: false,
         lightTracks: opening.lightTracks,
         cues: [
           { id: 'cue-1', name: 'Verse', ms: 1000 },
@@ -106,6 +108,13 @@ describe('Project import/export with shows', () => {
     const again = await importProject(14, { shows });
     expect(again.statusCode).toBe(201);
     expect(await exportedShows()).toEqual(shows);
+  });
+
+  it('GIVEN a v17 show that stops running functions WHEN imported THEN the export keeps the option', async () => {
+    const imported = await importProject(17, { shows: [{ ...opening, stopRunningFunctions: true }] });
+
+    expect(imported.statusCode).toBe(201);
+    expect((await exportedShows())?.map(show => show.stopRunningFunctions)).toEqual([true]);
   });
 
   it('GIVEN a v13 document without shows WHEN imported THEN the stored shows stay', async () => {

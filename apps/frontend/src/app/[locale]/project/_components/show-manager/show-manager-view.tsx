@@ -17,6 +17,7 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import {
   ActionIcon,
   Button,
+  Checkbox,
   FileButton,
   Group,
   Modal,
@@ -401,6 +402,13 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
           >
             <MagnifyingGlassPlusIcon />
           </ActionIcon>
+          <Checkbox
+            label={t({ id: 'ShowManager.stopRunningFunctions', defaultMessage: 'Stop running functions on start' })}
+            checked={draft.stopRunningFunctions}
+            onChange={event => {
+              edit({ ...draft, stopRunningFunctions: event.currentTarget.checked });
+            }}
+          />
         </Group>
         <Group gap="xs">
           {dirty ? (

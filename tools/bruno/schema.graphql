@@ -2822,6 +2822,11 @@ type ShowDto {
   publicId: UUID!
 
   """
+  True stops every running function when this show starts
+  """
+  stopRunningFunctions: Boolean!
+
+  """
   The date and time when the entity was last updated
   """
   updatedAt: DateTime!
@@ -3273,6 +3278,11 @@ input UpdateShowInput {
   The public ID of the show
   """
   publicId: UUID!
+
+  """
+  True stops every running function when this show starts; omitted or null keeps the current value
+  """
+  stopRunningFunctions: Boolean
 }
 
 type VirtualConsoleAudioBarDto {

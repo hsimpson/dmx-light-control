@@ -507,6 +507,7 @@
   "ShowManager.show": "Show",
   "ShowManager.soloTrack": "Solo: {name}",
   "ShowManager.stop": "Stopp",
+  "ShowManager.stopRunningFunctions": "Laufende Funktionen beim Start stoppen",
   "ShowManager.timeline": "Zeitleiste",
   "ShowManager.trackLabel": "Spurname",
   "ShowManager.trackName": "Spur {number}",

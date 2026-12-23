@@ -77,6 +77,7 @@ const demoShow = {
     { __typename: 'ShowCueDto', id: 'cue-verse', name: 'Verse', ms: 8400 },
     { __typename: 'ShowCueDto', id: 'cue-chorus', name: 'Chorus', ms: 24_400 },
   ],
+  stopRunningFunctions: false,
 };
 
 const showControl = {

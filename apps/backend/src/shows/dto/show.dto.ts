@@ -101,6 +101,9 @@ export class ShowDto extends BaseDto {
   @Type(() => ShowCueDto)
   public cues: ShowCueDto[];
 
+  @Field({ description: 'True stops every running function when this show starts' })
+  public stopRunningFunctions: boolean;
+
   @Field(() => [Int], { description: 'Every audio beat on the show timeline in milliseconds, ascending' })
   public beatsMs: number[];
 
@@ -230,6 +233,14 @@ export class UpdateShowInput {
   @ValidateNested({ each: true })
   @Type(() => ShowCueInput)
   public cues?: ShowCueInput[];
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description: 'True stops every running function when this show starts; omitted or null keeps the current value',
+  })
+  @IsOptional()
+  @IsBoolean()
+  public stopRunningFunctions?: boolean | null;
 
   @Field(() => [ShowAudioClipPositionInput], {
     nullable: true,

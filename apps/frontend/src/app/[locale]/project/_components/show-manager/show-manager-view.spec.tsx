@@ -66,6 +66,7 @@ const show = {
     },
   ],
   cues: [],
+  stopRunningFunctions: false,
 };
 
 const showsQuery = (shows: unknown[]) => ({
@@ -136,6 +137,7 @@ describe('ShowManagerView', () => {
                 ],
                 audioClips: [{ publicId: 'audio-1', startMs: 0 }],
                 cues: [],
+                stopRunningFunctions: false,
               },
             },
           },
@@ -169,6 +171,40 @@ describe('ShowManagerView', () => {
     await user.clear(input);
     await user.type(input, text);
   };
+
+  it('GIVEN a show WHEN stopping running functions is ticked THEN it is an undoable change that Save sends', async () => {
+    const saved = vi.fn((_variables: unknown) => true);
+    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+      apolloMocks: [
+        showsQuery([show]),
+        projectQuery,
+        {
+          request: { query: UpdateShowDocument, variables: saved },
+          result: { data: { updateShow: { ...show, stopRunningFunctions: true } } },
+        },
+        showsQuery([{ ...show, stopRunningFunctions: true }]),
+      ],
+    });
+    const checkbox = await screen.findByRole('checkbox', { name: 'Stop running functions on start' });
+    expect(checkbox).not.toBeChecked();
+
+    await user.click(checkbox);
+    expect(checkbox).toBeChecked();
+    fireEvent.keyDown(document.documentElement, { key: 'z', ctrlKey: true });
+    expect(checkbox).not.toBeChecked();
+    await user.click(checkbox);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(saved).toHaveBeenCalledWith({
+        input: expect.objectContaining({ publicId: SHOW_ID, stopRunningFunctions: true }) as unknown,
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+    expect(checkbox).toBeChecked();
+  });
 
   it('GIVEN a show WHEN a clip is selected THEN its start, duration and end show to the millisecond', async () => {
     const { field } = await selectClip();
@@ -402,6 +438,7 @@ describe('ShowManagerView', () => {
                 ],
                 audioClips: [{ publicId: 'audio-1', startMs: 0 }],
                 cues: [],
+                stopRunningFunctions: false,
               },
             },
           },

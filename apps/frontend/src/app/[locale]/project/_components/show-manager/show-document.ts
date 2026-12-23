@@ -176,4 +176,5 @@ export const toUpdateShowInput = (show: ShowDocument): UpdateShowInput => ({
   })),
   audioClips: show.audioClips.map(({ publicId, startMs }) => ({ publicId, startMs })),
   cues: show.cues.map(({ id, name, ms }) => ({ id, name, ms })),
+  stopRunningFunctions: show.stopRunningFunctions,
 });
