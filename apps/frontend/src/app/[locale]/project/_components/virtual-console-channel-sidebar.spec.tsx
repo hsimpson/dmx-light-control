@@ -131,17 +131,78 @@ describe('virtual console channel sidebar', () => {
     expect(onPatch).toHaveBeenCalledWith({ functionPublicId: undefined });
   });
 
-  it('GIVEN a button bound to a function WHEN rendered THEN it can only switch kind, not clear', () => {
-    renderWithProviders(
-      <VirtualConsoleChannelSidebar
-        control={{ type: 'button', functionPublicId: 'fn-1' }}
-        fixtures={[]}
-        functions={[{ publicId: 'fn-1', name: 'Chase' }]}
-        onPatch={vi.fn()}
-      />,
-    );
+  describe('button functions', () => {
+    const functions = [
+      { publicId: 'fn-1', name: 'Chase' },
+      { publicId: 'fn-2', name: 'Strobe' },
+    ];
+    const renderButton = (functionPublicIds?: string[]) => {
+      const onPatch = vi.fn();
+      const { user } = renderWithProviders(
+        <VirtualConsoleChannelSidebar
+          control={{ type: 'button', functionPublicIds }}
+          fixtures={[]}
+          functions={functions}
+          onPatch={onPatch}
+        />,
+      );
+      return { onPatch, user };
+    };
 
-    expect(screen.queryByRole('button', { name: 'Clear function' })).not.toBeInTheDocument();
+    it('GIVEN a button with a function WHEN another one is picked THEN both are bound', async () => {
+      const { onPatch, user } = renderButton(['fn-1']);
+
+      await user.click(screen.getByRole('combobox', { name: 'Functions' }));
+      await user.click(await screen.findByRole('option', { name: 'Strobe', hidden: true }));
+
+      expect(onPatch).toHaveBeenCalledWith({ functionPublicIds: ['fn-1', 'fn-2'] });
+    });
+
+    it('GIVEN a button with one function WHEN it is removed THEN the list is empty', async () => {
+      const { onPatch, user } = renderButton(['fn-1']);
+
+      await user.click(screen.getByRole('combobox', { name: 'Functions' }));
+      await user.keyboard('{Backspace}');
+
+      expect(onPatch).toHaveBeenCalledWith({ functionPublicIds: [] });
+    });
+
+    it('GIVEN a function pill WHEN removed with the mouse THEN the field has focus, so Delete cannot hit the control', async () => {
+      const { onPatch, user } = renderButton(['fn-1', 'fn-2']);
+      const pill = screen.getByText('Chase', { selector: '.mantine-Pill-label' }).parentElement;
+      const remove = pill?.querySelector('button');
+      if (!remove) throw new Error('pill has no remove button');
+
+      await user.click(remove);
+
+      expect(onPatch).toHaveBeenCalledWith({ functionPublicIds: ['fn-2'] });
+      expect(screen.getByRole('combobox', { name: 'Functions' })).toHaveFocus();
+    });
+
+    it('GIVEN a button with an empty function list WHEN rendered THEN it still binds functions', () => {
+      renderButton([]);
+
+      expect(screen.getByRole('combobox', { name: 'Binding' })).toHaveValue('Function');
+      expect(screen.getByRole('combobox', { name: 'Functions' })).toBeInTheDocument();
+    });
+
+    it('GIVEN a button WHEN the binding kind is switched THEN the other binding is removed', async () => {
+      const { onPatch, user } = renderButton();
+
+      await user.click(screen.getByRole('combobox', { name: 'Binding' }));
+      await user.click(await screen.findByRole('option', { name: 'Function', hidden: true }));
+
+      expect(onPatch).toHaveBeenCalledWith({ channelBindings: undefined, functionPublicIds: ['fn-1'] });
+    });
+
+    it('GIVEN a function button WHEN switched to channels THEN its functions are removed', async () => {
+      const { onPatch, user } = renderButton(['fn-1', 'fn-2']);
+
+      await user.click(screen.getByRole('combobox', { name: 'Binding' }));
+      await user.click(await screen.findByRole('option', { name: 'Channels', hidden: true }));
+
+      expect(onPatch).toHaveBeenCalledWith({ functionPublicIds: undefined });
+    });
   });
 
   it('GIVEN an audio bar in channels mode WHEN rendered THEN it lists channels without a binding kind', () => {

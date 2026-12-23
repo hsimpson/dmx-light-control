@@ -264,14 +264,18 @@ describe('virtual console controls', () => {
     expect(onPlayValue.mock.calls).toEqual([[1], [0], [1], [0]]);
   });
 
-  it('GIVEN a function button WHEN its function runs THEN it shows as pressed', () => {
-    const bound = { ...createControl('button', 0, 0), label: 'Run', functionPublicId: 'fn-1' };
+  it('GIVEN a function button WHEN the server reports it on THEN it shows as pressed, whichever functions run', () => {
+    const bound = { ...createControl('button', 0, 0), label: 'Run', functionPublicIds: ['fn-1', 'fn-2'] };
     renderWithProviders(<ButtonControl control={bound} mode="play" />);
 
     act(() => {
       dmxStore.getState().setRunningFunctionIds(['fn-1']);
     });
+    expect(screen.getByRole('button', { name: 'Run' })).not.toHaveAttribute('data-pressed');
 
+    act(() => {
+      dmxStore.getState().setControlValues({ [bound.id]: 255 });
+    });
     expect(screen.getByRole('button', { name: 'Run' })).toHaveAttribute('data-pressed', 'true');
   });
 

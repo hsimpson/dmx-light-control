@@ -158,9 +158,8 @@ export type VirtualConsoleControl = {
   upperLimit?: number | null;
   channelBindings?: VirtualConsoleChannelBinding[];
   buttonMode?: `${VirtualConsoleButtonMode}`;
-  functionPublicId?: string;
-  /** Present in export documents to remap a function binding after re-import. */
-  functionName?: string;
+  /** Functions a button starts and stops together. */
+  functionPublicIds?: string[];
   /** MIDI mapping entry that drives this button or slider; ignored when no project device uses its mapping. */
   midiEntryPublicId?: string | null;
   /** Serials of the MIDI devices this control listens to and lights up on; empty means every device using the mapping. */

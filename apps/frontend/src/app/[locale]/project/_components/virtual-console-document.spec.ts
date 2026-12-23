@@ -380,7 +380,7 @@ describe('virtual-console-document', () => {
     const button = {
       ...createControl('button', 0, 0),
       label: 'Strobe button',
-      functionPublicId: 'fn-1',
+      functionPublicIds: ['fn-0', 'fn-1'],
     };
     const document: VirtualConsoleDocument = {
       ...createDefaultVirtualConsoleDocument(),
@@ -393,7 +393,7 @@ describe('virtual-console-document', () => {
         {
           id: 'page-2',
           name: 'Page 2',
-          controls: [{ ...createControl('button', 0, 0), label: 'Other', functionPublicId: 'fn-2' }],
+          controls: [{ ...createControl('button', 0, 0), label: 'Other', functionPublicIds: ['fn-2'] }],
         },
       ],
     };

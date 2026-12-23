@@ -30,8 +30,8 @@ const control = (id: string, type: VirtualConsoleControl['type'], overrides: Par
 const slider = control('slider', 'slider', { channelBindings: red, valueType: 'percentage' });
 const flash = control('flash', 'button', { channelBindings: red, buttonMode: 'flash', upperLimit: 200 });
 const toggle = control('toggle', 'button', { channelBindings: red, buttonMode: 'toggle' });
-const functionFlash = control('fn-flash', 'button', { functionPublicId: FUNCTION_ID, buttonMode: 'flash' });
-const functionToggle = control('fn-toggle', 'button', { functionPublicId: FUNCTION_ID, buttonMode: 'toggle' });
+const functionFlash = control('fn-flash', 'button', { functionPublicIds: [FUNCTION_ID], buttonMode: 'flash' });
+const functionToggle = control('fn-toggle', 'button', { functionPublicIds: [FUNCTION_ID], buttonMode: 'toggle' });
 const frame = control('frame', 'frame', { children: [slider, flash, toggle, functionFlash, functionToggle] });
 
 const loadedProject = (controls: VirtualConsoleControl[]) => ({
@@ -139,6 +139,153 @@ describe('VirtualConsolePlaybackService', () => {
     input('fn-toggle', 1);
 
     expect(functions).toEqual([`start ${FUNCTION_ID}`, `stop ${FUNCTION_ID}`]);
+  });
+
+  describe('button with several functions', () => {
+    const SECOND_ID = '88888888-8888-4888-8888-888888888888';
+    const PAD = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const both = [FUNCTION_ID, SECOND_ID];
+    const flashBoth = control('both', 'button', { functionPublicIds: both, buttonMode: 'flash' });
+    const toggleBoth = control('both', 'button', {
+      functionPublicIds: both,
+      buttonMode: 'toggle',
+      midiEntryPublicId: PAD,
+    });
+
+    async function buildBoth(button: VirtualConsoleControl = toggleBoth) {
+      const built = await build([button]);
+      return {
+        ...built,
+        press: () => {
+          built.input('both', 1);
+          built.input('both', 0);
+        },
+        running: (...ids: string[]) => {
+          built.eventEmitter.emit('function.state', { running: ids });
+        },
+        shown: () => ({ value: built.states.at(-1)?.both ?? 0, led: built.feedback.at(-1)?.[0]?.state }),
+      };
+    }
+
+    it('GIVEN a flash button WHEN pressed and released THEN all functions start and stop', async () => {
+      const { functions, press } = await buildBoth(flashBoth);
+
+      press();
+
+      expect(functions).toEqual([...both.map(id => `start ${id}`), ...both.map(id => `stop ${id}`)]);
+    });
+
+    it('GIVEN a toggle button WHEN pressed twice THEN all functions start, then stop', async () => {
+      const { functions, press, running } = await buildBoth();
+
+      press();
+      running(...both);
+      press();
+
+      expect(functions).toEqual([...both.map(id => `start ${id}`), ...both.map(id => `stop ${id}`)]);
+    });
+
+    it('GIVEN one function running elsewhere WHEN toggled on and off THEN only the missing one starts and stops', async () => {
+      const { functions, press, running, shown } = await buildBoth();
+      running(FUNCTION_ID);
+      const partly = shown();
+
+      press();
+      running(...both);
+      const on = shown();
+      press();
+
+      expect(partly).toEqual({ value: 0, led: 'off' });
+      expect(on).toEqual({ value: 255, led: 'on' });
+      expect(functions).toEqual([`start ${SECOND_ID}`, `stop ${SECOND_ID}`]);
+    });
+
+    it('GIVEN all functions running elsewhere WHEN pressed THEN it shows monitor and stops them all', async () => {
+      const { functions, press, running, shown } = await buildBoth();
+      running(...both);
+
+      expect(shown()).toEqual({ value: 255, led: 'monitor' });
+      press();
+
+      expect(functions).toEqual(both.map(id => `stop ${id}`));
+    });
+
+    it('GIVEN a function that ends by itself WHEN pressed again THEN the button is still on and nothing restarts', async () => {
+      const { functions, press, running, shown } = await buildBoth();
+      press();
+      running(...both);
+      running(SECOND_ID);
+      const oneLeft = shown();
+
+      press();
+      running();
+
+      expect(oneLeft).toEqual({ value: 255, led: 'on' });
+      expect(functions.slice(2)).toEqual([`stop ${SECOND_ID}`]);
+      expect(shown()).toEqual({ value: 0, led: 'off' });
+    });
+
+    it('GIVEN a second function still loading WHEN pressed off THEN its start is cancelled too', async () => {
+      const { functions, press, running } = await buildBoth();
+      press();
+      running(FUNCTION_ID);
+
+      press();
+
+      expect(functions.slice(2)).toEqual(both.map(id => `stop ${id}`));
+    });
+
+    it('GIVEN a start cancelled while loading WHEN something else starts that function THEN the button does not own it', async () => {
+      const { functions, press, running, shown } = await buildBoth();
+      press();
+      running(FUNCTION_ID);
+      press();
+      running();
+
+      running(SECOND_ID);
+      const startedElsewhere = shown();
+      press();
+
+      expect(startedElsewhere).toEqual({ value: 0, led: 'off' });
+      expect(functions.slice(4)).toEqual([`start ${FUNCTION_ID}`]);
+    });
+
+    it('GIVEN a button that runs its functions WHEN one is taken off its list THEN only that one stops', async () => {
+      const { service, projects, functions, press, running } = await buildBoth();
+      press();
+      running(...both);
+      projects.findOneByPublicIdWithFixtures.mockResolvedValue(
+        loadedProject([{ ...toggleBoth, functionPublicIds: [FUNCTION_ID] }]),
+      );
+
+      await service.reload(PROJECT_ID);
+
+      expect(functions.slice(2)).toEqual([`stop ${SECOND_ID}`]);
+    });
+
+    it('GIVEN a channel toggle that is on WHEN it is bound to functions THEN its light goes off and it shows off', async () => {
+      const channelToggle = control('both', 'button', { channelBindings: red, buttonMode: 'toggle' });
+      const { service, projects, dmx, press, shown } = await buildBoth(channelToggle);
+      press();
+      projects.findOneByPublicIdWithFixtures.mockResolvedValue(loadedProject([toggleBoth]));
+
+      await service.reload(PROJECT_ID);
+
+      expect(dmx.at(-1)).toEqual([{ channel: 10, value: 0 }]);
+      expect(shown()).toEqual({ value: 0, led: 'off' });
+    });
+
+    it('GIVEN one function started elsewhere WHEN the button is removed THEN only its own function stops', async () => {
+      const { service, projects, functions, press, running } = await buildBoth();
+      running(FUNCTION_ID);
+      press();
+      running(...both);
+      projects.findOneByPublicIdWithFixtures.mockResolvedValue(loadedProject([]));
+
+      await service.reload(PROJECT_ID);
+
+      expect(functions).toEqual([`start ${SECOND_ID}`, `stop ${SECOND_ID}`]);
+    });
   });
 
   it('GIVEN unknown or frame ids WHEN input arrives THEN it is ignored', async () => {

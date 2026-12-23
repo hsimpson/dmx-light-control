@@ -35,8 +35,7 @@ fragment VirtualConsoleControlFields on VirtualConsoleControlDto {
     channelDefinitionPublicId
   }
   buttonMode
-  functionPublicId
-  functionName
+  functionPublicIds
   midiEntryPublicId
   midiDeviceSerials
   feedback {

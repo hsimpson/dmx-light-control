@@ -7,11 +7,7 @@ import type { VirtualConsoleControlProperties } from './virtual-console-control-
 
 /** Sends press (1) and release (0); flash/toggle and function start/stop run on the backend. */
 const ButtonControl = ({ control, mode, selected = false, onPlayValue }: VirtualConsoleControlProperties) => {
-  const on = useDmxStore(state =>
-    control.functionPublicId
-      ? state.runningFunctionIds.includes(control.functionPublicId)
-      : (state.controlValues[control.id] ?? 0) > 0,
-  );
+  const on = useDmxStore(state => (state.controlValues[control.id] ?? 0) > 0);
   const play = mode === 'play';
   const release = () => {
     if (play) {

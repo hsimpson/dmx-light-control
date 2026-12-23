@@ -3,9 +3,13 @@
 import { FixturePresetIcon } from '@/lib/fixtures/fixture-preset-icon';
 import { useTranslation } from '@/lib/i18n/use-translation';
 import { FixtureChannelPreset } from '@/shared/types/graphql/graphql';
-import { Accordion, Badge, Button, Checkbox, Group, Paper, Select, Stack, Text } from '@mantine/core';
+import { Accordion, Badge, Button, Checkbox, Group, MultiSelect, Paper, Select, Stack, Text } from '@mantine/core';
 import { useRef } from 'react';
-import type { VirtualConsoleChannelBinding, VirtualConsoleControl } from './virtual-console-document';
+import type {
+  VirtualConsoleAudioBar,
+  VirtualConsoleChannelBinding,
+  VirtualConsoleControl,
+} from './virtual-console-document';
 import classes from './virtual-console-view.module.css';
 
 export type VirtualConsoleAssignableFixture = {
@@ -27,7 +31,11 @@ type VirtualConsoleFunctionOption = {
   name: string;
 };
 
-type BindingPatch = Partial<Pick<VirtualConsoleControl, 'channelBindings' | 'functionPublicId'>>;
+/** Buttons bind `functionPublicIds`, audio and beat bars one `functionPublicId`. */
+export type BindingPatch = Partial<
+  Pick<VirtualConsoleControl, 'channelBindings' | 'functionPublicIds'> &
+    Pick<VirtualConsoleAudioBar, 'functionPublicId'>
+>;
 
 type VirtualConsoleChannelSidebarProperties = {
   /** A button or slider, or an audio bar (no `type`), whose bindings are edited. */
@@ -38,6 +46,9 @@ type VirtualConsoleChannelSidebarProperties = {
   functions?: VirtualConsoleFunctionOption[];
   onPatch: (patch: BindingPatch) => void;
 };
+
+/** Same limit as the backend's `functionPublicIds` input. */
+const MAX_BUTTON_FUNCTIONS = 32;
 
 const emptyFunctions: VirtualConsoleFunctionOption[] = [];
 
@@ -53,8 +64,9 @@ const VirtualConsoleChannelSidebar = ({
 }: VirtualConsoleChannelSidebarProperties) => {
   const { t } = useTranslation();
   const functionSelectRef = useRef<HTMLInputElement>(null);
+  const functionsRef = useRef<HTMLInputElement>(null);
   const choosesKind = fixedKind === undefined && control.type === 'button';
-  const bindsFunction = fixedKind === 'function' || (choosesKind && Boolean(control.functionPublicId));
+  const bindsFunction = fixedKind === 'function' || (choosesKind && control.functionPublicIds !== undefined);
   const bindings = control.channelBindings ?? [];
   const known = new Set(
     fixtures.flatMap(fixture =>
@@ -94,24 +106,41 @@ const VirtualConsoleChannelSidebar = ({
                 label: t({ id: 'ProjectDetail.virtualConsole.bindFunction', defaultMessage: 'Function' }),
               },
             ]}
-            value={control.functionPublicId ? 'function' : 'channels'}
+            value={bindsFunction ? 'function' : 'channels'}
             onChange={value => {
               if (value === 'function') {
                 onPatch({
                   channelBindings: undefined,
-                  functionPublicId: functions[0]?.publicId,
+                  functionPublicIds: functions.slice(0, 1).map(fn => fn.publicId),
                 });
                 return;
               }
-              onPatch({ functionPublicId: undefined });
+              onPatch({ functionPublicIds: undefined });
             }}
           />
         ) : null}
-        {bindsFunction ? (
+        {choosesKind && bindsFunction ? (
+          <MultiSelect
+            label={t({ id: 'ProjectDetail.virtualConsole.functions', defaultMessage: 'Functions' })}
+            data={functions.map(fn => ({ value: fn.publicId, label: fn.name }))}
+            maxValues={MAX_BUTTON_FUNCTIONS}
+            ref={functionsRef}
+            onRemove={() => {
+              // A pill's cross takes no focus; without it, the next Delete would remove the control.
+              functionsRef.current?.focus();
+            }}
+            searchable
+            value={control.functionPublicIds ?? []}
+            onChange={functionPublicIds => {
+              onPatch({ functionPublicIds });
+            }}
+          />
+        ) : null}
+        {fixedKind === 'function' ? (
           <Select
             allowDeselect={false}
             label={t({ id: 'ProjectDetail.virtualConsole.function', defaultMessage: 'Function' })}
-            clearable={fixedKind === 'function'}
+            clearable
             clearButtonProps={{
               // Mantine hides it from assistive tech, but here it is the only way to unbind the function.
               'aria-hidden': false,

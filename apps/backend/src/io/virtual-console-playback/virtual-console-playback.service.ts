@@ -117,7 +117,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
         this.startedBy.delete(functionPublicId);
         this.audioStarted.delete(functionPublicId);
       }
-      this.emitFeedback();
+      this.emitState();
     });
   }
 
@@ -141,6 +141,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
         this.releaseAudio(previous);
         this.audio.set(controlId, emptyAudioState());
         this.armBeat(next);
+      } else {
+        this.releaseChangedBinding(previous, next);
       }
     }
     this.projectPublicId = project?.publicId ?? null;
@@ -152,6 +154,15 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     }
     this.applyInitialLevels();
     this.emitState();
+  }
+
+  /** What a button no longer binds could not be switched off with it any more. */
+  private releaseChangedBinding(previous: VirtualConsoleControl, next: VirtualConsoleControl): void {
+    const kept = next.functionPublicIds ?? [];
+    this.stopFunctions(this.functionsStartedBy(previous).filter(id => !kept.includes(id)));
+    if (kept.length > 0 && this.values.has(previous.id)) {
+      this.release(previous);
+    }
   }
 
   /** Sliders whose lowest position still outputs light (lowerLimit > 0) must write it, not leave the channel at 0. */
@@ -182,8 +193,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       this.setFadeTime(globalFadeMs(position, control.fadeMaxMs));
     } else if (control.type === 'slider') {
       this.setValue(control, clamp(value, sliderMin(control), sliderMax(control)));
-    } else if (control.functionPublicId) {
-      this.applyFunctionButton(control, control.functionPublicId, value > 0);
+    } else if (control.functionPublicIds?.length) {
+      this.applyFunctionButton(control, control.functionPublicIds, value > 0);
     } else {
       this.applyButton(control, value > 0);
     }
@@ -284,18 +295,49 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     this.fadeTimer = undefined;
   }
 
-  private applyFunctionButton(control: VirtualConsoleControl, functionPublicId: string, pressed: boolean) {
-    const toggle = control.buttonMode === 'toggle';
-    if (toggle && !pressed) {
+  private applyFunctionButton(control: VirtualConsoleControl, functionPublicIds: string[], pressed: boolean): void {
+    if (control.buttonMode === 'toggle') {
+      if (pressed) this.toggleFunctions(control, functionPublicIds);
+    } else if (pressed) {
+      this.startFunctions(control, functionPublicIds);
+    } else {
+      this.stopFunctions(functionPublicIds);
+    }
+  }
+
+  /** On starts only what does not run yet; off leaves alone what something else started, unless that is all of it. */
+  private toggleFunctions(control: VirtualConsoleControl, functionPublicIds: string[]): void {
+    if (this.functionsState(control, functionPublicIds) === 'off') {
+      this.startFunctions(
+        control,
+        functionPublicIds.filter(functionPublicId => !this.running.has(functionPublicId)),
+      );
       return;
     }
-    const start = toggle ? !this.running.has(functionPublicId) : pressed;
-    if (start) {
+    const own = this.functionsStartedBy(control);
+    this.stopFunctions(own.length > 0 ? own : functionPublicIds);
+  }
+
+  private startFunctions(control: VirtualConsoleControl, functionPublicIds: string[]): void {
+    for (const functionPublicId of functionPublicIds) {
       this.startedBy.set(functionPublicId, control.id);
       // The button replaces any audio-started runner: releasing the audio hold must not stop the button's run.
       this.audioStarted.delete(functionPublicId);
+      this.eventEmitter.emit('function.start', { functionPublicId });
     }
-    this.eventEmitter.emit(start ? 'function.start' : 'function.stop', { functionPublicId });
+  }
+
+  private stopFunctions(functionPublicIds: string[]): void {
+    for (const functionPublicId of functionPublicIds) {
+      // A start cancelled while loading never reports running → stopped, which would end the ownership.
+      this.startedBy.delete(functionPublicId);
+      this.eventEmitter.emit('function.stop', { functionPublicId });
+    }
+  }
+
+  /** Includes functions whose start is still loading. */
+  private functionsStartedBy(control: VirtualConsoleControl): string[] {
+    return (control.functionPublicIds ?? []).filter(id => this.startedBy.get(id) === control.id);
   }
 
   private applyAudioInput(control: VirtualConsoleControl, value: number): void {
@@ -476,11 +518,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     this.releaseAudio(control);
     // A release that arrives while the control is unloaded is dropped: forget the press, or the next one is swallowed.
     this.audioInputs.delete(control.id);
-    const functionPublicId = control.functionPublicId;
-    if (functionPublicId && this.startedBy.get(functionPublicId) === control.id) {
-      this.startedBy.delete(functionPublicId);
-      this.eventEmitter.emit('function.stop', { functionPublicId });
-    }
+    this.stopFunctions(this.functionsStartedBy(control));
     if (this.releaseFade(control) || controlToDmxValue(control, this.values.get(control.id) ?? 0) > 0) {
       // As DMX, so a percentage slider goes dark instead of back to its lowerLimit.
       this.writeDmx({ ...control, valueType: 'dmx' }, 0);
@@ -507,8 +545,20 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   }
 
   private emitState(): void {
-    this.eventEmitter.emit('virtualConsole.state', { values: Object.fromEntries(this.values) });
+    this.eventEmitter.emit('virtualConsole.state', {
+      values: { ...Object.fromEntries(this.values), ...this.functionButtonValues() },
+    });
     this.emitFeedback();
+  }
+
+  /** Function buttons that are on; clients cannot tell that from the running functions, only this service knows who started them. */
+  private functionButtonValues(): Record<string, number> {
+    return Object.fromEntries(
+      [...this.controls.values()]
+        .filter(({ functionPublicIds }) => functionPublicIds?.length)
+        .filter(control => this.ledState(control) !== 'off')
+        .map(control => [control.id, DMX_MAX]),
+    );
   }
 
   private emitFeedback(): void {
@@ -530,14 +580,17 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     if (control.type === 'show') {
       return control.showPublicId && this.playingShow === control.showPublicId ? 'on' : 'off';
     }
-    const functionPublicId = control.functionPublicId;
-    if (!functionPublicId) {
-      return (this.values.get(control.id) ?? 0) > 0 ? 'on' : 'off';
+    if (control.functionPublicIds?.length) {
+      return this.functionsState(control, control.functionPublicIds);
     }
-    if (!this.running.has(functionPublicId)) {
-      return 'off';
+    return (this.values.get(control.id) ?? 0) > 0 ? 'on' : 'off';
+  }
+
+  private functionsState(control: VirtualConsoleControl, functionPublicIds: string[]): VirtualConsoleLedState {
+    if (this.functionsStartedBy(control).some(functionPublicId => this.running.has(functionPublicId))) {
+      return 'on';
     }
-    return this.startedBy.get(functionPublicId) === control.id ? 'on' : 'monitor';
+    return functionPublicIds.every(functionPublicId => this.running.has(functionPublicId)) ? 'monitor' : 'off';
   }
 }
 

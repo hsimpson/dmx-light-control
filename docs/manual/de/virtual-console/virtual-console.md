@@ -138,28 +138,37 @@ Ein **Rahmen** gruppiert Steuerelemente, damit sie auf der Seite zusammenbleiben
 
 ## Taster
 
-Ein Taster tut eines von zwei Dingen: Er startet eine Funktion oder setzt Kanäle. Wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
+Ein Taster tut eines von zwei Dingen: Er startet eine oder mehrere Funktionen oder setzt Kanäle. Wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
 
 - **Funktion**: ein Funktions-Taster.
 - **Kanäle**: ein Kanal-Taster.
 
-Ein Taster bindet entweder Kanäle oder eine Funktion, nie beides. Wechseln Sie die **Bindung**, wird die andere entfernt.
+Ein Taster bindet entweder Kanäle oder Funktionen, nie beides. Wechseln Sie die **Bindung**, wird die andere entfernt.
 
 Der **Tastenmodus** legt fest, wie ein Druck wirkt:
 
 - **Flash** (Standard): Der Taster ist aktiv, solange Sie ihn halten.
 - **Umschalten**: Jeder Druck schaltet den Taster ein oder aus.
 
-Ein Taster sieht gedrückt aus, solange er aktiv ist. Ein Taster ohne Kanäle und ohne Funktion tut nichts.
+Ein Taster sieht gedrückt aus, solange er aktiv ist. Ein Taster ohne Kanäle und ohne Funktionen tut nichts.
 
 ### Funktions-Taster
 
-Wählen Sie die Funktion unter **Funktion**. Die Liste enthält alle Funktionen des Projekts: [Sequenzen](../functions/sequence.md) und [RGB-Matrizen](../functions/rgb-matrix.md). Wechseln Sie die **Bindung** auf **Funktion**, wird die erste Funktion vorausgewählt.
+Wählen Sie unter **Funktionen** eine oder mehrere Funktionen, höchstens 32; tippen Sie, um zu suchen. Die Liste enthält alle Funktionen des Projekts: [Sequenzen](../functions/sequence.md) und [RGB-Matrizen](../functions/rgb-matrix.md). Wechseln Sie die **Bindung** auf **Funktion**, wird die erste Funktion vorausgewählt.
 
-- **Flash**: Die Funktion läuft, solange Sie den Taster halten, und stoppt, wenn Sie loslassen.
-- **Umschalten**: Ein Druck startet die Funktion, wenn sie gestoppt ist, und stoppt sie, wenn sie läuft. Loslassen bewirkt nichts.
+![Ein Taster, der zwei Funktionen zusammen startet](images/console-function-binding.png)
 
-Der Taster sieht gedrückt aus, solange seine Funktion läuft, auch wenn etwas anderes sie gestartet hat, zum Beispiel ein anderer Taster oder eine [Show](show-control.md). **Obergrenze** hat bei einem Funktions-Taster keine Wirkung.
+- **Flash**: Alle Funktionen laufen, solange Sie den Taster halten, und stoppen, wenn Sie loslassen.
+- **Umschalten**: Ein Druck startet die Funktionen, der nächste stoppt sie. Loslassen bewirkt nichts.
+
+Bei mehreren Funktionen auf einem Taster im Modus **Umschalten** gilt:
+
+- Einschalten startet nur die Funktionen, die noch nicht laufen. Eine Funktion, die schon läuft, zum Beispiel durch einen anderen Taster, läuft ohne Neustart weiter.
+- Ausschalten stoppt nur die Funktionen, die dieser Taster gestartet hat. Die anderen laufen weiter.
+- Der Taster bleibt an, bis die letzte Funktion geendet hat, die er gestartet hat, zum Beispiel wenn eine davon eine Sequenz mit **Einmal** ist.
+- Laufen alle seine Funktionen, aber etwas anderes hat sie gestartet, zum Beispiel ein anderer Taster oder eine [Show](show-control.md), sieht der Taster ebenfalls gedrückt aus, und ein Druck stoppt sie alle.
+
+Entfernen Sie eine Funktion von einem Taster, der sie gestartet hat, und klicken auf **Speichern**, stoppt diese Funktion. Die Funktionen eines Tasters starten zusammen, aber ohne feste Reihenfolge: Setzen zwei davon denselben Shutter- oder Strobe-Kanal, kann jede der beiden gewinnen. **Obergrenze** hat bei einem Funktions-Taster keine Wirkung.
 
 ### Kanal-Taster
 
@@ -239,27 +248,27 @@ Ein Mapping-Eintrag kann das Pad beleuchten. Das Pad zeigt den Zustand seines St
 
 - **Aus**: Das Steuerelement ist nicht aktiv.
 - **An**: Das Steuerelement hat einen Wert über 0, zum Beispiel ein Taster, der gedrückt oder eingeschaltet ist.
-- **Monitor**: nur bei Funktions-Tastern. Die Funktion läuft, aber etwas anderes als dieser Taster hat sie gestartet.
+- **Monitor**: nur bei Funktions-Tastern. Alle Funktionen des Tasters laufen, aber etwas anderes als dieser Taster hat sie gestartet.
 
 Standardmäßig nutzt das Steuerelement die LED-Farben des Mapping-Eintrags. Schalten Sie **Eigenes LED-Feedback** ein, um für dieses Steuerelement eigene festzulegen. Stellen Sie für **Aus** und **An** das **Verhalten (Kanal 0-15)** und die **Farbe (Velocity 0-127)** ein; die Listen zeigen Namen, wenn das Mapping sie definiert, sonst geben Sie Zahlen ein. Wie ein Mapping sie definiert, steht auf der Seite [MIDI-Mappings](../catalog/midi-mappings.md). Schalten Sie **Monitor-Zustand: Die Funktion läuft, wurde aber woanders gestartet** ein, um ein drittes Aussehen festzulegen. Die LED leuchtet an den Controllern, die unter **MIDI-Controller** ausgewählt sind; ohne Auswahl an allen Controllern, die das Mapping verwenden.
 
 ## Fehlerbehebung
 
-| Problem                                                 | Was Sie prüfen können                                                                                                                                              |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Taster und Regler reagieren nicht                       | Sie sind im Editor. Öffnen Sie das ausgekoppelte Fenster mit dem Symbol **Auskoppeln**.                                                                            |
-| Eine Änderung hat keine Wirkung                         | Haben Sie auf **Speichern** geklickt? Nur die gespeicherte Konsole spielt.                                                                                         |
-| Der Regler bewegt sich, aber das Fixture bleibt dunkel  | Das Fixture braucht vielleicht auch eine Farbe oder seinen Master-Dimmer. Öffnen Sie die [DMX-Ansicht](../projects/dmx-view.md), um die gesendeten Werte zu sehen. |
-| Ein Regler dunkelt einen Kanal nicht ab                 | Eine laufende Funktion hält den Kanal. Stoppen Sie die Funktion.                                                                                                   |
-| Ein Funktions-Taster bleibt gedrückt                    | Die Funktion läuft noch, zum Beispiel weil sie woanders gestartet wurde oder der Taster im Modus **Umschalten** ist.                                               |
-| Ein Pad tut nichts                                      | Wird der Controller verwendet und ist ihm im Tab **Ein-/Ausgabe** ein Mapping zugewiesen? Ist ein Eintrag gewählt und die Konsole gespeichert?                     |
-| Ein Pad steuert das falsche oder mehrere Steuerelemente | Prüfen Sie **MIDI-Controller**: Ist keiner ausgewählt, löst jeder Controller mit diesem Mapping das Steuerelement aus.                                             |
+| Problem                                                 | Was Sie prüfen können                                                                                                                                                        |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Taster und Regler reagieren nicht                       | Sie sind im Editor. Öffnen Sie das ausgekoppelte Fenster mit dem Symbol **Auskoppeln**.                                                                                      |
+| Eine Änderung hat keine Wirkung                         | Haben Sie auf **Speichern** geklickt? Nur die gespeicherte Konsole spielt.                                                                                                   |
+| Der Regler bewegt sich, aber das Fixture bleibt dunkel  | Das Fixture braucht vielleicht auch eine Farbe oder seinen Master-Dimmer. Öffnen Sie die [DMX-Ansicht](../projects/dmx-view.md), um die gesendeten Werte zu sehen.           |
+| Ein Regler dunkelt einen Kanal nicht ab                 | Eine laufende Funktion hält den Kanal. Stoppen Sie die Funktion.                                                                                                             |
+| Ein Funktions-Taster bleibt gedrückt                    | Eine Funktion, die er gestartet hat, läuft noch, oder alle seine Funktionen laufen von woanders. Drücken Sie einen Taster im Modus **Umschalten** erneut, um sie zu stoppen. |
+| Ein Pad tut nichts                                      | Wird der Controller verwendet und ist ihm im Tab **Ein-/Ausgabe** ein Mapping zugewiesen? Ist ein Eintrag gewählt und die Konsole gespeichert?                               |
+| Ein Pad steuert das falsche oder mehrere Steuerelemente | Prüfen Sie **MIDI-Controller**: Ist keiner ausgewählt, löst jeder Controller mit diesem Mapping das Steuerelement aus.                                                       |
 
 ## Einschränkungen
 
 - Steuerelemente lassen sich im Editor nicht bedienen.
 - Taster reagieren auf Maus, Touch und MIDI, nicht auf die Tastatur. Regler reagieren zusätzlich auf die Pfeiltasten.
 - Der Server spielt die Konsole des aktiven Projekts so, wie sie zuletzt gespeichert wurde. Ungespeicherte Änderungen spielen nicht.
-- Ein Taster bindet Kanäle oder eine Funktion, nicht beides.
+- Ein Taster bindet Kanäle oder Funktionen, nicht beides.
 - Ein Canvas ist höchstens 4096 px breit und hoch, Steuerelemente lassen sich bis zu acht Ebenen tief verschachteln, und **Einrasten** geht bis 128 px.
 - Beim Löschen einer Seite oder eines Steuerelements gibt es keine Rückfrage. Um ungespeicherte Änderungen zu verwerfen, verlassen Sie den Tab.

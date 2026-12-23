@@ -834,10 +834,8 @@ export type VirtualConsoleControlInput = {
   fontWeight?: number | null | undefined;
   /** Foreground color as hex */
   foregroundColor?: string | null | undefined;
-  /** Function name used to remap a button binding on import */
-  functionName?: string | null | undefined;
-  /** Project function started by this button */
-  functionPublicId?: string | null | undefined;
+  /** Project functions this button starts and stops together */
+  functionPublicIds?: Array<string> | null | undefined;
   /** Height in pixels */
   height: number;
   /** Stable id of this control */
@@ -1834,8 +1832,7 @@ export type VirtualConsoleControlFieldsFragment = {
   lowerLimit: number | null;
   upperLimit: number | null;
   buttonMode: VirtualConsoleButtonMode | null;
-  functionPublicId: string | null;
-  functionName: string | null;
+  functionPublicIds: Array<string> | null;
   midiEntryPublicId: string | null;
   midiDeviceSerials: Array<string> | null;
   bandCount: number | null;
@@ -1902,8 +1899,7 @@ export type VirtualConsoleFieldsFragment = {
       lowerLimit: number | null;
       upperLimit: number | null;
       buttonMode: VirtualConsoleButtonMode | null;
-      functionPublicId: string | null;
-      functionName: string | null;
+      functionPublicIds: Array<string> | null;
       midiEntryPublicId: string | null;
       midiDeviceSerials: Array<string> | null;
       bandCount: number | null;
@@ -1929,8 +1925,7 @@ export type VirtualConsoleFieldsFragment = {
         lowerLimit: number | null;
         upperLimit: number | null;
         buttonMode: VirtualConsoleButtonMode | null;
-        functionPublicId: string | null;
-        functionName: string | null;
+        functionPublicIds: Array<string> | null;
         midiEntryPublicId: string | null;
         midiDeviceSerials: Array<string> | null;
         bandCount: number | null;
@@ -1956,8 +1951,7 @@ export type VirtualConsoleFieldsFragment = {
           lowerLimit: number | null;
           upperLimit: number | null;
           buttonMode: VirtualConsoleButtonMode | null;
-          functionPublicId: string | null;
-          functionName: string | null;
+          functionPublicIds: Array<string> | null;
           midiEntryPublicId: string | null;
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
@@ -1983,8 +1977,7 @@ export type VirtualConsoleFieldsFragment = {
             lowerLimit: number | null;
             upperLimit: number | null;
             buttonMode: VirtualConsoleButtonMode | null;
-            functionPublicId: string | null;
-            functionName: string | null;
+            functionPublicIds: Array<string> | null;
             midiEntryPublicId: string | null;
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
@@ -2010,8 +2003,7 @@ export type VirtualConsoleFieldsFragment = {
               lowerLimit: number | null;
               upperLimit: number | null;
               buttonMode: VirtualConsoleButtonMode | null;
-              functionPublicId: string | null;
-              functionName: string | null;
+              functionPublicIds: Array<string> | null;
               midiEntryPublicId: string | null;
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
@@ -2037,8 +2029,7 @@ export type VirtualConsoleFieldsFragment = {
                 lowerLimit: number | null;
                 upperLimit: number | null;
                 buttonMode: VirtualConsoleButtonMode | null;
-                functionPublicId: string | null;
-                functionName: string | null;
+                functionPublicIds: Array<string> | null;
                 midiEntryPublicId: string | null;
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
@@ -2064,8 +2055,7 @@ export type VirtualConsoleFieldsFragment = {
                   lowerLimit: number | null;
                   upperLimit: number | null;
                   buttonMode: VirtualConsoleButtonMode | null;
-                  functionPublicId: string | null;
-                  functionName: string | null;
+                  functionPublicIds: Array<string> | null;
                   midiEntryPublicId: string | null;
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
@@ -2091,8 +2081,7 @@ export type VirtualConsoleFieldsFragment = {
                     lowerLimit: number | null;
                     upperLimit: number | null;
                     buttonMode: VirtualConsoleButtonMode | null;
-                    functionPublicId: string | null;
-                    functionName: string | null;
+                    functionPublicIds: Array<string> | null;
                     midiEntryPublicId: string | null;
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
@@ -2482,8 +2471,7 @@ export type GetProjectQuery = {
           lowerLimit: number | null;
           upperLimit: number | null;
           buttonMode: VirtualConsoleButtonMode | null;
-          functionPublicId: string | null;
-          functionName: string | null;
+          functionPublicIds: Array<string> | null;
           midiEntryPublicId: string | null;
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
@@ -2509,8 +2497,7 @@ export type GetProjectQuery = {
             lowerLimit: number | null;
             upperLimit: number | null;
             buttonMode: VirtualConsoleButtonMode | null;
-            functionPublicId: string | null;
-            functionName: string | null;
+            functionPublicIds: Array<string> | null;
             midiEntryPublicId: string | null;
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
@@ -2536,8 +2523,7 @@ export type GetProjectQuery = {
               lowerLimit: number | null;
               upperLimit: number | null;
               buttonMode: VirtualConsoleButtonMode | null;
-              functionPublicId: string | null;
-              functionName: string | null;
+              functionPublicIds: Array<string> | null;
               midiEntryPublicId: string | null;
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
@@ -2563,8 +2549,7 @@ export type GetProjectQuery = {
                 lowerLimit: number | null;
                 upperLimit: number | null;
                 buttonMode: VirtualConsoleButtonMode | null;
-                functionPublicId: string | null;
-                functionName: string | null;
+                functionPublicIds: Array<string> | null;
                 midiEntryPublicId: string | null;
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
@@ -2590,8 +2575,7 @@ export type GetProjectQuery = {
                   lowerLimit: number | null;
                   upperLimit: number | null;
                   buttonMode: VirtualConsoleButtonMode | null;
-                  functionPublicId: string | null;
-                  functionName: string | null;
+                  functionPublicIds: Array<string> | null;
                   midiEntryPublicId: string | null;
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
@@ -2617,8 +2601,7 @@ export type GetProjectQuery = {
                     lowerLimit: number | null;
                     upperLimit: number | null;
                     buttonMode: VirtualConsoleButtonMode | null;
-                    functionPublicId: string | null;
-                    functionName: string | null;
+                    functionPublicIds: Array<string> | null;
                     midiEntryPublicId: string | null;
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
@@ -2644,8 +2627,7 @@ export type GetProjectQuery = {
                       lowerLimit: number | null;
                       upperLimit: number | null;
                       buttonMode: VirtualConsoleButtonMode | null;
-                      functionPublicId: string | null;
-                      functionName: string | null;
+                      functionPublicIds: Array<string> | null;
                       midiEntryPublicId: string | null;
                       midiDeviceSerials: Array<string> | null;
                       bandCount: number | null;
@@ -2671,8 +2653,7 @@ export type GetProjectQuery = {
                         lowerLimit: number | null;
                         upperLimit: number | null;
                         buttonMode: VirtualConsoleButtonMode | null;
-                        functionPublicId: string | null;
-                        functionName: string | null;
+                        functionPublicIds: Array<string> | null;
                         midiEntryPublicId: string | null;
                         midiDeviceSerials: Array<string> | null;
                         bandCount: number | null;
@@ -4279,8 +4260,7 @@ export const VirtualConsoleControlFieldsFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'buttonMode' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionName' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'functionPublicIds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'midiEntryPublicId' } },
           { kind: 'Field', name: { kind: 'Name', value: 'midiDeviceSerials' } },
           {
@@ -4567,8 +4547,7 @@ export const VirtualConsoleFieldsFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'buttonMode' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionName' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'functionPublicIds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'midiEntryPublicId' } },
           { kind: 'Field', name: { kind: 'Name', value: 'midiDeviceSerials' } },
           {
@@ -7876,8 +7855,7 @@ export const GetProjectDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'buttonMode' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionPublicId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'functionName' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'functionPublicIds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'midiEntryPublicId' } },
           { kind: 'Field', name: { kind: 'Name', value: 'midiDeviceSerials' } },
           {
