@@ -224,6 +224,7 @@ Ein Projekt hält keine eigene Kopie eines Katalog-Fixtures. Es behält eine Ver
 - Namen, Voreinstellungen, Bereiche und die Reihenfolge der Kanäle ändern sich in der [DMX-Ansicht und Universumsansicht](../projects/dmx-view.md), im Sequenz-Editor und in der [3D-Ansicht](../projects/views.md), sobald Sie das Projekt das nächste Mal öffnen.
 - Der Abstrahlwinkel und das 3D-Modell gelten in der 3D-Ansicht für alle gepatchten Fixtures dieser Art.
 - Ein Projekt speichert nur die DMX-Kanalnummern, die eine [Sequenz](../functions/sequence.md) setzt. Fügen Sie in einem Modus, den ein Projekt nutzt, Kanäle hinzu, entfernen oder verschieben Sie sie, öffnen Sie dessen Sequenzen und passen Sie sie an.
+- Ein Steuerelement der [virtuellen Konsole](../virtual-console/virtual-console.md) bleibt an seinen Kanal gebunden. Verschieben Sie den Kanal innerhalb seines Modus, folgt ihm das Steuerelement. Entfernen Sie ihn aus dem Modus, zeigt das Steuerelement ihn als **Nicht verfügbar** an.
 - Der Katalog prüft den Patch der Projekte nicht. Bekommt ein Modus mehr Kanäle, rückt die Endadresse der gepatchten Fixtures nach oben und Fixtures können sich dann überschneiden. Prüfen Sie danach den Tab **Geräte** Ihrer Projekte.
 
 Der Katalog schützt, was ein Projekt nutzt:

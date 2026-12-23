@@ -224,6 +224,7 @@ A project does not hold its own copy of a catalog fixture. It keeps a link to th
 - Names, presets, ranges and the order of channels change in the [DMX View and Universe View](../projects/dmx-view.md), the sequence editor and the [3D View](../projects/views.md) the next time you open the project.
 - The beam angle and the 3D model apply to all patched fixtures of that kind in the 3D View.
 - A project only stores the DMX channel numbers that a [sequence](../functions/sequence.md) sets. If you add, remove or move channels in a mode that a project uses, open its sequences and adjust them.
+- A control of the [virtual console](../virtual-console/virtual-console.md) stays bound to its channel. If you move the channel within its mode, the control follows it. If you remove it from the mode, the control shows it as **Unavailable**.
 - The catalog does not check the patch of the projects. If a mode gets more channels, the end address of the patched fixtures moves up and fixtures may then overlap. Check the **Fixtures** tab of your projects afterwards.
 
 The catalog protects what a project uses:

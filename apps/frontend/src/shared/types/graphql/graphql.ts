@@ -1368,6 +1368,7 @@ export type ExportFixturesQuery = {
         createdAt: Date;
         updatedAt: Date;
         assignments: Array<{
+          publicId: string;
           channelNumber: number;
           channelDefinitionPublicId: string;
           createdAt: Date;
@@ -5925,6 +5926,7 @@ export const ExportFixturesDocument = {
                               selectionSet: {
                                 kind: 'SelectionSet',
                                 selections: [
+                                  { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
                                   { kind: 'Field', name: { kind: 'Name', value: 'channelNumber' } },
                                   { kind: 'Field', name: { kind: 'Name', value: 'channelDefinitionPublicId' } },
                                   { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },

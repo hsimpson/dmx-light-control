@@ -43,6 +43,7 @@ type UpdateFixtureMutation = {
       order: number;
       publicId: string;
       fixtureChannelAssignments: {
+        publicId: string;
         channelNumber: number;
         fixtureChannelDefinition: {
           publicId: string;
@@ -101,6 +102,7 @@ const UPDATE_FIXTURE_WITH_MODES = gql`
         order
         publicId
         fixtureChannelAssignments {
+          publicId
           channelNumber
           fixtureChannelDefinition {
             publicId
@@ -145,6 +147,7 @@ const GET_FIXTURE_CHANNEL_MODES = gql`
         order
         publicId
         fixtureChannelAssignments {
+          publicId
           channelNumber
           fixtureChannelDefinition {
             publicId
@@ -485,6 +488,49 @@ describe('Fixture mutations', () => {
             channelModes: original,
           },
         },
+      });
+    }
+  });
+
+  it('GIVEN a mode with a channel assigned twice WHEN its channels are saved, moved and removed THEN the kept ones keep their publicIds', async () => {
+    const server = app.getHttpAdapter().getInstance().server;
+    const loaded = await graphqlQuery<FixtureChannelModesQuery>(server, GET_FIXTURE_CHANNEL_MODES, {
+      variables: { publicId: catalog.fixturePublicId },
+    });
+    const original = toChannelModeInputs(loaded.data?.fixture?.fixtureChannelModes ?? []);
+    const [first, second] = (loaded.data?.fixture?.fixtureChannelDefinitions ?? []).map(({ publicId }) => publicId);
+    if (!first || !second) {
+      throw new Error('Seed fixture needs two channel definitions');
+    }
+    let modePublicId: string | undefined;
+    const saveMode = async (definitionPublicIds: string[]) => {
+      const assignments = definitionPublicIds.map(channelDefinitionPublicId => ({ channelDefinitionPublicId }));
+      const body = await graphqlQuery<UpdateFixtureMutation>(server, UPDATE_FIXTURE_WITH_MODES, {
+        variables: {
+          input: {
+            publicId: catalog.fixturePublicId,
+            channelModes: [...original, { publicId: modePublicId, name: 'E2E stable ids', assignments }],
+          },
+        },
+      });
+      expect(body.errors).toBeUndefined();
+      const mode = body.data?.updateFixture.fixtureChannelModes.find(({ name }) => name === 'E2E stable ids');
+      modePublicId = mode?.publicId;
+      return [...(mode?.fixtureChannelAssignments ?? [])]
+        .sort((left, right) => left.channelNumber - right.channelNumber)
+        .map(({ publicId }) => publicId);
+    };
+
+    try {
+      const [firstId, secondId, repeatedId] = await saveMode([first, second, first]);
+      expect(new Set([firstId, secondId, repeatedId]).size).toBe(3);
+
+      expect(await saveMode([first, second, first])).toEqual([firstId, secondId, repeatedId]);
+      expect(await saveMode([second, first, first])).toEqual([secondId, firstId, repeatedId]);
+      expect(await saveMode([second])).toEqual([secondId]);
+    } finally {
+      await graphqlQuery<UpdateFixtureMutation>(server, UPDATE_FIXTURE_WITH_MODES, {
+        variables: { input: { publicId: catalog.fixturePublicId, channelModes: original } },
       });
     }
   });

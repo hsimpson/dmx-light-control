@@ -71,15 +71,28 @@ export class FixtureChannelModeRepository extends BaseRepository<typeof fixtureC
           modeId = insertedModeId;
         }
 
+        const previous = await tx
+          .select()
+          .from(fixtureChannelAssignment)
+          .where(eq(fixtureChannelAssignment.fixtureChannelModeId, modeId))
+          .orderBy(fixtureChannelAssignment.channelNumber);
         await tx.delete(fixtureChannelAssignment).where(eq(fixtureChannelAssignment.fixtureChannelModeId, modeId));
 
         if (mode.assignments.length > 0) {
           await tx.insert(fixtureChannelAssignment).values(
-            mode.assignments.map((assignment, assignmentIndex) => ({
-              fixtureChannelModeId: modeId,
-              fixtureChannelDefinitionId: assignment.channelDefinitionId,
-              channelNumber: assignmentIndex + 1,
-            })),
+            mode.assignments.map((assignment, assignmentIndex) => {
+              // Virtual console bindings reference the publicId, so a kept channel must keep it.
+              const keptIndex = previous.findIndex(
+                row => row.fixtureChannelDefinitionId === assignment.channelDefinitionId,
+              );
+              const [kept] = keptIndex === -1 ? [] : previous.splice(keptIndex, 1);
+              return {
+                fixtureChannelModeId: modeId,
+                fixtureChannelDefinitionId: assignment.channelDefinitionId,
+                channelNumber: assignmentIndex + 1,
+                ...(kept ? { publicId: kept.publicId, createdAt: kept.createdAt } : {}),
+              };
+            }),
           );
         }
       }
