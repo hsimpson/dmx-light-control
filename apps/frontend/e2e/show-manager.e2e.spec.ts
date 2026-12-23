@@ -13,7 +13,7 @@ test.describe('show manager', () => {
     await page.getByRole('button', { name: 'Neue Show' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Opener');
     await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-    await expect(page.getByRole('combobox', { name: 'Show' })).toHaveValue('Opener');
+    await expect(page.getByRole('combobox', { name: 'Show', exact: true })).toHaveValue('Opener');
 
     await page.getByRole('button', { name: 'Lichtspur hinzufügen' }).click();
     await expect(page.getByRole('button', { name: 'Spur 1', exact: true })).toBeVisible();

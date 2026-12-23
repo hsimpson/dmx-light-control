@@ -37,6 +37,7 @@ const show: ShowDocument = {
   ],
   cues: [{ id: 'cue-1', name: 'Chorus', ms: 3000 }],
   stopRunningFunctions: false,
+  endFunctionPublicIds: [],
 };
 
 function renderTimeline(selection: ShowSelection = null, pixelsPerSecond = 100) {

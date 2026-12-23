@@ -194,7 +194,7 @@ describe('RGB matrix functions', () => {
     const project = document.projects.find(entry => entry.publicId === projectPublicId);
     const exported = project?.projectFunctions.find(fn => fn.publicId === added.data?.addProjectFunction.publicId);
 
-    expect(document.schemaVersion).toBe(17);
+    expect(document.schemaVersion).toBe(18);
     expect(exported?.type).toBe('RgbMatrix');
     expect(exported).not.toHaveProperty('sequence');
 

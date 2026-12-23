@@ -75,7 +75,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.pause();
     });
     this.eventEmitter.on('show.stop', () => {
-      this.stop();
+      this.finish();
     });
     this.eventEmitter.on('show.state.request', () => {
       this.emitState();
@@ -153,6 +153,22 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (this.status === 'stopped') return;
     this.status = 'stopped';
     this.emitState();
+  }
+
+  /** The show played out or the user stopped it: its end functions follow, unlike when something else ends it. */
+  private finish(): void {
+    if (this.session) this.startEndFunctions(this.session);
+    this.stop();
+  }
+
+  /** Called before the show's functions stop, so the end functions fade in from their output instead of from dark. */
+  private startEndFunctions(session: Session): void {
+    for (const id of session.show.endFunctionPublicIds) {
+      // One the show plays itself is handed over by a restart: a beat-driven one would never step again.
+      if (session.claimed.delete(id) || !this.running.has(id)) {
+        this.eventEmitter.emit('function.start', { functionPublicId: id });
+      }
+    }
   }
 
   /** Nothing is left to stop a deleted show with, so its light must not stay on. */
@@ -250,7 +266,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.syncAudio(session);
     const positionMs = this.clock.positionMs();
     if (positionMs >= session.durationMs) {
-      this.stop();
+      this.finish();
       return;
     }
     const lightTracks = audibleTracks(session.show.lightTracks, this.solo, this.muted);

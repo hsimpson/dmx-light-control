@@ -2807,6 +2807,11 @@ type ShowDto {
   durationMs: Int!
 
   """
+  Project functions that start when this show plays to its end or is stopped
+  """
+  endFunctionPublicIds: [UUID!]!
+
+  """
   Light tracks in display order
   """
   lightTracks: [ShowLightTrackDto!]!
@@ -3263,6 +3268,11 @@ input UpdateShowInput {
   Replacement cue points. Replaces every cue.
   """
   cues: [ShowCueInput!]
+
+  """
+  Replacement project functions that start when this show plays to its end or is stopped; omitted or null keeps the current ones
+  """
+  endFunctionPublicIds: [UUID!]
 
   """
   Replacement light tracks. Replaces every track and clip.

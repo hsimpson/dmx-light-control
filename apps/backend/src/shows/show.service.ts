@@ -7,7 +7,7 @@ import { Injectable } from '@nestjs/common';
 import { AddShowInput, ShowAudioClipPositionInput, UpdateShowInput } from './dto/show.dto';
 import { LoadedShow, ShowRepository } from './repositories/show.repository';
 import { ShowAudioClipRepository } from './repositories/show-audio-clip.repository';
-import { audioClipsOverlap, clipFunctionIds, showBeatsMs, showDurationMs, ShowLightTrack } from './show';
+import { audioClipsOverlap, showBeatsMs, showDurationMs, showFunctionIds } from './show';
 import { ShowAudioService } from './show-audio.service';
 import { InvalidShowException, ShowNameExistsException, ShowNotFoundException } from './show.exceptions';
 
@@ -55,24 +55,24 @@ export class ShowService {
 
   public async updateShow(input: UpdateShowInput) {
     const existing = await this.loadShow(input.publicId);
-    if (input.lightTracks) {
-      await this.assertProjectFunctions(existing.projectId, input.lightTracks);
+    if (input.lightTracks || input.endFunctionPublicIds) {
+      const functionIds = showFunctionIds(input.lightTracks ?? [], input.endFunctionPublicIds ?? []);
+      await this.assertProjectFunctions(existing.projectId, functionIds);
     }
     if (input.audioClips) {
       this.assertAudioPositions(existing, input.audioClips);
     }
-    const name = input.name?.trim();
+    const changes = {
+      name: input.name?.trim(),
+      lightTracks: input.lightTracks ?? undefined,
+      cues: input.cues?.toSorted((a, b) => a.ms - b.ms),
+      stopRunningFunctions: input.stopRunningFunctions ?? undefined,
+      endFunctionPublicIds: input.endFunctionPublicIds ?? undefined,
+    };
     // Drizzle rejects an update without values, e.g. when only audio clips move.
-    const cues = input.cues?.toSorted((a, b) => a.ms - b.ms);
-    const stopRunningFunctions = input.stopRunningFunctions ?? undefined;
-    if (name !== undefined || input.lightTracks || cues || stopRunningFunctions !== undefined) {
-      await this.withUniqueName(name ?? existing.name, async () =>
-        this.showRepository.updateOneByPublicId(input.publicId, {
-          name,
-          lightTracks: input.lightTracks,
-          cues,
-          stopRunningFunctions,
-        }),
+    if (Object.values(changes).some(value => value !== undefined)) {
+      await this.withUniqueName(changes.name ?? existing.name, async () =>
+        this.showRepository.updateOneByPublicId(input.publicId, changes),
       );
     }
     if (input.audioClips) {
@@ -110,10 +110,10 @@ export class ShowService {
     }
   }
 
-  private async assertProjectFunctions(projectId: number, lightTracks: readonly ShowLightTrack[]): Promise<void> {
+  private async assertProjectFunctions(projectId: number, functionIds: ReadonlySet<string>): Promise<void> {
     const functions = await this.projectFunctionRepository.listByProjectId(projectId);
     const known = new Set(functions.map(fn => fn.publicId));
-    const unknown = [...clipFunctionIds(lightTracks)].filter(id => !known.has(id));
+    const unknown = [...functionIds].filter(id => !known.has(id));
     if (unknown.length > 0) {
       throw new InvalidShowException(`Functions ${unknown.join(', ')} do not belong to this project.`);
     }

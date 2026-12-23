@@ -55,7 +55,7 @@ describe('Project import/export', () => {
     });
 
     const document = await exportedDocument<ExportedDocument>(app);
-    expect(document.schemaVersion).toBe(17);
+    expect(document.schemaVersion).toBe(18);
     const exported = document.projects.find(project => project.name === 'Export List Project');
     expect(exported?.environmentType).toBe('SimpleGround');
     expect(exported?.virtualConsole).toBeNull();

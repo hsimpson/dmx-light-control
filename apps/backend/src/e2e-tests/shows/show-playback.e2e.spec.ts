@@ -140,7 +140,7 @@ describe('Show playback', () => {
     return { showPublicId, beatsMs: updated.updateShow.beatsMs };
   }
 
-  async function stopsRunningFunctions(showPublicId: string): Promise<void> {
+  async function configureShow(showPublicId: string, options: Record<string, unknown>): Promise<void> {
     await mutate(
       gql`
         mutation ($input: UpdateShowInput!) {
@@ -149,7 +149,7 @@ describe('Show playback', () => {
           }
         }
       `,
-      { input: { publicId: showPublicId, stopRunningFunctions: true } },
+      { input: { publicId: showPublicId, ...options } },
     );
   }
 
@@ -556,7 +556,7 @@ describe('Show playback', () => {
     const chase = await addFunction(`Taken over ${Date.now()}`);
     const wash = await addFunction(`Leftover ${Date.now()}`);
     const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
-    await stopsRunningFunctions(show);
+    await configureShow(show, { stopRunningFunctions: true });
     events.emit('function.start', { functionPublicId: chase });
     events.emit('function.start', { functionPublicId: wash });
     await run(100);
@@ -586,7 +586,7 @@ describe('Show playback', () => {
   it('GIVEN a function started during such a show WHEN it jumps or resumes THEN the function keeps playing', async () => {
     const wash = await addFunction(`Mid show ${Date.now()}`);
     const { showPublicId: show } = await addShow([]);
-    await stopsRunningFunctions(show);
+    await configureShow(show, { stopRunningFunctions: true });
     await play(show);
     events.emit('function.start', { functionPublicId: wash });
     await run(100);
@@ -608,7 +608,7 @@ describe('Show playback', () => {
     const wash = await addFunction(`Switch ${Date.now()}`);
     const { showPublicId: first } = await addShow([]);
     const { showPublicId: second } = await addShow([]);
-    await stopsRunningFunctions(second);
+    await configureShow(second, { stopRunningFunctions: true });
     await play(first);
     events.emit('function.start', { functionPublicId: wash });
     await run(100);
@@ -621,6 +621,100 @@ describe('Show playback', () => {
     await run(100);
     await play(second);
     expect(stoppedIds()).toEqual([wash, wash]);
+  });
+
+  const runningIds = () => app.get(FunctionPlaybackService).runningIds();
+
+  it('GIVEN end functions WHEN the show plays to its end THEN they take over without a dark moment', async () => {
+    const chase = await addFunction(`Show light ${Date.now()}`);
+    const wash = await addFunction(`Base ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await configureShow(show, { endFunctionPublicIds: [wash] });
+    await play(show, 2800);
+    await run(100);
+
+    const levels: number[] = [];
+    for (let tick = 0; tick < 12; tick++) {
+      vi.advanceTimersByTime(25);
+      levels.push(level());
+      await settle();
+      levels.push(level());
+    }
+
+    expect(states.at(-1)).toMatchObject({ status: 'stopped' });
+    expect(Math.min(...levels)).toBeGreaterThan(0);
+    expect(runningIds()).toEqual([wash]);
+    events.emit('function.stop', { functionPublicId: wash });
+  });
+
+  it.each(['playing', 'paused'])('GIVEN a %s show WHEN stopped THEN its end functions start once', async status => {
+    const chase = await addFunction(`Stop light ${Date.now()}`);
+    const wash = await addFunction(`Stop base ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await configureShow(show, { endFunctionPublicIds: [wash] });
+    await play(show);
+    await run(100);
+    if (status === 'paused') events.emit('show.pause');
+
+    events.emit('show.stop');
+    events.emit('show.stop');
+    await run(50);
+
+    expect(ofKind('function.start').map(entry => entry.functionPublicId)).toEqual([chase, wash]);
+    expect(runningIds()).toEqual([wash]);
+    events.emit('function.stop', { functionPublicId: wash });
+  });
+
+  it('GIVEN an end function the show steps by beat WHEN the show ends THEN it runs free from its first step', async () => {
+    const chase = await addFunction(`Both ${Date.now()}`);
+    const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+    await configureShow(show, { endFunctionPublicIds: [chase] });
+    await play(show);
+    await run(100);
+
+    events.emit('show.stop');
+    const levels = new Set<number>();
+    for (let tick = 0; tick < 12; tick++) {
+      await run(25);
+      levels.add(level());
+    }
+
+    expect(runningIds()).toEqual([chase]);
+    expect([...levels].sort()).toEqual([100, 200]);
+    events.emit('function.stop', { functionPublicId: chase });
+  });
+
+  it('GIVEN an end function the console already runs WHEN the show stops THEN it is not restarted', async () => {
+    const wash = await addFunction(`Console base ${Date.now()}`);
+    const { showPublicId: show } = await addShow([]);
+    await configureShow(show, { endFunctionPublicIds: [wash] });
+    events.emit('function.start', { functionPublicId: wash });
+    await run(50);
+    await play(show);
+
+    events.emit('show.stop');
+    await run(50);
+
+    expect(ofKind('function.start')).toHaveLength(1);
+    expect(runningIds()).toEqual([wash]);
+    events.emit('function.stop', { functionPublicId: wash });
+  });
+
+  it('GIVEN end functions WHEN the show jumps, gives way to another show or is deleted THEN they do not start', async () => {
+    const wash = await addFunction(`Not ended ${Date.now()}`);
+    const { showPublicId: first } = await addShow([]);
+    const { showPublicId: second } = await addShow([]);
+    await configureShow(first, { endFunctionPublicIds: [wash] });
+    await configureShow(second, { endFunctionPublicIds: [wash] });
+
+    await play(first);
+    await play(first, 1000);
+    await play(second);
+    events.emit('show.deleted', { showPublicId: second });
+    await run(50);
+
+    expect(states.at(-1)).toMatchObject({ status: 'stopped' });
+    expect(ofKind('function.start')).toEqual([]);
   });
 
   it('GIVEN a muted track WHEN the show plays THEN its functions neither start nor step, until it is unmuted', async () => {

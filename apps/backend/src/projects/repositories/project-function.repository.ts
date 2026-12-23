@@ -5,7 +5,7 @@ import project from '@/projects/entities/project.entity';
 import projectFunction from '@/projects/entities/project-function.entity';
 import { removeFunctionBindings } from '@/projects/virtual-console.validation';
 import show from '@/shows/entities/show.entity';
-import { clipFunctionIds, removeFunctionClips } from '@/shows/show';
+import { removeFunctionClips, showFunctionIds } from '@/shows/show';
 import { Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -40,10 +40,15 @@ export class ProjectFunctionRepository extends BaseRepository<typeof projectFunc
           .where(eq(project.id, projectId));
       }
       const shows = await tx.query.show.findMany({ where: { projectId } });
-      for (const row of shows.filter(candidate => clipFunctionIds(candidate.lightTracks).has(publicId))) {
+      for (const row of shows.filter(candidate =>
+        showFunctionIds(candidate.lightTracks, candidate.endFunctionPublicIds).has(publicId),
+      )) {
         await tx
           .update(show)
-          .set({ lightTracks: removeFunctionClips(row.lightTracks, publicId) })
+          .set({
+            lightTracks: removeFunctionClips(row.lightTracks, publicId),
+            endFunctionPublicIds: row.endFunctionPublicIds.filter(id => id !== publicId),
+          })
           .where(and(eq(show.projectId, projectId), eq(show.name, row.name)));
       }
       await tx.delete(projectFunction).where(eq(projectFunction.publicId, publicId));

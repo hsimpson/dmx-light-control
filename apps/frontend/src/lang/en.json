@@ -487,6 +487,7 @@
   "ShowManager.deleteConfirm": "Delete {name} and its audio?",
   "ShowManager.elapsed": "Elapsed",
   "ShowManager.empty": "This project has no shows yet.",
+  "ShowManager.endFunctions": "Start when the show ends",
   "ShowManager.followBeat": "Follow beat",
   "ShowManager.function": "Function",
   "ShowManager.invalidTime": "Use m:ss.mmm, e.g. 0:11.586",

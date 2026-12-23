@@ -3,6 +3,7 @@ import { Field, Float, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsInt,
@@ -22,6 +23,7 @@ export const MAX_LIGHT_TRACKS = 64;
 const MAX_CLIPS_PER_TRACK = 2000;
 export const MAX_AUDIO_CLIPS = 200;
 export const MAX_CUES = 500;
+export const MAX_END_FUNCTIONS = 32;
 
 @ObjectType()
 export class ShowLightClipDto {
@@ -103,6 +105,11 @@ export class ShowDto extends BaseDto {
 
   @Field({ description: 'True stops every running function when this show starts' })
   public stopRunningFunctions: boolean;
+
+  @Field(() => [GraphQLUUID], {
+    description: 'Project functions that start when this show plays to its end or is stopped',
+  })
+  public endFunctionPublicIds: string[];
 
   @Field(() => [Int], { description: 'Every audio beat on the show timeline in milliseconds, ascending' })
   public beatsMs: number[];
@@ -241,6 +248,18 @@ export class UpdateShowInput {
   @IsOptional()
   @IsBoolean()
   public stopRunningFunctions?: boolean | null;
+
+  @Field(() => [GraphQLUUID], {
+    nullable: true,
+    description:
+      'Replacement project functions that start when this show plays to its end or is stopped; omitted or null keeps the current ones',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_END_FUNCTIONS)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  public endFunctionPublicIds?: string[] | null;
 
   @Field(() => [ShowAudioClipPositionInput], {
     nullable: true,

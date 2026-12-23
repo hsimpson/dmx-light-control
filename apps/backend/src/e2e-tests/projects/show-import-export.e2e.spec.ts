@@ -19,6 +19,7 @@ type ExportedShow = {
   lightTracks: { id: string; name: string; clips: { id: string; functionPublicId: string }[] }[];
   cues: { id: string; name: string; ms: number }[];
   stopRunningFunctions: boolean;
+  endFunctionPublicIds: string[];
   audioClips: {
     publicId: string;
     fileName: string;
@@ -97,6 +98,7 @@ describe('Project import/export with shows', () => {
       {
         ...opening,
         stopRunningFunctions: false,
+        endFunctionPublicIds: [],
         lightTracks: opening.lightTracks,
         cues: [
           { id: 'cue-1', name: 'Verse', ms: 1000 },
@@ -115,6 +117,17 @@ describe('Project import/export with shows', () => {
 
     expect(imported.statusCode).toBe(201);
     expect((await exportedShows())?.map(show => show.stopRunningFunctions)).toEqual([true]);
+  });
+
+  it('GIVEN a v18 show with end functions WHEN imported THEN the export keeps them, unknown ones are rejected', async () => {
+    const stranger = '1a2b3c4d-9999-4aaa-8aaa-000000000009';
+
+    const imported = await importProject(18, { shows: [{ ...opening, endFunctionPublicIds: [FUNCTION_ID] }] });
+    const rejected = await importProject(18, { shows: [{ ...opening, endFunctionPublicIds: [stranger] }] });
+
+    expect(imported.statusCode).toBe(201);
+    expect(rejected.body.message).toContain(stranger);
+    expect((await exportedShows())?.map(show => show.endFunctionPublicIds)).toEqual([[FUNCTION_ID]]);
   });
 
   it('GIVEN a v13 document without shows WHEN imported THEN the stored shows stay', async () => {
