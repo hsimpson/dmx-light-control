@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { FixtureChannelModeRepository } from './fixture-channel-mode.repository';
 
 function build(existingModes: { id: number; publicId: string }[] = []) {
+  const orderBy = vi.fn<() => Promise<unknown[]>>().mockResolvedValue([]);
   const tx = {
     select: vi.fn().mockReturnThis(),
     from: vi.fn().mockReturnThis(),
-    where: vi.fn<() => Promise<unknown[]>>().mockResolvedValue(existingModes),
+    where: vi.fn().mockReturnValue(Object.assign(Promise.resolve(existingModes), { orderBy })),
     delete: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     set: vi.fn().mockReturnThis(),

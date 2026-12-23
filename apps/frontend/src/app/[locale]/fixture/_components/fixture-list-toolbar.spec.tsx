@@ -59,6 +59,68 @@ describe('FixtureListToolbar', () => {
     );
   });
 
+  it('GIVEN a mode with an assignment WHEN fixtures are exported THEN the file keeps the assignment publicId', async () => {
+    const { downloadJsonFile } = await import('@/lib/download-json-file');
+    const time = { createdAt: new Date(0), updatedAt: new Date(0) };
+    const vendor = { publicId: 'vendor-1', name: 'Vendor', ...time };
+    const assignment = {
+      publicId: 'assignment-1',
+      channelNumber: 1,
+      channelDefinitionPublicId: 'definition-1',
+      ...time,
+    };
+    const { user } = renderWithProviders(<FixtureListToolbar />, {
+      apolloMocks: [
+        {
+          request: { query: ExportFixturesDocument },
+          result: {
+            data: {
+              exportFixtures: {
+                schemaVersion: 1,
+                vendors: [vendor],
+                fixtures: [
+                  {
+                    publicId: 'fixture-1',
+                    name: 'Par',
+                    weight: null,
+                    width: null,
+                    length: null,
+                    height: null,
+                    beamAngle: 25,
+                    picturePath: null,
+                    picture2dPath: null,
+                    model3dPath: null,
+                    ...time,
+                    vendor,
+                    channelDefinitions: [],
+                    channelModes: [{ publicId: 'mode-1', name: '1ch', order: 0, ...time, assignments: [assignment] }],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Export fixtures' }));
+
+    await waitFor(() => {
+      expect(downloadJsonFile).toHaveBeenCalledWith(
+        'fixtures.json',
+        expect.objectContaining({
+          fixtures: [
+            expect.objectContaining({
+              channelModes: [
+                expect.objectContaining({ assignments: [expect.objectContaining({ publicId: 'assignment-1' })] }),
+              ],
+            }),
+          ],
+        }),
+      );
+    });
+  });
+
   it('shows an error notification when export returns no data', async () => {
     const { user } = renderWithProviders(<FixtureListToolbar />, {
       apolloMocks: [

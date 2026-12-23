@@ -158,6 +158,7 @@ query ExportFixtures {
         createdAt
         updatedAt
         assignments {
+          publicId
           channelNumber
           channelDefinitionPublicId
           createdAt
