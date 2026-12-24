@@ -187,6 +187,7 @@ function assertControl(control: VirtualConsoleControl, ids: Set<string>, depth: 
   assertFunctionBinding(control);
   assertMidiBinding(control);
   assertAudioFieldsAllowed(control);
+  assertSoloAllowed(control);
 
   switch (control.type) {
     case VIRTUAL_CONSOLE_CONTROL_TYPE.Frame:
@@ -358,6 +359,12 @@ function assertShowControl(control: VirtualConsoleControl): void {
   const showPublicId = control.showPublicId ?? undefined;
   if (showPublicId !== undefined && !UUID_PATTERN.test(showPublicId)) {
     throw new InvalidVirtualConsoleException('Show control showPublicId must be a UUID.');
+  }
+}
+
+function assertSoloAllowed(control: VirtualConsoleControl): void {
+  if (control.solo && control.type !== VIRTUAL_CONSOLE_CONTROL_TYPE.Frame) {
+    throw new InvalidVirtualConsoleException(`Control type ${control.type} cannot be solo.`);
   }
 }
 
