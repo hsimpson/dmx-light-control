@@ -148,6 +148,8 @@ export type VirtualConsoleControl = {
   borderWidth?: number;
   borderColor?: string;
   children?: VirtualConsoleControl[];
+  /** Whether only one button of this frame can be on at a time. */
+  solo?: boolean | null;
   orientation?: `${VirtualConsoleSliderOrientation}`;
   foregroundColor?: string;
   fontFamily?: string;

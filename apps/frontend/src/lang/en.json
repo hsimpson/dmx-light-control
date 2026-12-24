@@ -327,6 +327,8 @@
   "ProjectDetail.virtualConsole.saveSuccess": "Virtual console saved",
   "ProjectDetail.virtualConsole.show": "Show",
   "ProjectDetail.virtualConsole.snap": "Snap",
+  "ProjectDetail.virtualConsole.solo": "Solo",
+  "ProjectDetail.virtualConsole.soloDescription": "Only one button in this frame can be on",
   "ProjectDetail.virtualConsole.upperLimit": "Upper limit",
   "ProjectDetail.virtualConsole.valueType": "Value type",
   "ProjectDetail.virtualConsole.valueTypeDmx": "DMX",

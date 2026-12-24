@@ -18,6 +18,7 @@ The **Virtual Console** tab is the control surface of your show. You place butto
   - [Colours](#colours)
   - [Font](#font)
 - [Frames](#frames)
+  - [Solo frames](#solo-frames)
 - [Buttons](#buttons)
   - [Function buttons](#function-buttons)
   - [Channel buttons](#channel-buttons)
@@ -110,6 +111,7 @@ Select a control to change its properties in the **Console** panel. Which fields
 - **X**, **Y**, **Width** and **Height**: position and size in pixels. Inside a frame, the position counts from the top left corner of the area below the frame's title.
 - **Background** and **Foreground**: see [Colours](#colours). A frame has no **Foreground**.
 - **Border width** (0 to 32) and **Border color**: frames only.
+- **Solo**: frames only, see [Solo frames](#solo-frames).
 - The settings of the control type, described in the sections below.
 - **MIDI input** and its fields, on every control except frames, see [MIDI](#midi). A Show control shows the fields too, but does not react to MIDI, see [Show](show-control.md).
 
@@ -129,12 +131,27 @@ A preview shows your label in the chosen font. **Apply** takes the choice over, 
 
 ## Frames
 
-A **Frame** groups controls so that they stay together on the page. It only arranges and decorates: a frame has no function, no channels and no MIDI input.
+A **Frame** groups controls so that they stay together on the page. A frame has no function, no channels and no MIDI input of its own.
 
 - Drag controls into the frame, or drop new controls from **Add control** onto it. Drop them below the title bar.
 - Moving a frame moves everything in it. Resizing a frame does not resize its controls.
 - Frames can contain frames, up to eight levels deep.
 - **Label** is the title, **Background** the fill, and **Border width** and **Border color** draw the border.
+
+### Solo frames
+
+Switch on **Solo** to allow only one active button in the frame, for example for a row of colours. Switching a button on switches the others off, with the mouse, by touch and from a MIDI controller.
+
+![The settings of a frame with Solo switched on](images/console-frame-settings.png)
+
+- Pressing the active button switches it off. Then no button is on.
+- A **Flash** button switches the others off too. They do not come back when you let go.
+- A function that both buttons use keeps running.
+- A function with **Fade out on stop** fades out while the new one starts.
+- A button also counts as on while something else runs all its functions, for example a [show](show-control.md). Pressing another button of the frame stops those functions too, also during the show.
+- Buttons in a normal frame inside the solo frame belong to it. A solo frame inside a solo frame is a group of its own.
+- Sliders, shows, audio triggers, Global tap and Global fade in the frame are not affected.
+- If several buttons are on when you save **Solo**, they stay on until you switch the next one on.
 
 ## Buttons
 
@@ -158,7 +175,7 @@ Choose one or more functions under **Functions**, at most 32; type to search. Th
 
 ![A button that starts two functions together](images/console-function-binding.png)
 
-- **Flash**: all functions run while you hold the button and stop when you let go.
+- **Flash**: all functions run while you hold the button and stop when you let go. A function that another button has started in the meantime keeps running.
 - **Toggle**: a press starts the functions, the next press stops them. Letting go does nothing.
 
 With several functions on a **Toggle** button:

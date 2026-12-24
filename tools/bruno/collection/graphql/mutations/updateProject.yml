@@ -156,6 +156,7 @@ graphql:
                 midiEntryPublicId
                 orientation
                 showPublicId
+                solo
                 tapTiming
                 type
                 upperLimit

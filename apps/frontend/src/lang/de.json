@@ -327,6 +327,8 @@
   "ProjectDetail.virtualConsole.saveSuccess": "Virtuelle Konsole gespeichert",
   "ProjectDetail.virtualConsole.show": "Show",
   "ProjectDetail.virtualConsole.snap": "Einrasten",
+  "ProjectDetail.virtualConsole.solo": "Solo",
+  "ProjectDetail.virtualConsole.soloDescription": "Nur ein Taster im Rahmen kann an sein",
   "ProjectDetail.virtualConsole.upperLimit": "Obergrenze",
   "ProjectDetail.virtualConsole.valueType": "Werttyp",
   "ProjectDetail.virtualConsole.valueTypeDmx": "DMX",

@@ -310,6 +310,7 @@ describe('virtual-console-document', () => {
     const frame = {
       ...createControl('frame', 10, 20),
       id: 'frame',
+      solo: true,
       label: 'Group',
       width: 240,
       height: 180,
@@ -331,6 +332,7 @@ describe('virtual-console-document', () => {
       width: 240,
       height: 180,
       label: 'Group (1)',
+      solo: true,
       backgroundColor: '#112233',
       borderWidth: 3,
       borderColor: '#abcdef',
@@ -374,6 +376,17 @@ describe('virtual-console-document', () => {
     expect(again.label).toBe('Slider (1) (1)');
     expect(again.id).not.toBe(pasted.id);
     expect(again.children).toBeUndefined();
+  });
+
+  it('GIVEN a solo frame in a frame WHEN converted to the input THEN both keep their solo setting', () => {
+    const document = createDefaultVirtualConsoleDocument();
+    const inner = { ...createControl('frame', 0, 0), solo: true };
+    document.pages[0]?.controls.push({ ...createControl('frame', 0, 0), solo: false, children: [inner] });
+
+    const outer = virtualConsoleDocumentToInput(document).pages[0]?.controls[0];
+
+    expect(outer?.solo).toBe(false);
+    expect(outer?.children?.[0]?.solo).toBe(true);
   });
 
   it('finds function bindings on nested frames across pages', () => {

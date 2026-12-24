@@ -3620,6 +3620,11 @@ type VirtualConsoleControlDto {
   showPublicId: UUID
 
   """
+  Whether only one button of this frame can be on at a time
+  """
+  solo: Boolean
+
+  """
   Step timing of a global tap control, in percent of the time between taps. Null: sequence timing.
   """
   tapTiming: VirtualConsoleBeatTimingDto
@@ -3775,6 +3780,11 @@ input VirtualConsoleControlInput {
   The show a show control plays
   """
   showPublicId: UUID
+
+  """
+  Whether only one button of this frame can be on at a time
+  """
+  solo: Boolean
 
   """
   Step timing of a global tap control, in percent of the time between taps. Null: sequence timing.

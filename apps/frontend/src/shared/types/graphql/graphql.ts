@@ -856,6 +856,8 @@ export type VirtualConsoleControlInput = {
   orientation?: VirtualConsoleSliderOrientation | null | undefined;
   /** The show a show control plays */
   showPublicId?: string | null | undefined;
+  /** Whether only one button of this frame can be on at a time */
+  solo?: boolean | null | undefined;
   /** Step timing of a global tap control, in percent of the time between taps. Null: sequence timing. */
   tapTiming?: VirtualConsoleBeatTimingInput | null | undefined;
   /** Control kind */
@@ -1828,6 +1830,7 @@ export type VirtualConsoleControlFieldsFragment = {
   backgroundColor: string;
   borderWidth: number | null;
   borderColor: string | null;
+  solo: boolean | null;
   orientation: VirtualConsoleSliderOrientation | null;
   foregroundColor: string | null;
   fontFamily: string | null;
@@ -1895,6 +1898,7 @@ export type VirtualConsoleFieldsFragment = {
       backgroundColor: string;
       borderWidth: number | null;
       borderColor: string | null;
+      solo: boolean | null;
       orientation: VirtualConsoleSliderOrientation | null;
       foregroundColor: string | null;
       fontFamily: string | null;
@@ -1921,6 +1925,7 @@ export type VirtualConsoleFieldsFragment = {
         backgroundColor: string;
         borderWidth: number | null;
         borderColor: string | null;
+        solo: boolean | null;
         orientation: VirtualConsoleSliderOrientation | null;
         foregroundColor: string | null;
         fontFamily: string | null;
@@ -1947,6 +1952,7 @@ export type VirtualConsoleFieldsFragment = {
           backgroundColor: string;
           borderWidth: number | null;
           borderColor: string | null;
+          solo: boolean | null;
           orientation: VirtualConsoleSliderOrientation | null;
           foregroundColor: string | null;
           fontFamily: string | null;
@@ -1973,6 +1979,7 @@ export type VirtualConsoleFieldsFragment = {
             backgroundColor: string;
             borderWidth: number | null;
             borderColor: string | null;
+            solo: boolean | null;
             orientation: VirtualConsoleSliderOrientation | null;
             foregroundColor: string | null;
             fontFamily: string | null;
@@ -1999,6 +2006,7 @@ export type VirtualConsoleFieldsFragment = {
               backgroundColor: string;
               borderWidth: number | null;
               borderColor: string | null;
+              solo: boolean | null;
               orientation: VirtualConsoleSliderOrientation | null;
               foregroundColor: string | null;
               fontFamily: string | null;
@@ -2025,6 +2033,7 @@ export type VirtualConsoleFieldsFragment = {
                 backgroundColor: string;
                 borderWidth: number | null;
                 borderColor: string | null;
+                solo: boolean | null;
                 orientation: VirtualConsoleSliderOrientation | null;
                 foregroundColor: string | null;
                 fontFamily: string | null;
@@ -2051,6 +2060,7 @@ export type VirtualConsoleFieldsFragment = {
                   backgroundColor: string;
                   borderWidth: number | null;
                   borderColor: string | null;
+                  solo: boolean | null;
                   orientation: VirtualConsoleSliderOrientation | null;
                   foregroundColor: string | null;
                   fontFamily: string | null;
@@ -2077,6 +2087,7 @@ export type VirtualConsoleFieldsFragment = {
                     backgroundColor: string;
                     borderWidth: number | null;
                     borderColor: string | null;
+                    solo: boolean | null;
                     orientation: VirtualConsoleSliderOrientation | null;
                     foregroundColor: string | null;
                     fontFamily: string | null;
@@ -2467,6 +2478,7 @@ export type GetProjectQuery = {
           backgroundColor: string;
           borderWidth: number | null;
           borderColor: string | null;
+          solo: boolean | null;
           orientation: VirtualConsoleSliderOrientation | null;
           foregroundColor: string | null;
           fontFamily: string | null;
@@ -2493,6 +2505,7 @@ export type GetProjectQuery = {
             backgroundColor: string;
             borderWidth: number | null;
             borderColor: string | null;
+            solo: boolean | null;
             orientation: VirtualConsoleSliderOrientation | null;
             foregroundColor: string | null;
             fontFamily: string | null;
@@ -2519,6 +2532,7 @@ export type GetProjectQuery = {
               backgroundColor: string;
               borderWidth: number | null;
               borderColor: string | null;
+              solo: boolean | null;
               orientation: VirtualConsoleSliderOrientation | null;
               foregroundColor: string | null;
               fontFamily: string | null;
@@ -2545,6 +2559,7 @@ export type GetProjectQuery = {
                 backgroundColor: string;
                 borderWidth: number | null;
                 borderColor: string | null;
+                solo: boolean | null;
                 orientation: VirtualConsoleSliderOrientation | null;
                 foregroundColor: string | null;
                 fontFamily: string | null;
@@ -2571,6 +2586,7 @@ export type GetProjectQuery = {
                   backgroundColor: string;
                   borderWidth: number | null;
                   borderColor: string | null;
+                  solo: boolean | null;
                   orientation: VirtualConsoleSliderOrientation | null;
                   foregroundColor: string | null;
                   fontFamily: string | null;
@@ -2597,6 +2613,7 @@ export type GetProjectQuery = {
                     backgroundColor: string;
                     borderWidth: number | null;
                     borderColor: string | null;
+                    solo: boolean | null;
                     orientation: VirtualConsoleSliderOrientation | null;
                     foregroundColor: string | null;
                     fontFamily: string | null;
@@ -2623,6 +2640,7 @@ export type GetProjectQuery = {
                       backgroundColor: string;
                       borderWidth: number | null;
                       borderColor: string | null;
+                      solo: boolean | null;
                       orientation: VirtualConsoleSliderOrientation | null;
                       foregroundColor: string | null;
                       fontFamily: string | null;
@@ -2649,6 +2667,7 @@ export type GetProjectQuery = {
                         backgroundColor: string;
                         borderWidth: number | null;
                         borderColor: string | null;
+                        solo: boolean | null;
                         orientation: VirtualConsoleSliderOrientation | null;
                         foregroundColor: string | null;
                         fontFamily: string | null;
@@ -4251,6 +4270,7 @@ export const VirtualConsoleControlFieldsFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: 'backgroundColor' } },
           { kind: 'Field', name: { kind: 'Name', value: 'borderWidth' } },
           { kind: 'Field', name: { kind: 'Name', value: 'borderColor' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'solo' } },
           { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
           { kind: 'Field', name: { kind: 'Name', value: 'foregroundColor' } },
           { kind: 'Field', name: { kind: 'Name', value: 'fontFamily' } },
@@ -4538,6 +4558,7 @@ export const VirtualConsoleFieldsFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: 'backgroundColor' } },
           { kind: 'Field', name: { kind: 'Name', value: 'borderWidth' } },
           { kind: 'Field', name: { kind: 'Name', value: 'borderColor' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'solo' } },
           { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
           { kind: 'Field', name: { kind: 'Name', value: 'foregroundColor' } },
           { kind: 'Field', name: { kind: 'Name', value: 'fontFamily' } },
@@ -7849,6 +7870,7 @@ export const GetProjectDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'backgroundColor' } },
           { kind: 'Field', name: { kind: 'Name', value: 'borderWidth' } },
           { kind: 'Field', name: { kind: 'Name', value: 'borderColor' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'solo' } },
           { kind: 'Field', name: { kind: 'Name', value: 'orientation' } },
           { kind: 'Field', name: { kind: 'Name', value: 'foregroundColor' } },
           { kind: 'Field', name: { kind: 'Name', value: 'fontFamily' } },

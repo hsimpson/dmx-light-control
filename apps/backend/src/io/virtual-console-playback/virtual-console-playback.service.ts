@@ -52,6 +52,8 @@ type StepTiming = { fadeIn: number; hold: number; fadeOut: number };
 export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDestroy {
   private projectPublicId: string | null = null;
   private controls = new Map<string, VirtualConsoleControl>();
+  /** All buttons of the solo frame a button is in, by button; buttons outside a solo frame are missing. */
+  private soloButtons = new Map<string, VirtualConsoleControl[]>();
   private fixtures: VirtualConsoleBoundFixture[] = [];
   private output = new VirtualConsoleOutput();
   private readonly values = new Map<string, number>();
@@ -147,6 +149,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     }
     this.projectPublicId = project?.publicId ?? null;
     this.controls = controls;
+    this.soloButtons = new Map((project?.virtualConsole?.pages ?? []).flatMap(page => soloGroups(page.controls)));
     this.fixtures = boundFixtures(project?.projectFixtures);
     if (!sameProject) {
       this.output = new VirtualConsoleOutput();
@@ -193,10 +196,46 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       this.setFadeTime(globalFadeMs(position, control.fadeMaxMs));
     } else if (control.type === 'slider') {
       this.setValue(control, clamp(value, sliderMin(control), sliderMax(control)));
-    } else if (control.functionPublicIds?.length) {
-      this.applyFunctionButton(control, control.functionPublicIds, value > 0);
     } else {
-      this.applyButton(control, value > 0);
+      this.pressButton(control, value > 0);
+    }
+  }
+
+  private pressButton(control: VirtualConsoleControl, pressed: boolean): void {
+    const switchesOn = pressed && (control.buttonMode !== 'toggle' || this.ledState(control) === 'off');
+    if (control.functionPublicIds?.length) {
+      this.applyFunctionButton(control, control.functionPublicIds, pressed);
+    } else {
+      this.applyButton(control, pressed);
+    }
+    // Last, so function playback keeps the old output until the new function has loaded.
+    if (switchesOn) this.switchOffOthers(control);
+  }
+
+  private switchOffOthers(control: VirtualConsoleControl): void {
+    for (const other of this.soloButtons.get(control.id) ?? []) {
+      if (other.id === control.id) continue;
+      this.handOverFunctions(other, control);
+      this.switchOffChannels(other);
+    }
+  }
+
+  /** Stops what `from` runs, except functions `to` uses as well: those carry on as functions of `to`. */
+  private handOverFunctions(from: VirtualConsoleControl, to: VirtualConsoleControl): void {
+    const kept = to.functionPublicIds ?? [];
+    const stopping = this.functionsToSwitchOff(from).filter(id => !kept.includes(id));
+    for (const functionPublicId of this.functionsStartedBy(from).filter(id => kept.includes(id))) {
+      this.startedBy.set(functionPublicId, to.id);
+    }
+    this.stopFunctions(stopping);
+  }
+
+  private switchOffChannels(control: VirtualConsoleControl): void {
+    if ((this.values.get(control.id) ?? 0) <= 0) return;
+    if (this.fadesLight(control)) {
+      this.fadeButton(control, 0);
+    } else {
+      this.setValue(control, 0);
     }
   }
 
@@ -301,7 +340,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     } else if (pressed) {
       this.startFunctions(control, functionPublicIds);
     } else {
-      this.stopFunctions(functionPublicIds);
+      // Not what another button took over or something else restarted meanwhile.
+      this.stopFunctions(this.functionsStartedBy(control));
     }
   }
 
@@ -314,8 +354,15 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       );
       return;
     }
+    this.stopFunctions(this.functionsToSwitchOff(control));
+  }
+
+  /** What the button started, or all its functions when they all run but something else started them. */
+  private functionsToSwitchOff(control: VirtualConsoleControl): string[] {
     const own = this.functionsStartedBy(control);
-    this.stopFunctions(own.length > 0 ? own : functionPublicIds);
+    const functionPublicIds = control.functionPublicIds ?? [];
+    if (own.length > 0 || functionPublicIds.length === 0) return own;
+    return this.functionsState(control, functionPublicIds) === 'monitor' ? functionPublicIds : [];
   }
 
   private startFunctions(control: VirtualConsoleControl, functionPublicIds: string[]): void {
@@ -629,6 +676,20 @@ function flattenPlayable(controls: readonly VirtualConsoleControl[]): VirtualCon
     ...(control.type === 'frame' ? [] : [control]),
     ...flattenPlayable(control.children ?? []),
   ]);
+}
+
+/** Each button inside a solo frame with all buttons of its nearest solo frame. */
+function soloGroups(
+  controls: readonly VirtualConsoleControl[],
+  group?: VirtualConsoleControl[],
+): [string, VirtualConsoleControl[]][] {
+  return controls.flatMap(control => {
+    if (control.type === 'button' && group) {
+      group.push(control);
+      return [[control.id, group]];
+    }
+    return soloGroups(control.children ?? [], control.solo ? [] : group);
+  });
 }
 
 function boundFixtures(fixtures: LoadedProject['projectFixtures'] | undefined): VirtualConsoleBoundFixture[] {

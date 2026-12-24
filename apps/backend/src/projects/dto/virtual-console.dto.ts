@@ -24,6 +24,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsEnum,
   IsIn,
   IsInt,
@@ -267,6 +268,9 @@ export class VirtualConsoleControlDto {
   @Type(() => VirtualConsoleControlDto)
   public children?: VirtualConsoleControlDto[];
 
+  @Field(() => Boolean, { nullable: true, description: 'Whether only one button of this frame can be on at a time' })
+  public solo?: boolean | null;
+
   @Field(() => VirtualConsoleSliderOrientation, { nullable: true, description: 'Slider orientation' })
   public orientation?: VirtualConsoleSliderOrientation;
 
@@ -446,6 +450,11 @@ export class VirtualConsoleControlInput {
   @ValidateNested({ each: true })
   @Type(() => VirtualConsoleControlInput)
   public children?: VirtualConsoleControlInput[];
+
+  @Field(() => Boolean, { nullable: true, description: 'Whether only one button of this frame can be on at a time' })
+  @IsOptional()
+  @IsBoolean()
+  public solo?: boolean | null;
 
   @Field(() => VirtualConsoleSliderOrientation, { nullable: true, description: 'Slider orientation' })
   @IsOptional()

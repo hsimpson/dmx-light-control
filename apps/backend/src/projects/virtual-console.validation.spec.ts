@@ -313,6 +313,34 @@ describe('assertValidVirtualConsole', () => {
     }).not.toThrow();
   });
 
+  it('accepts solo on a frame', () => {
+    const document = validDocument();
+    const frame = document.pages[0]?.controls[0];
+    if (!frame) {
+      throw new Error('expected frame');
+    }
+    frame.solo = true;
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).not.toThrow();
+  });
+
+  it('accepts a null solo on a button but rejects a solo button', () => {
+    const document = validDocument();
+    const button = document.pages[0]?.controls[1];
+    if (!button) {
+      throw new Error('expected button');
+    }
+    button.solo = null;
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).not.toThrow();
+    button.solo = true;
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).toThrow('Control type button cannot be solo.');
+  });
+
   it('rejects channel bindings on a frame', () => {
     const document = validDocument();
     const frame = document.pages[0]?.controls[0];
