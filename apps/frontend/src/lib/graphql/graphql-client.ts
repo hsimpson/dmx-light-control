@@ -7,6 +7,7 @@ import {
   InMemoryCache,
 } from '@apollo/client';
 import { ErrorLink } from '@apollo/client/link/error';
+import { cacheSizes } from '@apollo/client/utilities';
 
 const httpLink = new HttpLink({
   uri: process.env.NEXT_PUBLIC_GRAPHQL_API_URL,
@@ -28,6 +29,11 @@ const errorLink = new ErrorLink(({ error }) => {
     console.error('GraphQL error:', error);
   }
 });
+
+// Every DMX value of every step is a cached object: a large project has over 130,000, the defaults hold 50,000 objects and
+// 10,000 lists. Beyond that the cache evicts its own results and rebuilds the project for every query on the page.
+cacheSizes['inMemoryCache.executeSelectionSet'] = 1_000_000;
+cacheSizes['inMemoryCache.executeSubSelectedArray'] = 100_000;
 
 export const graphqlClient = new ApolloClient({
   cache: new InMemoryCache({
