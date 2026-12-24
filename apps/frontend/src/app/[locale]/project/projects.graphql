@@ -20,6 +20,7 @@ fragment VirtualConsoleControlFields on VirtualConsoleControlDto {
   backgroundColor
   borderWidth
   borderColor
+  solo
   orientation
   foregroundColor
   fontFamily

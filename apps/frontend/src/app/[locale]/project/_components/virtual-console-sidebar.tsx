@@ -11,6 +11,7 @@ import {
   Paper,
   Select,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -399,6 +400,17 @@ const ControlFields = ({
             value={control.borderColor ?? '#000000'}
             onChange={value => {
               onPatch({ borderColor: value });
+            }}
+          />
+          <Switch
+            label={t({ id: 'ProjectDetail.virtualConsole.solo', defaultMessage: 'Solo' })}
+            description={t({
+              id: 'ProjectDetail.virtualConsole.soloDescription',
+              defaultMessage: 'Only one button in this frame can be on',
+            })}
+            checked={control.solo ?? false}
+            onChange={event => {
+              onPatch({ solo: event.currentTarget.checked });
             }}
           />
         </>

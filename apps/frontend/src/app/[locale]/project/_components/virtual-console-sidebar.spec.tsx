@@ -1,7 +1,11 @@
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { createControl, createDefaultVirtualConsoleDocument } from './virtual-console-document';
+import {
+  createControl,
+  createDefaultVirtualConsoleDocument,
+  type VirtualConsoleControl,
+} from './virtual-console-document';
 import VirtualConsoleSidebar from './virtual-console-sidebar';
 
 describe('virtual console sidebar', () => {
@@ -62,6 +66,49 @@ describe('virtual console sidebar', () => {
 
     expect(screen.queryByRole('textbox', { name: 'Label' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Font' })).toBeInTheDocument();
+  });
+
+  describe('Solo', () => {
+    const renderSidebar = (control: VirtualConsoleControl) => {
+      const document = createDefaultVirtualConsoleDocument();
+      const onControlPatch = vi.fn();
+      const { user } = renderWithProviders(
+        <VirtualConsoleSidebar
+          projectPublicId="proj-1"
+          document={document}
+          dirty={false}
+          onCanvasSizeChange={vi.fn()}
+          onControlPatch={onControlPatch}
+          onDeleteControl={vi.fn()}
+          onPageNameChange={vi.fn()}
+          onSave={vi.fn()}
+          onSelectCanvas={vi.fn()}
+          saving={false}
+          selectedControl={control}
+          selectedPage={document.pages[0]}
+          selection={{ kind: 'control', controlId: control.id }}
+        />,
+        { apolloMocks: [] },
+      );
+      return { user, onControlPatch };
+    };
+
+    it.each([
+      { state: 'a frame', solo: undefined, patched: true },
+      { state: 'a solo frame', solo: true, patched: false },
+    ])('GIVEN $state WHEN Solo is clicked THEN solo is patched to $patched', async ({ solo, patched }) => {
+      const { user, onControlPatch } = renderSidebar({ ...createControl('frame', 0, 0), solo });
+
+      await user.click(screen.getByRole('switch', { name: /^Solo/ }));
+
+      expect(onControlPatch).toHaveBeenCalledWith({ solo: patched });
+    });
+
+    it('GIVEN a button WHEN selected THEN it has no Solo switch', () => {
+      renderSidebar(createControl('button', 0, 0));
+
+      expect(screen.queryByRole('switch', { name: /^Solo/ })).not.toBeInTheDocument();
+    });
   });
 
   it('applies font family, size and weight from the font modal', async () => {

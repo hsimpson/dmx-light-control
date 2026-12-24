@@ -2,6 +2,7 @@ import { GetProjectDocument, UpdateProjectVirtualConsoleDocument } from '@/share
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { notifications } from '@mantine/notifications';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { print } from 'graphql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { frameHeaderHeight, VIRTUAL_CONSOLE_PALETTE_MIME } from './virtual-console-document';
 import { reloadVirtualConsolePlayWindow } from './virtual-console-reload';
@@ -138,6 +139,59 @@ describe('VirtualConsoleView', () => {
       expect(messages).toEqual(['saved']);
     });
     channel.close();
+  });
+
+  it('GIVEN a loaded solo frame WHEN something else is changed and saved THEN it stays solo', async () => {
+    const layout = { x: 0, y: 0, width: 200, height: 100, backgroundColor: '#1a1b1e', borderWidth: 2 };
+    const inner = {
+      ...layout,
+      id: '33333333-3333-4333-8333-333333333333',
+      type: 'frame',
+      label: 'Colours',
+      solo: true,
+    };
+    const outer = { ...layout, id: '22222222-2222-4222-8222-222222222222', type: 'frame', label: 'Board', solo: false };
+    const typed = { __typename: 'VirtualConsoleControlDto' };
+    const loaded = {
+      ...virtualConsole,
+      pages: [
+        {
+          ...virtualConsole.pages[0],
+          controls: [{ ...typed, ...outer, children: [{ ...typed, ...inner, children: [] }] }],
+        },
+      ],
+    };
+    const saved = vi.fn((_variables: unknown) => true);
+    const { user } = renderWithProviders(<VirtualConsoleView projectPublicId="proj-1" />, {
+      apolloMocks: [
+        {
+          request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { project: { ...project, virtualConsole: loaded } } },
+          maxUsageCount: 2,
+        },
+        {
+          request: { query: UpdateProjectVirtualConsoleDocument, variables: saved },
+          result: {
+            data: { updateProjectVirtualConsole: { ...project, virtualConsole: { ...loaded, width: 1024 } } },
+          },
+        },
+      ],
+    });
+    await screen.findAllByTestId('virtual-console-frame');
+
+    await user.click(screen.getByText('Canvas'));
+    await user.clear(screen.getByLabelText('Width'));
+    await user.type(screen.getByLabelText('Width'), '1024');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(saved).toHaveBeenCalled();
+    });
+    // The mock also returns fields the query does not select, the server does not.
+    expect(print(GetProjectDocument)).toMatch(/^ {2}solo$/m);
+    expect(saved.mock.lastCall?.[0]).toMatchObject({
+      input: { virtualConsole: { pages: [{ controls: [{ solo: false, children: [{ solo: true }] }] }] } },
+    });
   });
 
   it('hides the sidebar in play mode and puts fullscreen in the page header', async () => {
