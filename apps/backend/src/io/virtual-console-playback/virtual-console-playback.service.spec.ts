@@ -288,6 +288,182 @@ describe('VirtualConsolePlaybackService', () => {
     });
   });
 
+  describe('solo frame', () => {
+    const [A, B] = ['aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b'];
+    const PAD = 'cccccccc-0000-4000-8000-00000000000c';
+    const functionButton = (id: string, functionPublicIds: string[], overrides: Partial<VirtualConsoleControl> = {}) =>
+      control(id, 'button', { functionPublicIds, buttonMode: 'toggle', ...overrides });
+    const a = functionButton('a', [A]);
+    const b = functionButton('b', [B], { midiEntryPublicId: PAD });
+    const soloFrame = (children: VirtualConsoleControl[], id = 'solo') =>
+      control(id, 'frame', { solo: true, children });
+
+    async function buildSolo(controls: VirtualConsoleControl[] = [soloFrame([a, b])]) {
+      const built = await build(controls);
+      return {
+        ...built,
+        running: (...ids: string[]) => {
+          built.eventEmitter.emit('function.state', { running: ids });
+        },
+      };
+    }
+
+    /** With `a` switched on and its function running. */
+    async function buildWithAOn(controls?: VirtualConsoleControl[]) {
+      const built = await buildSolo(controls);
+      built.input('a', 1);
+      built.input('a', 0);
+      built.running(A);
+      return built;
+    }
+
+    it('GIVEN a button is on WHEN another is pressed THEN the new function starts before the old one stops', async () => {
+      const { functions, input } = await buildWithAOn();
+
+      input('b', 1);
+      input('b', 0);
+
+      expect(functions).toEqual([`start ${A}`, `start ${B}`, `stop ${A}`]);
+    });
+
+    it('GIVEN a button is on WHEN another is pressed by MIDI THEN the first goes off too', async () => {
+      const { functions, midiInput } = await buildWithAOn();
+
+      midiInput(PAD, 127);
+
+      expect(functions).toEqual([`start ${A}`, `start ${B}`, `stop ${A}`]);
+    });
+
+    it('GIVEN a function still loading WHEN another button is pressed THEN its start is cancelled', async () => {
+      const { functions, input } = await buildSolo();
+
+      input('a', 1);
+      input('b', 1);
+
+      expect(functions).toEqual([`start ${A}`, `start ${B}`, `stop ${A}`]);
+    });
+
+    it('GIVEN two buttons on since before the frame was solo WHEN one is switched off THEN the other stays on', async () => {
+      const plain = control('solo', 'frame', { children: [a, b] });
+      const { functions, input, projects, running, service } = await buildWithAOn([plain]);
+      input('b', 1);
+      running(A, B);
+      projects.findOneByPublicIdWithFixtures.mockResolvedValue(loadedProject([soloFrame([a, b])]));
+      await service.reload(PROJECT_ID);
+
+      input('a', 1);
+
+      expect(functions).toEqual([`start ${A}`, `start ${B}`, `stop ${A}`]);
+    });
+
+    it('GIVEN a function both buttons use WHEN the other is pressed THEN it keeps running and changes hands', async () => {
+      const { functions, input, running } = await buildWithAOn([soloFrame([a, functionButton('b', [A, B])])]);
+
+      input('b', 1);
+      const afterPress = [...functions];
+      running(A, B);
+      input('b', 1);
+
+      expect(afterPress).toEqual([`start ${A}`, `start ${B}`]);
+      expect(functions.slice(2)).toEqual([`stop ${A}`, `stop ${B}`]);
+    });
+
+    it('GIVEN a held flash button WHEN another is pressed THEN it stops at once and its release changes nothing', async () => {
+      const flashA = functionButton('a', [A], { buttonMode: 'flash' });
+      const { functions, input, running } = await buildSolo([soloFrame([flashA, b])]);
+      input('a', 1);
+      running(A);
+
+      input('b', 1);
+      const atPress = [...functions];
+      running(B);
+      input('a', 0);
+
+      expect(atPress).toEqual([`start ${A}`, `start ${B}`, `stop ${A}`]);
+      expect(functions).not.toContain(`stop ${B}`);
+    });
+
+    it('GIVEN a button is on WHEN a flash button is pressed and released THEN the first stays off', async () => {
+      const flashB = functionButton('b', [B], { buttonMode: 'flash' });
+      const { functions, input } = await buildWithAOn([soloFrame([a, flashB])]);
+
+      input('b', 1);
+      input('b', 0);
+
+      expect(functions).toEqual([`start ${A}`, `start ${B}`, `stop ${A}`, `stop ${B}`]);
+    });
+
+    it('GIVEN a button that is on because its function was started elsewhere WHEN another is pressed THEN it stops', async () => {
+      const { functions, input, running } = await buildSolo();
+      running(A);
+
+      input('b', 1);
+
+      expect(functions).toEqual([`start ${B}`, `stop ${A}`]);
+    });
+
+    it('GIVEN a button that is off while one of its functions runs WHEN another is pressed THEN that one keeps running', async () => {
+      const partly = functionButton('a', [A, FUNCTION_ID]);
+      const { functions, input, running } = await buildSolo([soloFrame([partly, b])]);
+      running(A);
+
+      input('b', 1);
+
+      expect(functions).toEqual([`start ${B}`]);
+    });
+
+    it('GIVEN a channel toggle is on WHEN a function button is pressed THEN its channel goes to 0', async () => {
+      const { dmx, input, states } = await buildSolo([soloFrame([toggle, b])]);
+      input('toggle', 1);
+
+      input('b', 1);
+
+      expect(dmx.at(-1)).toEqual([{ channel: 10, value: 0 }]);
+      expect(states.at(-1)?.toggle).toBe(0);
+    });
+
+    it('GIVEN a held channel flash and a fade time WHEN another is pressed THEN its light fades out', async () => {
+      vi.useFakeTimers();
+      const fade = control('fade', 'globalFade', { orientation: 'vertical', fadeMaxMs: 1_000 });
+      const { dmx, input, service } = await buildSolo([fade, soloFrame([flash, b])]);
+      input('fade', 100);
+      input('flash', 1);
+      vi.advanceTimersByTime(1_000);
+
+      input('b', 1);
+      vi.advanceTimersByTime(500);
+      const halfway = dmx.at(-1)?.[0]?.value;
+      vi.advanceTimersByTime(500);
+
+      expect(halfway).toBe(100);
+      expect(dmx.at(-1)).toEqual([{ channel: 10, value: 0 }]);
+      service.onModuleDestroy();
+      vi.useRealTimers();
+    });
+
+    it('GIVEN a button in a plain frame inside the solo frame WHEN pressed THEN the outer button goes off', async () => {
+      const inner = control('inner', 'frame', { children: [b] });
+      const { functions, input } = await buildWithAOn([soloFrame([a, inner])]);
+
+      input('b', 1);
+
+      expect(functions).toContain(`stop ${A}`);
+    });
+
+    it.each<[string, VirtualConsoleControl[], string]>([
+      ['a button of a nested solo frame', [soloFrame([a, soloFrame([b], 'inner')])], 'b'],
+      ['a slider in the solo frame', [soloFrame([a, slider])], 'slider'],
+      ['a button of a plain frame', [control('plain', 'frame', { children: [a, b] })], 'b'],
+      ['a button of another solo frame', [soloFrame([a]), soloFrame([b], 'other')], 'b'],
+    ])('GIVEN a button is on WHEN %s is used THEN it stays on', async (_, controls, used) => {
+      const { functions, input } = await buildWithAOn(controls);
+
+      input(used, 1);
+
+      expect(functions).not.toContain(`stop ${A}`);
+    });
+  });
+
   it('GIVEN unknown or frame ids WHEN input arrives THEN it is ignored', async () => {
     const { dmx, states, input } = await build();
 

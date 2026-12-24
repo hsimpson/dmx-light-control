@@ -313,6 +313,94 @@ describe('Virtual console playback of the active project', () => {
     });
   });
 
+  describe('solo frame', () => {
+    const SECOND_BUTTON_ID = '44444444-4444-4444-8444-444444444444';
+    const importSoloFrame = async (publicId: string, name: string, functionPublicIds: [string, string]) =>
+      importDocument(app, {
+        schemaVersion: 18,
+        projects: [
+          {
+            publicId,
+            name,
+            projectFunctions: functionPublicIds.map((id, index) => ({
+              publicId: id,
+              name: `Colour ${index}`,
+              type: 'Sequence',
+              sequence: {
+                direction: 'forward',
+                runOrder: 'loop',
+                steps: [{ fadeIn: 0, hold: 5000, fadeOut: 0, dmxValues: [{ channel: index + 1, value: 200 }] }],
+              },
+            })),
+            virtualConsole: consoleWith([
+              {
+                ...button,
+                id: '77777777-7777-4777-8777-777777777777',
+                type: 'frame',
+                buttonMode: undefined,
+                borderWidth: 2,
+                borderColor: '#868e96',
+                solo: true,
+                children: [BUTTON_ID, SECOND_BUTTON_ID].map((id, index) => ({
+                  ...button,
+                  id,
+                  buttonMode: 'toggle',
+                  functionPublicIds: [functionPublicIds[index]],
+                })),
+              },
+            ]),
+          },
+        ],
+      });
+
+    it('GIVEN a solo frame WHEN imported, exported and read over GraphQL THEN it stays solo', async () => {
+      const publicId = await createProject('VC Solo Export');
+
+      const imported = await importSoloFrame(publicId, 'VC Solo Export', [crypto.randomUUID(), crypto.randomUUID()]);
+      const exported = await exportedDocument<{
+        projects: { publicId: string; virtualConsole: { pages: { controls: { solo?: boolean }[] }[] } }[];
+      }>(app);
+      const read = await graphqlQuery<{
+        project: { virtualConsole: { pages: { controls: { solo: boolean | null }[] }[] } };
+      }>(
+        server,
+        `query ($publicId: UUID!) { project(publicId: $publicId) { virtualConsole { pages { controls { solo } } } } }`,
+        { variables: { publicId } },
+      );
+
+      expect(imported.statusCode).toBe(201);
+      expect(
+        exported.projects.find(project => project.publicId === publicId)?.virtualConsole.pages[0]?.controls[0]?.solo,
+      ).toBe(true);
+      expect(read.data?.project.virtualConsole.pages[0]?.controls).toEqual([{ solo: true }]);
+    });
+
+    it('GIVEN a solo frame WHEN its second button is pressed THEN only the second function really runs', async () => {
+      const publicId = await createProject('VC Solo Playback');
+      const first = crypto.randomUUID();
+      const second = crypto.randomUUID();
+      await importSoloFrame(publicId, 'VC Solo Playback', [first, second]);
+      await app.get(VirtualConsolePlaybackService).reload(publicId);
+      const events = app.get(AppEventEmitter);
+      let running: string[] = [];
+      events.on('function.state', state => {
+        running = state.running;
+      });
+
+      press(1);
+      await vi.waitFor(() => {
+        expect(running).toEqual([first]);
+      });
+      events.emit('virtualConsole.input', { controlId: SECOND_BUTTON_ID, value: 1 });
+
+      await vi.waitFor(() => {
+        expect(running).toEqual([second]);
+      });
+      expect(states.at(-1)?.[BUTTON_ID]).toBeUndefined();
+      expect(states.at(-1)?.[SECOND_BUTTON_ID]).toBe(255);
+    });
+  });
+
   describe('audio triggers', () => {
     const saveAudioTriggers = async (audioBars: unknown[]) =>
       graphqlQuery<{ updateProjectVirtualConsole: { virtualConsole: { pages: { controls: unknown[] }[] } } }>(
