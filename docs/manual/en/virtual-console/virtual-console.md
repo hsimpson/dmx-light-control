@@ -123,7 +123,7 @@ Click a colour field to pick a colour, or type a hex value such as `#228be6`. Th
 
 Click the **Font** field to open the **Font** dialog. The field shows the current choice, for example `System UI · 16px · Semibold`.
 
-- **Font family**: one of nine system fonts, for example System UI, Arial or Courier New. A font only shows if it is installed on the computer that shows the console; otherwise the browser takes a similar one.
+- **Font family**: one of ten fonts, for example System UI, Arial or Roboto Condensed. Roboto Condensed, the font of QLC+, comes with the app and shows on every computer. The others only show if they are installed on the computer that shows the console; otherwise the browser takes a similar one.
 - **Font size**: from 8 px to 72 px.
 - **Font weight**: **Regular**, **Medium**, **Semibold** or **Bold**.
 

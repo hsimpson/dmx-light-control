@@ -40,7 +40,7 @@ export const virtualConsoleFontWeightMessages = defineMessages({
   },
 });
 
-/** System fonts offered in the virtual-console font picker. */
+/** Fonts offered in the virtual-console font picker; the app ships Roboto Condensed, the others are system fonts. */
 export const VIRTUAL_CONSOLE_FONTS: readonly VirtualConsoleFontOption[] = [
   { id: 'system-ui', label: 'System UI', value: 'system-ui, sans-serif' },
   { id: 'inter', label: 'Inter', value: 'Inter, system-ui, sans-serif' },
@@ -51,6 +51,7 @@ export const VIRTUAL_CONSOLE_FONTS: readonly VirtualConsoleFontOption[] = [
   { id: 'times', label: 'Times New Roman', value: '"Times New Roman", Times, serif' },
   { id: 'courier', label: 'Courier New', value: '"Courier New", Courier, monospace' },
   { id: 'impact', label: 'Impact', value: 'Impact, Haettenschweiler, sans-serif' },
+  { id: 'roboto-condensed', label: 'Roboto Condensed', value: '"Roboto Condensed", system-ui, sans-serif' },
 ];
 
 export const VIRTUAL_CONSOLE_FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72] as const;

@@ -9,8 +9,14 @@
   height: 100%;
   justify-content: center;
   overflow: hidden;
-  padding: 0 0.5rem;
+  line-height: 1.1;
+  padding: 0 2px;
   width: 100%;
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .play {

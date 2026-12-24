@@ -123,7 +123,7 @@ Klicken Sie auf ein Farbfeld, um eine Farbe zu wählen, oder geben Sie einen Hex
 
 Klicken Sie auf das Feld **Schrift**, um den Dialog **Schrift** zu öffnen. Das Feld zeigt die aktuelle Auswahl, zum Beispiel `System UI · 16px · Halbfett`.
 
-- **Schriftart**: eine von neun Systemschriften, zum Beispiel System UI, Arial oder Courier New. Eine Schrift wird nur angezeigt, wenn sie auf dem Computer installiert ist, der die Konsole zeigt; sonst nimmt der Browser eine ähnliche.
+- **Schriftart**: eine von zehn Schriften, zum Beispiel System UI, Arial oder Roboto Condensed. Roboto Condensed, die Schrift von QLC+, gehört zur App und wird auf jedem Computer angezeigt. Die anderen werden nur angezeigt, wenn sie auf dem Computer installiert sind, der die Konsole zeigt; sonst nimmt der Browser eine ähnliche.
 - **Schriftgröße**: von 8 px bis 72 px.
 - **Schriftstärke**: **Normal**, **Medium**, **Halbfett** oder **Fett**.
 
