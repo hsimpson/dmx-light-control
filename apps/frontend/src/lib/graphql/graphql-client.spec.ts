@@ -1,4 +1,5 @@
 import { GetProjectIoDevicesDocument, IoDeviceKind } from '@/shared/types/graphql/graphql';
+import { gql } from '@apollo/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { graphqlClient } from './graphql-client';
 
@@ -39,5 +40,35 @@ describe('graphqlClient cache', () => {
     });
     expect(cached?.project?.ioDevices).toEqual([]);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('GIVEN a project with more values than the default cache holds WHEN its name changes THEN unchanged steps are reused', () => {
+    const query = gql`
+      query LargeProject {
+        project {
+          publicId
+          name
+          steps {
+            dmxValues {
+              channel
+              value
+            }
+          }
+        }
+      }
+    `;
+    const steps = Array.from({ length: 12_000 }, () => ({
+      __typename: 'StepDto',
+      dmxValues: Array.from({ length: 5 }, (_, channel) => ({ __typename: 'DmxValueDto', channel, value: 255 })),
+    }));
+    const project = { __typename: 'ProjectDto', publicId: 'proj-1', name: 'Before', steps };
+    const readSteps = () => graphqlClient.cache.readQuery<{ project: typeof project }>({ query })?.project.steps;
+    graphqlClient.cache.writeQuery({ query, data: { project } });
+    const before = readSteps();
+
+    graphqlClient.cache.modify({ id: 'ProjectDto:proj-1', fields: { name: () => 'After' } });
+
+    expect(before).toHaveLength(12_000);
+    expect(readSteps()).toBe(before);
   });
 });
