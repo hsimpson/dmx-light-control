@@ -74,6 +74,7 @@ const control = (fields: Record<string, unknown>) => ({
   __typename: 'VirtualConsoleControlDto',
   borderWidth: null,
   borderColor: null,
+  solo: null,
   orientation: null,
   foregroundColor: null,
   fontFamily: 'system-ui, sans-serif',
@@ -301,6 +302,9 @@ const LABELS = {
     buttonMode: 'Button mode',
     toggle: 'Toggle',
     upperLimit: 'Upper limit',
+    borderWidth: 'Border width',
+    borderColor: 'Border color',
+    soloDescription: 'Only one button in this frame can be on',
     midiInput: 'MIDI input',
     learn: 'Learn',
     monitorColor: 'Monitor: Color (velocity 0-127)',
@@ -314,6 +318,9 @@ const LABELS = {
     buttonMode: 'Tastenmodus',
     toggle: 'Umschalten',
     upperLimit: 'Obergrenze',
+    borderWidth: 'Rahmenbreite',
+    borderColor: 'Rahmenfarbe',
+    soloDescription: 'Nur ein Taster im Rahmen kann an sein',
     midiInput: 'MIDI-Eingang',
     learn: 'Anlernen',
     monitorColor: 'Monitor: Farbe (Velocity 0-127)',
@@ -402,6 +409,17 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         page.getByRole('button', { name: labels.addPage }),
         page.getByTestId(`virtual-console-control-${FRAME_ID}`),
         properties,
+      ]);
+
+      const solo = properties.getByRole('switch', { name: /^Solo/ });
+      await solo.click();
+      await expect(solo).toBeChecked();
+      await properties.getByText(labels.soloDescription, { exact: true }).scrollIntoViewIfNeeded();
+      await settle(page);
+      await shoot(page, imagePath(locale, 'console-frame-settings.png'), [
+        properties.getByText(labels.borderWidth, { exact: true }),
+        properties.getByRole('textbox', { name: labels.borderColor, exact: true }),
+        properties.getByText(labels.soloDescription, { exact: true }),
       ]);
     });
 

@@ -18,6 +18,7 @@ const fadeControl = {
   backgroundColor: '#25262b',
   borderWidth: null,
   borderColor: null,
+  solo: null,
   orientation: 'vertical',
   foregroundColor: '#fab005',
   fontFamily: null,

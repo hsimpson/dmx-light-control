@@ -93,6 +93,7 @@ const showControl = {
   backgroundColor: '#1a1b1e',
   borderWidth: null,
   borderColor: null,
+  solo: null,
   orientation: null,
   foregroundColor: '#ffffff',
   fontFamily: null,

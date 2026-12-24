@@ -18,6 +18,7 @@ Der Tab **Virtuelle Konsole** ist die Bedienoberfläche Ihrer Show. Sie platzier
   - [Farben](#farben)
   - [Schrift](#schrift)
 - [Rahmen](#rahmen)
+  - [Solo-Rahmen](#solo-rahmen)
 - [Taster](#taster)
   - [Funktions-Taster](#funktions-taster)
   - [Kanal-Taster](#kanal-taster)
@@ -110,6 +111,7 @@ Wählen Sie ein Steuerelement aus, um seine Eigenschaften im Bereich **Konsole**
 - **X**, **Y**, **Breite** und **Höhe**: Position und Größe in Pixeln. In einem Rahmen zählt die Position von der oberen linken Ecke des Bereichs unter dem Titel des Rahmens.
 - **Hintergrund** und **Vordergrund**: siehe [Farben](#farben). Ein Rahmen hat keinen **Vordergrund**.
 - **Rahmenbreite** (0 bis 32) und **Rahmenfarbe**: nur bei Rahmen.
+- **Solo**: nur bei Rahmen, siehe [Solo-Rahmen](#solo-rahmen).
 - Die Einstellungen der jeweiligen Art von Steuerelement, beschrieben in den folgenden Abschnitten.
 - **MIDI-Eingang** und seine Felder bei jedem Steuerelement außer Rahmen, siehe [MIDI](#midi). Ein Show-Steuerelement zeigt die Felder ebenfalls, reagiert aber nicht auf MIDI, siehe [Show](show-control.md).
 
@@ -129,12 +131,27 @@ Eine Vorschau zeigt Ihre Beschriftung in der gewählten Schrift. **Übernehmen**
 
 ## Rahmen
 
-Ein **Rahmen** gruppiert Steuerelemente, damit sie auf der Seite zusammenbleiben. Er ordnet und gestaltet nur: Ein Rahmen hat keine Funktion, keine Kanäle und keinen MIDI-Eingang.
+Ein **Rahmen** gruppiert Steuerelemente, damit sie auf der Seite zusammenbleiben. Ein Rahmen hat selbst keine Funktion, keine Kanäle und keinen MIDI-Eingang.
 
 - Ziehen Sie Steuerelemente in den Rahmen oder legen Sie neue Steuerelemente aus **Steuerelement hinzufügen** darauf ab. Legen Sie sie unterhalb der Titelleiste ab.
 - Verschieben Sie einen Rahmen, verschieben Sie alles darin mit. Skalieren Sie einen Rahmen, werden seine Steuerelemente nicht mitskaliert.
 - Rahmen können Rahmen enthalten, bis zu acht Ebenen tief.
 - **Beschriftung** ist der Titel, **Hintergrund** die Füllung, und **Rahmenbreite** und **Rahmenfarbe** zeichnen den Rand.
+
+### Solo-Rahmen
+
+Schalten Sie **Solo** ein, damit in dem Rahmen nur ein Taster aktiv sein kann, zum Beispiel für eine Reihe von Farben. Schalten Sie einen Taster ein, gehen die anderen aus, mit der Maus, per Touch und über einen MIDI-Controller.
+
+![Die Einstellungen eines Rahmens mit eingeschaltetem Solo](images/console-frame-settings.png)
+
+- Ein Druck auf den aktiven Taster schaltet ihn aus. Dann ist kein Taster an.
+- Auch ein Taster im Modus **Flash** schaltet die anderen aus. Sie gehen nicht wieder an, wenn Sie loslassen.
+- Eine Funktion, die beide Taster verwenden, läuft weiter.
+- Eine Funktion mit **Ausblenden beim Stopp** blendet aus, während die neue startet.
+- Ein Taster gilt auch dann als an, wenn etwas anderes alle seine Funktionen laufen lässt, zum Beispiel eine [Show](show-control.md). Ein Druck auf einen anderen Taster des Rahmens stoppt auch diese Funktionen, selbst während der Show.
+- Taster in einem normalen Rahmen innerhalb des Solo-Rahmens gehören dazu. Ein Solo-Rahmen in einem Solo-Rahmen ist eine eigene Gruppe.
+- Regler, Shows, Audio-Trigger, Globaler Tap und Globale Fade-Zeit in dem Rahmen sind nicht betroffen.
+- Sind beim Speichern von **Solo** mehrere Taster an, bleiben sie an, bis Sie den nächsten einschalten.
 
 ## Taster
 
@@ -158,7 +175,7 @@ Wählen Sie unter **Funktionen** eine oder mehrere Funktionen, höchstens 32; ti
 
 ![Ein Taster, der zwei Funktionen zusammen startet](images/console-function-binding.png)
 
-- **Flash**: Alle Funktionen laufen, solange Sie den Taster halten, und stoppen, wenn Sie loslassen.
+- **Flash**: Alle Funktionen laufen, solange Sie den Taster halten, und stoppen, wenn Sie loslassen. Eine Funktion, die inzwischen ein anderer Taster gestartet hat, läuft weiter.
 - **Umschalten**: Ein Druck startet die Funktionen, der nächste stoppt sie. Loslassen bewirkt nichts.
 
 Bei mehreren Funktionen auf einem Taster im Modus **Umschalten** gilt:
