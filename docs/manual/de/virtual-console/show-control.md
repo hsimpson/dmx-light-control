@@ -27,7 +27,7 @@ Nutzen Sie die Tasten im ausgekoppelten Fenster (das Symbol **Auskoppeln** im Be
 
 - **Abspielen** startet die Show am Anfang; eine pausierte Show macht dort weiter, wo sie war.
 - **Pause** hält die Musik an, friert das Licht der Show ein, wie es gerade ist, und behält die Position.
-- **Stopp** beendet die Show.
+- **Stopp** beendet die Show und startet die Funktionen unter [Beim Ende der Show starten](../show-manager/show-manager.md#show-abspielen), falls sie welche hat.
 - Ziehen oder klicken Sie auf der Zeitleiste oder bewegen Sie sie mit den Pfeiltasten, um zu springen: Die Show spielt ab der Stelle, an der Sie loslassen, auch wenn sie pausiert oder gestoppt ist.
 - Die gelben Linien auf der Zeitleiste sind die [Cues](../show-manager/show-manager.md#cues) der Show. Darunter hat jeder Cue eine Schaltfläche mit seinem Namen; klicken Sie darauf, um die Show ab diesem Cue abzuspielen. Die Schaltfläche des zuletzt passierten Cues ist hervorgehoben.
 - Läuft die Show oder ist sie pausiert, nennt **Als Nächstes: … in …** hinter den Zeiten den nächsten Cue und zählt bis zu ihm herunter.

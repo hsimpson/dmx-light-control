@@ -402,6 +402,7 @@ export const mockGraphql = async (page: Page) => {
         lightTracks: [],
         cues: [],
         stopRunningFunctions: false,
+        endFunctionPublicIds: [],
       };
       shows.push(show);
       body = { data: { addShow: showDto(show) } };

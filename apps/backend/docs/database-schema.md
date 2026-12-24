@@ -170,6 +170,7 @@ erDiagram
         jsonb light_tracks
         jsonb cues
         boolean stop_running_functions
+        jsonb end_function_public_ids
         timestamp created_at
         timestamp updated_at
     }

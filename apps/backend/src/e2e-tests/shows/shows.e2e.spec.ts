@@ -18,6 +18,7 @@ type Show = {
   lightTracks: { id: string; clips: { id: string; functionPublicId: string; followBeat: boolean }[] }[];
   cues: { id: string; name: string; ms: number }[];
   stopRunningFunctions: boolean;
+  endFunctionPublicIds: string[];
 };
 
 const SHOW_FIELDS = gql`
@@ -47,6 +48,7 @@ const SHOW_FIELDS = gql`
       ms
     }
     stopRunningFunctions
+    endFunctionPublicIds
   }
 `;
 
@@ -66,6 +68,7 @@ describe('Shows', () => {
   let assetsRoot: string;
   let projectPublicId: string;
   let functionPublicId: string;
+  let endFunctionPublicId: string;
 
   const server = () => app.getHttpAdapter().getInstance().server;
   const inject = () => app.getHttpAdapter().getInstance();
@@ -82,6 +85,44 @@ describe('Shows', () => {
         ${SHOW_FIELDS}
       `,
       { variables: { input } },
+    );
+  }
+
+  async function addFunction(name: string): Promise<string> {
+    const added = await graphqlQuery<{ addProjectFunction: { publicId: string } }>(
+      server(),
+      gql`
+        mutation ($input: AddProjectFunctionInput!) {
+          addProjectFunction(input: $input) {
+            publicId
+          }
+        }
+      `,
+      {
+        variables: {
+          input: {
+            projectPublicId,
+            name,
+            type: 'Sequence',
+            sequence: { direction: 'Forward', runOrder: 'Loop', steps: [] },
+          },
+        },
+      },
+    );
+    return added.data?.addProjectFunction.publicId ?? '';
+  }
+
+  async function deleteFunction(publicId: string): Promise<void> {
+    await graphqlQuery(
+      server(),
+      gql`
+        mutation ($publicId: UUID!) {
+          deleteProjectFunction(publicId: $publicId) {
+            deleted
+          }
+        }
+      `,
+      { variables: { publicId } },
     );
   }
 
@@ -111,27 +152,8 @@ describe('Shows', () => {
       { variables: { input: { name: `Shows ${Date.now()}` } } },
     );
     projectPublicId = created.data?.createProject.publicId ?? '';
-    const added = await graphqlQuery<{ addProjectFunction: { publicId: string } }>(
-      server(),
-      gql`
-        mutation ($input: AddProjectFunctionInput!) {
-          addProjectFunction(input: $input) {
-            publicId
-          }
-        }
-      `,
-      {
-        variables: {
-          input: {
-            projectPublicId,
-            name: 'Chase',
-            type: 'Sequence',
-            sequence: { direction: 'Forward', runOrder: 'Loop', steps: [] },
-          },
-        },
-      },
-    );
-    functionPublicId = added.data?.addProjectFunction.publicId ?? '';
+    functionPublicId = await addFunction('Chase');
+    endFunctionPublicId = await addFunction('Base');
   });
 
   afterAll(async () => {
@@ -267,6 +289,31 @@ describe('Shows', () => {
     expect(saved.errors).toBeDefined();
   });
 
+  it('GIVEN end functions WHEN saved THEN other updates keep them, and deleting the function removes them', async () => {
+    const show = await addShow('Ends');
+
+    const saved = await updateShow({ publicId: show.publicId, endFunctionPublicIds: [endFunctionPublicId] });
+    const renamed = await updateShow({ publicId: show.publicId, name: 'Ends 2', endFunctionPublicIds: null });
+    await deleteFunction(endFunctionPublicId);
+    const reloaded = await updateShow({ publicId: show.publicId });
+
+    expect(show.endFunctionPublicIds).toEqual([]);
+    expect(saved.data?.updateShow.endFunctionPublicIds).toEqual([endFunctionPublicId]);
+    expect(renamed.data?.updateShow.endFunctionPublicIds).toEqual([endFunctionPublicId]);
+    expect(reloaded.data?.updateShow.endFunctionPublicIds).toEqual([]);
+  });
+
+  it('GIVEN a function of another project WHEN set as end function THEN the update is rejected', async () => {
+    const show = await addShow('Foreign end');
+
+    const result = await updateShow({
+      publicId: show.publicId,
+      endFunctionPublicIds: ['6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'],
+    });
+
+    expect(result.errors?.[0]?.extensions?.code).toBe('SHOW_INVALID');
+  });
+
   it('GIVEN light tracks WHEN the function is deleted THEN its clips leave the show', async () => {
     const show = await addShow('Tracks');
     const saved = await updateShow({
@@ -282,17 +329,7 @@ describe('Shows', () => {
     expect(saved.data?.updateShow.lightTracks[0]?.clips).toHaveLength(1);
     expect(saved.data?.updateShow.durationMs).toBe(4000);
 
-    await graphqlQuery(
-      server(),
-      gql`
-        mutation ($publicId: UUID!) {
-          deleteProjectFunction(publicId: $publicId) {
-            deleted
-          }
-        }
-      `,
-      { variables: { publicId: functionPublicId } },
-    );
+    await deleteFunction(functionPublicId);
 
     const reloaded = await updateShow({ publicId: show.publicId });
     expect(reloaded.data?.updateShow.lightTracks).toEqual([{ id: 't1', clips: [] }]);

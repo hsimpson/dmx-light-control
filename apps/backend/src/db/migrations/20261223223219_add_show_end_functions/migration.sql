@@ -1,0 +1,1 @@
+ALTER TABLE "shows" ADD COLUMN "end_function_public_ids" jsonb DEFAULT '[]' NOT NULL;

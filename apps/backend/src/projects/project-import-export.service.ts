@@ -40,7 +40,7 @@ import {
 } from '@/projects/virtual-console.validation';
 import { VirtualConsoleDocument } from '@/projects/virtual-console';
 import { show, showAudioClip } from '@/shows/entities';
-import { audioClipsOverlap, clipFunctionIds } from '@/shows/show';
+import { audioClipsOverlap, showFunctionIds } from '@/shows/show';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { eq, InferSelectModel } from 'drizzle-orm';
@@ -437,6 +437,7 @@ export class ProjectImportExportService {
             lightTracks: entry.lightTracks,
             cues: entry.cues.toSorted((a, b) => a.ms - b.ms),
             stopRunningFunctions: entry.stopRunningFunctions ?? false,
+            endFunctionPublicIds: entry.endFunctionPublicIds ?? [],
             ...optionalPublicId(entry.publicId),
             ...optionalImportTimestamps(entry),
           })
@@ -476,7 +477,9 @@ export class ProjectImportExportService {
     functionIds: ReadonlySet<string>,
     projectName: string,
   ): void {
-    const unknown = [...clipFunctionIds(entry.lightTracks)].filter(id => !functionIds.has(id));
+    const unknown = [...showFunctionIds(entry.lightTracks, entry.endFunctionPublicIds ?? [])].filter(
+      id => !functionIds.has(id),
+    );
     if (unknown.length > 0) {
       throw new ProjectImportConflictException(
         `Show "${entry.name}" in project "${projectName}" uses unknown functions ${unknown.join(', ')}`,

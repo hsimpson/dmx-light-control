@@ -21,6 +21,7 @@ import {
   FileButton,
   Group,
   Modal,
+  MultiSelect,
   Paper,
   Select,
   Stack,
@@ -53,6 +54,7 @@ import {
   removeLightClip,
   removeLightTrack,
   showBeatsMs,
+  SHOW_MAX_END_FUNCTIONS,
   SHOW_MIN_CLIP_MS,
   showDurationMs,
   snapToBeat,
@@ -113,6 +115,7 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
   const [pausedSeekAt, setPausedSeekAt] = useState<number | null>(null);
   const [history, setHistory] = useState<EditHistory>(NO_HISTORY);
   const lastDragRef = useRef<object | undefined>(undefined);
+  const endFunctionsRef = useRef<HTMLInputElement>(null);
 
   const shows = data?.shows ?? [];
   const saved = shows.find(show => show.publicId === selectedShowId) ?? shows[0];
@@ -402,13 +405,6 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
           >
             <MagnifyingGlassPlusIcon />
           </ActionIcon>
-          <Checkbox
-            label={t({ id: 'ShowManager.stopRunningFunctions', defaultMessage: 'Stop running functions on start' })}
-            checked={draft.stopRunningFunctions}
-            onChange={event => {
-              edit({ ...draft, stopRunningFunctions: event.currentTarget.checked });
-            }}
-          />
         </Group>
         <Group gap="xs">
           {dirty ? (
@@ -431,6 +427,32 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
             {t(globalMessages.save)}
           </Button>
         </Group>
+      </Group>
+
+      <Group align="flex-end">
+        <Checkbox
+          label={t({ id: 'ShowManager.stopRunningFunctions', defaultMessage: 'Stop running functions on start' })}
+          checked={draft.stopRunningFunctions}
+          onChange={event => {
+            edit({ ...draft, stopRunningFunctions: event.currentTarget.checked });
+          }}
+        />
+        <MultiSelect
+          flex={1}
+          label={t({ id: 'ShowManager.endFunctions', defaultMessage: 'Start when the show ends' })}
+          data={functionOptions}
+          maxValues={SHOW_MAX_END_FUNCTIONS}
+          ref={endFunctionsRef}
+          onRemove={() => {
+            // A pill's cross takes no focus; without it, the next Delete would remove the selected clip.
+            endFunctionsRef.current?.focus();
+          }}
+          searchable
+          value={draft.endFunctionPublicIds}
+          onChange={endFunctionPublicIds => {
+            edit({ ...draft, endFunctionPublicIds });
+          }}
+        />
       </Group>
 
       <ShowTimeline

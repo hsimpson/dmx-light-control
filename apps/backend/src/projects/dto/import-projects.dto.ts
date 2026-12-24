@@ -11,6 +11,7 @@ import { WAVEFORM_PEAKS_PER_SECOND } from '@/io/audio-file/decode-audio';
 import {
   MAX_AUDIO_CLIPS,
   MAX_CUES,
+  MAX_END_FUNCTIONS,
   MAX_LIGHT_TRACKS,
   MAX_SHOW_MS,
   ShowCueInput,
@@ -21,6 +22,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -185,6 +187,13 @@ export class ImportShowInput extends ImportTimestampsInput {
   @IsOptional()
   @IsBoolean()
   public stopRunningFunctions?: boolean | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_END_FUNCTIONS)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  public endFunctionPublicIds?: string[] | null;
 
   @IsArray()
   @ArrayMaxSize(MAX_AUDIO_CLIPS)

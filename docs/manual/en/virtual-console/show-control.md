@@ -27,7 +27,7 @@ Use the buttons in the pop-out window (the **Pop out** icon in the **Console** p
 
 - **Play** starts the show at the beginning; on a paused show it continues where it was.
 - **Pause** stops the music, freezes the show's lights as they are and keeps the position.
-- **Stop** ends the show.
+- **Stop** ends the show and starts its [Start when the show ends](../show-manager/show-manager.md#play-a-show) functions, if it has any.
 - Drag or click the timeline, or move it with the arrow keys, to jump: the show plays from where you let go, also when it is paused or stopped.
 - The yellow lines on the timeline are the show's [cue points](../show-manager/show-manager.md#cue-points). Below it, each cue has a button with its name; click one to play the show from that cue. The button of the cue the show last passed is highlighted.
 - While the show plays or is paused, **Next: … in …** after the times names the next cue and counts down to it.

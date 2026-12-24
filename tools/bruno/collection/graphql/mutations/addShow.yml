@@ -29,6 +29,7 @@ graphql:
             name
           }
           durationMs
+          endFunctionPublicIds
           lightTracks {
             clips {
               durationMs

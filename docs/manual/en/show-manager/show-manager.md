@@ -107,7 +107,7 @@ Clips on different tracks may overlap.
 
 ## Undo and redo
 
-Press Ctrl+Z (Cmd+Z on a Mac) to undo the last change to the show and Ctrl+Y (Cmd+Y) to redo it. This covers light clips, light tracks, cues, moving audio clips and **Stop running functions on start**; a whole drag is one step, and **Cancel** can be undone too.
+Press Ctrl+Z (Cmd+Z on a Mac) to undo the last change to the show and Ctrl+Y (Cmd+Y) to redo it. This covers light clips, light tracks, cues, moving audio clips, **Stop running functions on start** and **Start when the show ends**; a whole drag is one step, and **Cancel** can be undone too.
 
 - A new change after an undo drops the steps you could redo.
 - Undo goes back past **Save**; the show then has unsaved changes again.
@@ -122,6 +122,12 @@ Use **Play**, **Pause** and **Stop** at the top right. The times show the elapse
 - **Pause** stops the music and freezes the show's lights as they are, also in the middle of a fade; **Play** continues from there. Functions you started yourself, for example from a console button, keep playing.
 - A frozen function still counts as running: its console button stays lit, and stopping it there turns its light off. **Play** starts it again if its clip is not over.
 - At the end of the show, or on **Stop**, the show's functions stop. Deleting the show or opening another project stops it as well.
+- **Start when the show ends** (empty for new shows) lists up to 32 functions that start when the show plays to its end or you click **Stop**, for example a base light. Pick them above the timeline and click **Save**.
+  - They start before the show's own functions stop, so the stage does not go dark in between. To turn them off, stop them yourself, for example with a console button.
+  - They do not start on **Pause**, on a jump, when another show starts, when the show is deleted or replaced by an import, or when you open another project.
+  - A function that already runs from the console keeps running. One that the show itself plays starts over with its own timing.
+  - A console button set to toggle is on while all its functions run, so it is on for the functions the show started; pressing it turns them off. On a MIDI controller its LED shows [**Monitor**](../virtual-console/virtual-console.md#led-feedback), or **On** if no Monitor look is set.
+  - They keep running when the next show starts, unless that show has **Stop running functions on start** ticked.
 - A function with **Fade out on stop** set in its sequence editor fades out over that time after its clip ends, also on **Stop**. **Pause** freezes that fade as well. Only dimmer and colour channels fade; shutter, strobe and macro channels keep their value until the fade is over.
 - The server plays the saved show. Unsaved changes play after you click **Save**.
 - One show plays at a time. Starting another show stops the current one.

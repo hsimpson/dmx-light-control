@@ -29,6 +29,7 @@ graphql:
             name
           }
           durationMs
+          endFunctionPublicIds
           lightTracks {
             clips {
               durationMs
@@ -51,6 +52,7 @@ graphql:
         "input": {
           "audioClips": [],
           "cues": [],
+          "endFunctionPublicIds": [],
           "lightTracks": [],
           "name": null,
           "publicId": null,

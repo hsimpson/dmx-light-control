@@ -33,6 +33,7 @@ const showsQuery = {
           })),
           cues: [{ __typename: 'ShowCueDto' as const, id: 'cue-1', name: 'Chorus', ms: 50_000 }],
           stopRunningFunctions: false,
+          endFunctionPublicIds: [],
         },
       ],
     },

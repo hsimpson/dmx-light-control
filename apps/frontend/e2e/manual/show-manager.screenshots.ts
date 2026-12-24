@@ -78,6 +78,7 @@ const demoShow = {
     { __typename: 'ShowCueDto', id: 'cue-chorus', name: 'Chorus', ms: 24_400 },
   ],
   stopRunningFunctions: false,
+  endFunctionPublicIds: [functions[1]?.publicId ?? ''],
 };
 
 const showControl = {

@@ -107,7 +107,7 @@ Clips auf verschiedenen Spuren dürfen sich überlappen.
 
 ## Rückgängig und Wiederholen
 
-Drücken Sie Strg+Z (Cmd+Z auf dem Mac), um die letzte Änderung an der Show rückgängig zu machen, und Strg+Y (Cmd+Y), um sie zu wiederholen. Das gilt für Licht-Clips, Lichtspuren, Cues, das Verschieben von Audio-Clips und **Laufende Funktionen beim Start stoppen**; ein ganzes Ziehen ist ein Schritt, und auch **Abbrechen** lässt sich rückgängig machen.
+Drücken Sie Strg+Z (Cmd+Z auf dem Mac), um die letzte Änderung an der Show rückgängig zu machen, und Strg+Y (Cmd+Y), um sie zu wiederholen. Das gilt für Licht-Clips, Lichtspuren, Cues, das Verschieben von Audio-Clips, **Laufende Funktionen beim Start stoppen** und **Beim Ende der Show starten**; ein ganzes Ziehen ist ein Schritt, und auch **Abbrechen** lässt sich rückgängig machen.
 
 - Eine neue Änderung nach dem Rückgängigmachen verwirft die Schritte, die Sie wiederholen könnten.
 - Rückgängig geht auch hinter **Speichern** zurück; die Show hat dann wieder ungespeicherte Änderungen.
@@ -122,6 +122,12 @@ Nutzen Sie **Abspielen**, **Pause** und **Stopp** oben rechts. Die Zeiten zeigen
 - **Pause** hält die Musik an und friert das Licht der Show ein, wie es gerade ist, auch mitten in einer Überblendung; **Abspielen** macht dort weiter. Funktionen, die Sie selbst gestartet haben, etwa über eine Konsolentaste, laufen weiter.
 - Eine eingefrorene Funktion gilt weiter als laufend: Ihre Konsolentaste leuchtet weiter, und wenn Sie sie dort stoppen, geht ihr Licht aus. **Abspielen** startet sie wieder, wenn ihr Clip noch nicht vorbei ist.
 - Am Ende der Show oder bei **Stopp** werden die Funktionen der Show beendet. Auch das Löschen der Show oder das Öffnen eines anderen Projekts stoppt sie.
+- **Beim Ende der Show starten** (bei neuen Shows leer) enthält bis zu 32 Funktionen, die starten, wenn die Show zu Ende gespielt ist oder Sie auf **Stopp** klicken, zum Beispiel ein Grundlicht. Wählen Sie sie über der Zeitleiste aus und klicken Sie auf **Speichern**.
+  - Sie starten, bevor die Funktionen der Show stoppen; dazwischen wird es auf der Bühne also nicht dunkel. Zum Ausschalten stoppen Sie sie selbst, etwa mit einer Konsolentaste.
+  - Sie starten nicht bei **Pause**, bei einem Sprung, beim Start einer anderen Show, wenn die Show gelöscht oder durch einen Import ersetzt wird oder wenn Sie ein anderes Projekt öffnen.
+  - Eine Funktion, die schon über die Konsole läuft, läuft weiter. Eine, die die Show selbst abspielt, beginnt mit ihrem eigenen Timing von vorn.
+  - Eine Konsolentaste zum Umschalten ist an, solange alle ihre Funktionen laufen, also auch bei Funktionen, die die Show gestartet hat; ein Druck schaltet sie aus. Auf einem MIDI-Controller zeigt ihre LED [**Monitor**](../virtual-console/virtual-console.md#led-feedback) oder, wenn dafür kein Aussehen festgelegt ist, **An**.
+  - Sie laufen weiter, wenn die nächste Show startet, außer bei dieser ist **Laufende Funktionen beim Start stoppen** angehakt.
 - Eine Funktion, bei der im Sequenz-Editor **Ausblenden beim Stopp** gesetzt ist, blendet nach dem Ende ihres Clips über diese Zeit aus, auch bei **Stopp**. **Pause** friert auch dieses Ausblenden ein. Nur Dimmer- und Farbkanäle blenden aus; Shutter-, Strobe- und Makro-Kanäle behalten ihren Wert, bis das Ausblenden vorbei ist.
 - Der Server spielt die gespeicherte Show. Ungespeicherte Änderungen werden erst nach **Speichern** abgespielt.
 - Es läuft immer nur eine Show. Starten Sie eine andere, wird die laufende beendet.

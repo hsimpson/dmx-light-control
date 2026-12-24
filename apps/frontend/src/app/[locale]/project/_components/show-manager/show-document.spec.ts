@@ -40,6 +40,7 @@ const emptyShow = (): ShowDocument => ({
   lightTracks: [],
   cues: [],
   stopRunningFunctions: false,
+  endFunctionPublicIds: [],
 });
 
 describe('audibleTrackIds', () => {
@@ -188,6 +189,7 @@ describe('show document', () => {
       audioClips: [{ publicId: 'a', startMs: 500 }],
       cues: [{ id: 'q', name: 'Drop', ms: 700 }],
       stopRunningFunctions: false,
+      endFunctionPublicIds: [],
     });
   });
 

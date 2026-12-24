@@ -50,6 +50,13 @@ export function removeFunctionClips(
   }));
 }
 
-export function clipFunctionIds(lightTracks: readonly ShowLightTrack[]): Set<string> {
-  return new Set(lightTracks.flatMap(track => track.clips.map(clip => clip.functionPublicId)));
+/** Every function the show uses: on its light tracks and at its end. */
+export function showFunctionIds(
+  lightTracks: readonly ShowLightTrack[],
+  endFunctionPublicIds: readonly string[],
+): Set<string> {
+  return new Set([
+    ...lightTracks.flatMap(track => track.clips.map(clip => clip.functionPublicId)),
+    ...endFunctionPublicIds,
+  ]);
 }
