@@ -28,6 +28,10 @@ const VirtualConsoleFontModal = ({ opened, control, onClose, onApply }: VirtualC
   const [fontSize, setFontSize] = useState(String(control.fontSize ?? VIRTUAL_CONSOLE_DEFAULT_FONT_SIZE));
   const [fontWeight, setFontWeight] = useState(String(control.fontWeight ?? VIRTUAL_CONSOLE_DEFAULT_FONT_WEIGHT));
 
+  // An imported console can use a size between the listed ones.
+  const sizes = [
+    ...new Set([...VIRTUAL_CONSOLE_FONT_SIZES, control.fontSize ?? VIRTUAL_CONSOLE_DEFAULT_FONT_SIZE]),
+  ].sort((a, b) => a - b);
   const sizeValue = Number(fontSize);
   const weightValue = Number(fontWeight);
 
@@ -52,7 +56,7 @@ const VirtualConsoleFontModal = ({ opened, control, onClose, onApply }: VirtualC
         />
         <Select
           allowDeselect={false}
-          data={VIRTUAL_CONSOLE_FONT_SIZES.map(size => ({ value: String(size), label: `${size}px` }))}
+          data={sizes.map(size => ({ value: String(size), label: `${size}px` }))}
           label={t({ id: 'ProjectDetail.virtualConsole.fontSize', defaultMessage: 'Font size' })}
           value={fontSize}
           onChange={value => {

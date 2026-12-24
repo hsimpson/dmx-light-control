@@ -68,6 +68,20 @@ describe('VirtualConsoleFontModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('GIVEN an imported size that is not in the list WHEN the dialog opens THEN the size is shown and offered in order', async () => {
+    const control = { ...createControl('button', 0, 0), fontSize: 21 };
+    const { user } = renderWithProviders(
+      <VirtualConsoleFontModal opened control={control} onApply={vi.fn()} onClose={vi.fn()} />,
+    );
+
+    const size = screen.getByRole('combobox', { name: 'Font size' });
+    expect(size).toHaveValue('21px');
+
+    await user.click(size);
+    const labels = (await screen.findAllByRole('option')).map(option => option.textContent);
+    expect(labels.slice(labels.indexOf('20px'), labels.indexOf('24px') + 1)).toEqual(['20px', '21px', '24px']);
+  });
+
   it('cancels without applying', async () => {
     const onApply = vi.fn();
     const onClose = vi.fn();

@@ -8,7 +8,7 @@ import {
 } from './virtual-console-fonts';
 
 describe('virtual console fonts', () => {
-  it('lists system fonts with CSS family values', () => {
+  it('lists fonts with CSS family values', () => {
     expect(VIRTUAL_CONSOLE_FONTS.map(font => font.label)).toEqual([
       'System UI',
       'Inter',
@@ -19,6 +19,7 @@ describe('virtual console fonts', () => {
       'Times New Roman',
       'Courier New',
       'Impact',
+      'Roboto Condensed',
     ]);
     expect(VIRTUAL_CONSOLE_FONTS.every(font => font.value.length > 0)).toBe(true);
   });

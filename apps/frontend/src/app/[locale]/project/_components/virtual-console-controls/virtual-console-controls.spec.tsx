@@ -351,4 +351,13 @@ describe('virtual console controls', () => {
     fireEvent.pointerDown(editRail, { clientX: 20, clientY: 0, pointerId: 1 });
     expect(onEdit).not.toHaveBeenCalled();
   });
+
+  it('GIVEN a label with a slash WHEN the button renders THEN the line may break after the slash and the name stays whole', () => {
+    renderWithProviders(
+      <ButtonControl control={{ ...createControl('button', 0, 0), label: 'Tuerkis/Weiss' }} mode="play" />,
+    );
+
+    const button = screen.getByRole('button', { name: 'Tuerkis/Weiss' });
+    expect(button.querySelector('wbr')?.previousSibling).toHaveTextContent('Tuerkis/');
+  });
 });
