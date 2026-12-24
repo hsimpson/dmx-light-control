@@ -340,7 +340,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     } else if (pressed) {
       this.startFunctions(control, functionPublicIds);
     } else {
-      this.stopFunctions(functionPublicIds);
+      // Not what another button took over or something else restarted meanwhile.
+      this.stopFunctions(this.functionsStartedBy(control));
     }
   }
 

@@ -141,6 +141,20 @@ describe('VirtualConsolePlaybackService', () => {
     expect(functions).toEqual([`start ${FUNCTION_ID}`, `stop ${FUNCTION_ID}`]);
   });
 
+  it('GIVEN two held flash buttons with one function WHEN the first is released THEN it runs until the second is', async () => {
+    const second = control('second', 'button', { functionPublicIds: [FUNCTION_ID], buttonMode: 'flash' });
+    const { functions, input } = await build([functionFlash, second]);
+    input('fn-flash', 1);
+    input('second', 1);
+
+    input('fn-flash', 0);
+    const afterFirst = functions.filter(entry => entry.startsWith('stop'));
+    input('second', 0);
+
+    expect(afterFirst).toEqual([]);
+    expect(functions.at(-1)).toBe(`stop ${FUNCTION_ID}`);
+  });
+
   describe('button with several functions', () => {
     const SECOND_ID = '88888888-8888-4888-8888-888888888888';
     const PAD = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -382,6 +396,24 @@ describe('VirtualConsolePlaybackService', () => {
       expect(atPress).toEqual([`start ${A}`, `start ${B}`, `stop ${A}`]);
       expect(functions).not.toContain(`stop ${B}`);
     });
+
+    it.each<[string, VirtualConsoleControl]>([
+      ['toggle', functionButton('b', [A, B])],
+      ['flash', functionButton('b', [A], { buttonMode: 'flash' })],
+    ])(
+      'GIVEN a held flash button WHEN a %s button takes its function over THEN its release does not stop it',
+      async (_, taker) => {
+        const flashA = functionButton('a', [A], { buttonMode: 'flash' });
+        const { functions, input, running } = await buildSolo([soloFrame([flashA, taker])]);
+        input('a', 1);
+        running(A);
+        input('b', 1);
+
+        input('a', 0);
+
+        expect(functions).not.toContain(`stop ${A}`);
+      },
+    );
 
     it('GIVEN a button is on WHEN a flash button is pressed and released THEN the first stays off', async () => {
       const flashB = functionButton('b', [B], { buttonMode: 'flash' });

@@ -23,6 +23,9 @@ frames are the prerequisite for importing that console with a skill (separate pr
 - A button belongs to its nearest solo frame. Plain frames in between do not matter; a solo frame inside a solo frame is
   its own group.
 - Sliders, Show, Audio triggers, Global tap and Global fade are not affected.
+- Releasing a flash button stops only functions it still owns, in and outside solo frames.
+- A button whose functions all run already, for example through a button with more functions, counts as on: pressing it
+  switches these functions off. The same rule applies outside solo frames.
 - Turning Solo on while several buttons are on changes nothing until the next press.
 
 ## Approaches
