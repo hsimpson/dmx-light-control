@@ -70,5 +70,6 @@ describe('graphqlClient cache', () => {
 
     expect(before).toHaveLength(12_000);
     expect(readSteps()).toBe(before);
-  });
+    // Exceeding the default cache limit takes 60,000 values, which needs 3-7 s on CI runners.
+  }, 20_000);
 });
