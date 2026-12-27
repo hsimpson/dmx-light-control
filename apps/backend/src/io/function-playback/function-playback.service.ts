@@ -66,6 +66,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   private readonly handovers = new Set<string>();
   /** Functions frozen by a paused show, with the fade time their picture was made with. */
   private readonly paused = new Map<string, { at: number; fadeMs: number }>();
+  /** Console control that last started a function; kept after the stop, as its fade still follows the control. */
+  private readonly sources = new Map<string, string>();
+  private sourceLevels: ReadonlyMap<string, number> = new Map();
   private timer: ReturnType<typeof setInterval> | undefined;
   /** Global crossfade time; 0 leaves each step its own timing. */
   private fadeMs = 0;
@@ -85,7 +88,16 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public onModuleInit(): void {
     this.eventEmitter.on('function.start', payload => {
-      void this.start(payload.functionPublicId, payload.stepped, payload.beats);
+      void this.start(payload.functionPublicId, payload.stepped, payload.beats, payload.sourceId);
+    });
+    this.eventEmitter.on('function.source', ({ functionPublicId, sourceId }) => {
+      this.setSource(functionPublicId, sourceId);
+      if (!this.pendingStarts.has(functionPublicId)) {
+        this.applyDeltas(this.universe.setLayerLevel(functionPublicId, this.sourceLevel(functionPublicId)));
+      }
+    });
+    this.eventEmitter.on('function.sourceLevels', ({ levels }) => {
+      this.setSourceLevels(levels);
     });
     this.eventEmitter.on('function.step', payload => {
       this.step(payload.functionPublicId, payload.timing);
@@ -135,13 +147,14 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     return [...this.runners.keys()].sort();
   }
 
-  public async start(functionPublicId: string, stepped = false, beats = 0): Promise<void> {
+  public async start(functionPublicId: string, stepped = false, beats = 0, sourceId?: string): Promise<void> {
     this.resume([functionPublicId]);
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     this.handovers.delete(functionPublicId);
+    this.setSource(functionPublicId, sourceId);
     // Taken before loading: a clip ending in the same show tick must still count as the output it fades in from.
-    const stage = this.universe.snapshot();
+    const stage = this.universe.stage();
     const row = await this.functions.findOneByPublicId(functionPublicId);
     const { sequence, intensity } = row ? await this.playable(row) : {};
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
@@ -155,6 +168,8 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     const stepBeats = beats + (stepped ? this.takePendingSteps(functionPublicId) : 0);
     const from = this.startFrom(functionPublicId, sequence, stepped ? Math.max(0, stepBeats - 1) : 0, stage);
+    // Not sent: the old values at the new level would flash before the tick below replaces them.
+    this.universe.setLayerLevel(functionPublicId, this.sourceLevel(functionPublicId));
     // A (re)start is the newest writer on LTP channels, also when its stop fade still holds the layer.
     this.applyDeltas(this.universe.moveLayerToTop(functionPublicId));
     this.runners.set(functionPublicId, {
@@ -307,6 +322,31 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.stopTickerWhenIdle();
   }
 
+  /** Makes the function follow that control's level, or play at full level without one. A start applies it once loaded. */
+  private setSource(functionPublicId: string, sourceId: string | undefined): void {
+    if (sourceId === undefined) {
+      this.sources.delete(functionPublicId);
+    } else {
+      this.sources.set(functionPublicId, sourceId);
+    }
+  }
+
+  private sourceLevel(functionPublicId: string): number {
+    return this.sourceLevels.get(this.sources.get(functionPublicId) ?? '') ?? 1;
+  }
+
+  private setSourceLevels(levels: Record<string, number>): void {
+    this.sourceLevels = new Map(Object.entries(levels));
+    this.applyDeltas(
+      [...this.sources].flatMap(([functionPublicId, sourceId]) => {
+        const level = this.sourceLevels.get(sourceId);
+        return level === undefined || this.pendingStarts.has(functionPublicId)
+          ? []
+          : this.universe.setLayerLevel(functionPublicId, level);
+      }),
+    );
+  }
+
   /** Clears the layers of stopped clips once no start is loading any more. */
   private settleHandovers(): void {
     if (this.pendingStarts.size > 0) {
@@ -338,7 +378,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (load !== this.patchLoads) {
       return;
     }
-    this.applyDeltas(this.universe.setLtpChannels(ltpChannelsOf(project?.projectFixtures ?? [])));
+    const fixtures = project?.projectFixtures ?? [];
+    this.applyDeltas(this.universe.setIntensityChannels(intensityChannelsOf(fixtures)));
+    this.applyDeltas(this.universe.setLtpChannels(ltpChannelsOf(fixtures)));
   }
 
   /** Only the change to stopped counts: every DMX client connect asks for the state and gets `stopped` again. */
@@ -369,14 +411,16 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     firstIndex: number,
     stage: readonly number[],
   ): SequenceChannelValue[] {
+    const level = this.sourceLevel(functionPublicId);
     const fading = this.takeRelease(functionPublicId, Date.now());
     if (fading.length > 0) {
-      return fading;
+      return this.universe.rescale(fading, this.universe.layerLevel(functionPublicId), level);
     }
-    return [...new Set(stepChannelsAt(sequence, firstIndex))].map(channel => ({
+    const values = [...new Set(stepChannelsAt(sequence, firstIndex))].map(channel => ({
       channel,
       value: stage[channel - 1] ?? 0,
     }));
+    return this.universe.rescale(values, 1, level);
   }
 
   private takeRelease(functionPublicId: string, now: number): SequenceChannelValue[] {

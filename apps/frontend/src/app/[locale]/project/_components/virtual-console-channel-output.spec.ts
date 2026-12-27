@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createControl } from './virtual-console-document';
-import { virtualConsoleBoundChannels, type VirtualConsoleBoundFixture } from './virtual-console-channel-output';
+import {
+  grandMasterIds,
+  virtualConsoleBoundChannels,
+  type VirtualConsoleBoundFixture,
+} from './virtual-console-channel-output';
 
 const FIXTURE_ID = '55555555-5555-4555-8555-555555555555';
 const OTHER_FIXTURE_ID = '88888888-8888-4888-8888-888888888888';
@@ -48,5 +52,14 @@ describe('virtual console channel output', () => {
     };
     expect(virtualConsoleBoundChannels([{ controls: [frame] }], fixtures)).toEqual([10, 11, 20]);
     expect(virtualConsoleBoundChannels(undefined, fixtures)).toEqual([]);
+  });
+
+  it('lists the grandmasters on the console, including nested ones, but no submasters', () => {
+    const master = createControl('masterDimmer', 0, 0);
+    const nested = { ...createControl('masterDimmer', 0, 0), masterMode: undefined };
+    const submaster = { ...createControl('masterDimmer', 0, 0), masterMode: 'submaster' as const };
+    const frame = { ...createControl('frame', 0, 0), children: [nested, submaster, createControl('slider', 0, 0)] };
+    expect(grandMasterIds([{ controls: [master, frame] }])).toEqual([master.id, nested.id]);
+    expect(grandMasterIds(undefined)).toEqual([]);
   });
 });

@@ -141,4 +141,80 @@ describe('virtual console output', () => {
     expect(below).toEqual([{ channel: 10, value: 100 }]);
     expect(withdrawn).toEqual([{ channel: 10, value: 100 }]);
   });
+
+  describe('submaster levels', () => {
+    const RED = binding(FIXTURE_ID, RED_ID);
+    const GREEN = binding(FIXTURE_ID, GREEN_ID);
+    const build = () => {
+      const output = new VirtualConsoleOutput();
+      output.setIntensityChannels(new Set([10]));
+      return output;
+    };
+
+    it('GIVEN a raised slider WHEN its submaster closes and opens THEN its intensity comes back, other channels stay', () => {
+      const output = build();
+      const slider = control('slider', { channelBindings: [RED, GREEN] });
+      output.apply(slider, 200, fixtures);
+
+      expect(output.setLevels(new Map([[slider.id, 0.5]]))).toEqual([{ channel: 10, value: 100 }]);
+      expect(output.setLevels(new Map([[slider.id, 0]]))).toEqual([{ channel: 10, value: 0 }]);
+      expect(output.setLevels(new Map([[slider.id, 1]]))).toEqual([{ channel: 10, value: 200 }]);
+    });
+
+    it('GIVEN a dimmed slider WHEN moved THEN only its intensity channel is scaled', () => {
+      const output = build();
+      const slider = control('slider', { channelBindings: [RED, GREEN] });
+      output.setLevels(new Map([[slider.id, 0.5]]));
+
+      expect(output.apply(slider, 200, fixtures)).toEqual([
+        { channel: 10, value: 100 },
+        { channel: 11, value: 200 },
+      ]);
+    });
+
+    it('GIVEN two held buttons, the brighter one dimmed WHEN a third is released THEN the highest dimmed level wins', () => {
+      const output = build();
+      const [dimmed, plain, released] = [0, 1, 2].map(() => control('button', { channelBindings: [RED] }));
+      if (!dimmed || !plain || !released) throw new Error('three buttons expected');
+      output.setLevels(new Map([[dimmed.id, 0.5]]));
+      output.apply(dimmed, 200, fixtures);
+      output.apply(plain, 150, fixtures);
+      output.apply(released, 255, fixtures);
+
+      expect(output.apply(released, 0, fixtures)).toEqual([{ channel: 10, value: 150 }]);
+      expect(output.setLevels(new Map())).toEqual([{ channel: 10, value: 200 }]);
+    });
+
+    it('GIVEN a slider moved after a held button WHEN the submaster moves THEN the slider stays the last writer', () => {
+      const output = build();
+      const button = control('button', { channelBindings: [RED] });
+      const slider = control('slider', { channelBindings: [RED] });
+      output.apply(button, 200, fixtures);
+      output.apply(slider, 80, fixtures);
+
+      const levels = new Map([button, slider].map(({ id }): [string, number] => [id, 0.5]));
+
+      expect(output.setLevels(levels)).toEqual([{ channel: 10, value: 40 }]);
+    });
+
+    it('GIVEN a released button and a slider at 0 WHEN their submaster moves THEN light set elsewhere stays', () => {
+      const output = build();
+      const button = control('button', { channelBindings: [RED] });
+      const slider = control('slider', { channelBindings: [RED] });
+      output.apply(slider, 0, fixtures);
+      output.apply(button, 255, fixtures);
+      output.apply(button, 0, fixtures);
+
+      const levels = new Map([button, slider].map(({ id }): [string, number] => [id, 0.9]));
+
+      expect(output.setLevels(levels)).toEqual([]);
+    });
+
+    it('GIVEN an audio bar WHEN the level of its control changes THEN the bar follows', () => {
+      const output = build();
+      output.applyLevel('audio:0', [RED], 200, fixtures, 'audio');
+
+      expect(output.setLevels(new Map([['audio', 0.5]]))).toEqual([{ channel: 10, value: 100 }]);
+    });
+  });
 });

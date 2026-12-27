@@ -152,6 +152,7 @@ graphql:
                 id
                 label
                 lowerLimit
+                masterMode
                 midiDeviceSerials
                 midiEntryPublicId
                 orientation

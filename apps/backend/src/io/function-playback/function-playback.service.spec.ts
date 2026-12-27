@@ -185,6 +185,125 @@ describe('FunctionPlaybackService', () => {
     });
   });
 
+  describe('source levels', () => {
+    const OTHER_ID = '33333333-3333-4333-8333-333333333333';
+    const buildLevels = () => {
+      const built = build();
+      built.universe.setIntensityChannels([1]);
+      const send = (event: string, payload: unknown) => {
+        (built.listeners.get(event) as (payload: unknown) => void)(payload);
+      };
+      const start = async (functionPublicId: string, sourceId?: string) => {
+        send('function.start', { functionPublicId, sourceId });
+        await vi.advanceTimersByTimeAsync(0);
+      };
+      const output = () => [built.universe.getFrame()[1], built.universe.getFrame()[4]];
+      return { ...built, send, start, output };
+    };
+
+    it('GIVEN a dimmed source WHEN its function runs THEN only the dimmer is scaled and follows the level live', async () => {
+      const { functions, send, start, output } = buildLevels();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0));
+      send('function.sourceLevels', { levels: { a: 0.5 } });
+
+      await start(FUNCTION_ID, 'a');
+      expect(output()).toEqual([100, 47]);
+
+      send('function.sourceLevels', { levels: { a: 1 } });
+      expect(output()).toEqual([200, 47]);
+    });
+
+    it('GIVEN a lit dimmed stage WHEN another function of the source fades in THEN the light never dips', async () => {
+      const { service, functions, send, start, output } = buildLevels();
+      send('function.sourceLevels', { levels: { a: 0.5 } });
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0));
+      await start(FUNCTION_ID, 'a');
+      functions.findOneByPublicId.mockResolvedValue({ ...fadingRow(0, 100), publicId: OTHER_ID });
+
+      await start(OTHER_ID, 'a');
+      service.stop(FUNCTION_ID);
+
+      expect(output()[0]).toBe(100);
+      vi.advanceTimersByTime(50);
+      expect(output()[0]).toBe(100);
+    });
+
+    it('GIVEN a stop fade WHEN its source disappears THEN the fade goes on from the dimmed level', async () => {
+      const { service, functions, send, start, output } = buildLevels();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(400));
+      send('function.sourceLevels', { levels: { a: 0.5 } });
+      await start(FUNCTION_ID, 'a');
+
+      service.stop(FUNCTION_ID);
+      send('function.sourceLevels', { levels: {} });
+      vi.advanceTimersByTime(200);
+
+      expect(output()[0]).toBe(50);
+    });
+
+    it('GIVEN a function a dimmed control started WHEN something else starts it THEN it plays at full level', async () => {
+      const { functions, send, start, output } = buildLevels();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0));
+      send('function.sourceLevels', { levels: { a: 0.5 } });
+      await start(FUNCTION_ID, 'a');
+
+      await start(FUNCTION_ID);
+
+      expect(output()[0]).toBe(200);
+    });
+
+    it.each([
+      { state: 'running', stopFirst: false },
+      { state: 'fading out', stopFirst: true },
+    ])(
+      'GIVEN a dimmed function $state WHEN something else starts it THEN it fades in from the light on stage',
+      async ({ stopFirst }) => {
+        const { service, functions, send, start, output } = buildLevels();
+        functions.findOneByPublicId.mockResolvedValue(fadingRow(4000, 400));
+        send('function.sourceLevels', { levels: { a: 0.1 } });
+        await start(FUNCTION_ID, 'a');
+        await vi.advanceTimersByTimeAsync(500);
+        if (stopFirst) service.stop(FUNCTION_ID);
+        expect(output()[0]).toBe(20);
+
+        await start(FUNCTION_ID);
+
+        expect(output()[0]).toBe(20);
+        await vi.advanceTimersByTimeAsync(200);
+        expect(output()[0]).toBe(110);
+        await vi.advanceTimersByTimeAsync(200);
+        expect(output()[0]).toBe(200);
+        service.stop(FUNCTION_ID, false);
+      },
+    );
+
+    it('GIVEN a dimmed function WHEN its restart from elsewhere still loads THEN the light does not jump', async () => {
+      const { functions, send, start, output } = buildLevels();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0));
+      send('function.sourceLevels', { levels: { a: 0.1 } });
+      await start(FUNCTION_ID, 'a');
+      functions.findOneByPublicId.mockReturnValue(new Promise(() => undefined));
+
+      await start(FUNCTION_ID);
+
+      expect(output()[0]).toBe(20);
+    });
+
+    it('GIVEN a running or loading function WHEN another control takes it over THEN it follows that control', async () => {
+      const { functions, send, start, output } = buildLevels();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0));
+      send('function.sourceLevels', { levels: { a: 0.5, b: 1 } });
+      const loading = start(FUNCTION_ID, 'a');
+      send('function.source', { functionPublicId: FUNCTION_ID, sourceId: 'b' });
+      await loading;
+      expect(output()[0]).toBe(200);
+
+      send('function.source', { functionPublicId: FUNCTION_ID, sourceId: 'a' });
+
+      expect(output()[0]).toBe(100);
+    });
+  });
+
   describe('stop fade', () => {
     it('GIVEN a stop fade WHEN stopped THEN the dimmer fades out while the shutter holds, then both clear', async () => {
       const { service, functions, universe, states } = build();

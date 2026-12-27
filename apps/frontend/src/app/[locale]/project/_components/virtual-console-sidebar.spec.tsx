@@ -207,6 +207,65 @@ describe('virtual console sidebar', () => {
     expect(onControlPatch).toHaveBeenLastCalledWith({ fadeMaxMs: 30_000 });
   });
 
+  it.each([
+    ['masterDimmer', 1],
+    ['slider', 0],
+  ] as const)('GIVEN a %s WHEN selected THEN it has %i master mode fields', (type, count) => {
+    const control = createControl(type, 0, 0);
+    const document = createDefaultVirtualConsoleDocument();
+    renderWithProviders(
+      <VirtualConsoleSidebar
+        projectPublicId="proj-1"
+        document={document}
+        dirty={false}
+        onCanvasSizeChange={vi.fn()}
+        onControlPatch={vi.fn()}
+        onDeleteControl={vi.fn()}
+        onPageNameChange={vi.fn()}
+        onSave={vi.fn()}
+        onSelectCanvas={vi.fn()}
+        saving={false}
+        selectedControl={control}
+        selectedPage={document.pages[0]}
+        selection={{ kind: 'control', controlId: control.id }}
+      />,
+      { apolloMocks: [] },
+    );
+
+    expect(screen.queryAllByRole('combobox', { name: 'Mode' })).toHaveLength(count);
+  });
+
+  it('GIVEN a master dimmer WHEN Submaster is picked THEN the mode is patched', async () => {
+    const control = createControl('masterDimmer', 0, 0);
+    const document = createDefaultVirtualConsoleDocument();
+    const onControlPatch = vi.fn();
+    const { user } = renderWithProviders(
+      <VirtualConsoleSidebar
+        projectPublicId="proj-1"
+        document={document}
+        dirty={false}
+        onCanvasSizeChange={vi.fn()}
+        onControlPatch={onControlPatch}
+        onDeleteControl={vi.fn()}
+        onPageNameChange={vi.fn()}
+        onSave={vi.fn()}
+        onSelectCanvas={vi.fn()}
+        saving={false}
+        selectedControl={control}
+        selectedPage={document.pages[0]}
+        selection={{ kind: 'control', controlId: control.id }}
+      />,
+      { apolloMocks: [] },
+    );
+
+    const mode = screen.getByRole('combobox', { name: 'Mode' });
+    expect(mode).toHaveValue('Grandmaster');
+    await user.click(mode);
+    await user.click(await screen.findByRole('option', { name: 'Submaster', hidden: true }));
+
+    expect(onControlPatch).toHaveBeenLastCalledWith({ masterMode: 'submaster' });
+  });
+
   it('deletes the selected control from the sidebar', async () => {
     const control = createControl('button', 0, 0);
     const document = createDefaultVirtualConsoleDocument();

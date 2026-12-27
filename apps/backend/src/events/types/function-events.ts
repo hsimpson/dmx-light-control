@@ -1,7 +1,14 @@
 export type FunctionEvents = {
   'function.deleted': { functionPublicId: string };
-  /** `beats` starts a stepped function as if it had already taken that many steps (a show seeking into a clip). */
-  'function.start': { functionPublicId: string; stepped?: boolean; beats?: number };
+  /**
+   * `beats` starts a stepped function as if it had already taken that many steps (a show seeking into a clip).
+   * `sourceId` is the console control that starts it, whose level dims it; without one it plays at full level.
+   */
+  'function.start': { functionPublicId: string; stepped?: boolean; beats?: number; sourceId?: string };
+  /** Another console control took over a function that keeps running. */
+  'function.source': { functionPublicId: string; sourceId: string };
+  /** Level (0 to 1) of every console control; a function whose source is missing here keeps its last level. */
+  'function.sourceLevels': { levels: Record<string, number> };
   /** Plays the next step of a function started with `stepped`; `timing` (ms) replaces that step's own. */
   'function.step': { functionPublicId: string; timing?: { fadeIn: number; hold: number; fadeOut: number } };
   /** One tap for every running function; `timing` (ms) replaces the tapped step's own, `gapMs` is the tap tempo. */

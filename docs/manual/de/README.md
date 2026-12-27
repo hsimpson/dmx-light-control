@@ -23,6 +23,7 @@ Beginnen Sie mit den [Systemvoraussetzungen](system-requirements.md) und folgen 
 - [Audio-Trigger](virtual-console/audio-trigger.md): auf den Soundeingang und den Beat reagieren.
 - [Globaler Tap](virtual-console/global-tap.md): das Tempo für alle laufenden Funktionen tappen.
 - [Globale Fade-Zeit](virtual-console/global-fade.md): jeden Schritt über eine gemeinsame Zeit überblenden.
+- [Master-Dimmer](virtual-console/master-dimmer.md): alle Lichter oder die eines Rahmens dimmen.
 - [Show](virtual-console/show-control.md): eine Show über die Konsole abspielen.
 
 ## Kataloge

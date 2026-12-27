@@ -192,6 +192,7 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
       type !== 'audioTriggers' &&
       type !== 'globalTap' &&
       type !== 'globalFade' &&
+      type !== 'masterDimmer' &&
       type !== 'show'
     ) {
       return;

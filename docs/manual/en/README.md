@@ -23,6 +23,7 @@ Start with [System requirements](system-requirements.md), then follow the pages 
 - [Audio triggers](virtual-console/audio-trigger.md): react to the sound input and the beat.
 - [Global tap](virtual-console/global-tap.md): tap the tempo for all running functions.
 - [Global fade](virtual-console/global-fade.md): crossfade every step over a common time.
+- [Master dimmer](virtual-console/master-dimmer.md): dim the whole rig or the lights of one frame.
 - [Show](virtual-console/show-control.md): play a show from the console.
 
 ## Catalogs

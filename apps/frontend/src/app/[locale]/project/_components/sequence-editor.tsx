@@ -34,6 +34,7 @@ import { useSequenceLivePreview } from './use-sequence-live-preview';
 const noChannels: readonly number[] = [];
 /** Same cap as the backend's `SequencePropertiesInput.stopFadeOut`. */
 const MAX_STOP_FADE_OUT_MS = 60_000;
+const MASTER_OPEN = 100;
 
 const initialRange: MatrixRange = { anchor: { row: 0, column: 0 }, focus: { row: 0, column: 0 } };
 
@@ -42,6 +43,7 @@ type SequenceEditorProperties = {
   initial: ProjectFunctionDraft;
   saving: boolean;
   consoleChannels?: readonly number[];
+  grandMasterIds?: readonly string[];
   onSave: (draft: ProjectFunctionDraft) => Promise<boolean>;
   onLeave: () => void;
 };
@@ -51,6 +53,7 @@ const SequenceEditor = ({
   initial,
   saving,
   consoleChannels = noChannels,
+  grandMasterIds = [],
   onSave,
   onLeave,
 }: SequenceEditorProperties) => {
@@ -88,7 +91,12 @@ const SequenceEditor = ({
     });
   });
   const patchedChannels = useMemo(() => new Set(selectedFixtures.flatMap(fixtureAbsoluteChannels)), [selectedFixtures]);
-  const capture = useSequenceCapture(patchedChannels, livePreview.sentValues);
+  // Dimmed values must not get into a step: the grandmaster would dim them again when the sequence plays.
+  const dimmed = useDmxStore(state =>
+    grandMasterIds.some(id => (state.controlValues[id] ?? MASTER_OPEN) < MASTER_OPEN),
+  );
+  const capture = useSequenceCapture(patchedChannels, livePreview.sentValues, dimmed);
+  const canStore = capture.touchedCount > 0 && !dimmed;
   const functionsRunning = useDmxStore(state => state.runningFunctionIds.length > 0);
 
   const storeAsStep = () => {
@@ -250,21 +258,24 @@ const SequenceEditor = ({
                 { count: capture.touchedCount },
               )}
             </Text>
-            <Button size="xs" variant="light" disabled={capture.touchedCount === 0} onClick={storeAsStep}>
+            <Button size="xs" variant="light" disabled={!canStore} onClick={storeAsStep}>
               {t({ id: 'ProjectFunction.capture.storeAsStep', defaultMessage: 'Store as step' })}
             </Button>
-            <Button
-              size="xs"
-              variant="light"
-              disabled={capture.touchedCount === 0 || selectedStep === undefined}
-              onClick={updateStep}
-            >
+            <Button size="xs" variant="light" disabled={!canStore || selectedStep === undefined} onClick={updateStep}>
               {t({ id: 'ProjectFunction.capture.updateStep', defaultMessage: 'Update step' })}
             </Button>
             <Button size="xs" variant="subtle" disabled={capture.touchedCount === 0} onClick={capture.clear}>
               {t({ id: 'ProjectFunction.capture.clear', defaultMessage: 'Clear' })}
             </Button>
           </Group>
+          {dimmed ? (
+            <Text size="xs" c="orange">
+              {t({
+                id: 'ProjectFunction.capture.dimmedWarning',
+                defaultMessage: 'Capture is off while a Grandmaster is below 100%.',
+              })}
+            </Text>
+          ) : null}
           {functionsRunning ? (
             <Text size="xs" c="orange">
               {t({

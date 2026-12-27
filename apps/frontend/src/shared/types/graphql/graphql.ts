@@ -848,6 +848,8 @@ export type VirtualConsoleControlInput = {
   label: string;
   /** Inclusive lower DMX limit for a slider */
   lowerLimit?: number | null | undefined;
+  /** What a master dimmer scales: the whole output or its own frame. Null: grandmaster. */
+  masterMode?: VirtualConsoleMasterMode | null | undefined;
   /** Serials of the MIDI devices this control is bound to; empty means every device using the mapping */
   midiDeviceSerials?: Array<string> | null | undefined;
   /** MIDI mapping entry that drives this button or slider */
@@ -881,6 +883,7 @@ export const enum VirtualConsoleControlType {
   Frame = 'frame',
   GlobalFade = 'globalFade',
   GlobalTap = 'globalTap',
+  MasterDimmer = 'masterDimmer',
   Show = 'show',
   Slider = 'slider',
 }
@@ -897,6 +900,12 @@ export type VirtualConsoleInput = {
   /** Canvas width in pixels */
   width: number;
 };
+
+/** Whether a master dimmer scales the whole output or only what the controls of its frame put out */
+export const enum VirtualConsoleMasterMode {
+  Grandmaster = 'grandmaster',
+  Submaster = 'submaster',
+}
 
 export type VirtualConsolePageInput = {
   /** Top-level controls on this page */
@@ -1845,6 +1854,7 @@ export type VirtualConsoleControlFieldsFragment = {
   midiDeviceSerials: Array<string> | null;
   bandCount: number | null;
   fadeMaxMs: number | null;
+  masterMode: VirtualConsoleMasterMode | null;
   showPublicId: string | null;
   channelBindings: Array<{
     projectFixturePublicId: string;
@@ -1913,6 +1923,7 @@ export type VirtualConsoleFieldsFragment = {
       midiDeviceSerials: Array<string> | null;
       bandCount: number | null;
       fadeMaxMs: number | null;
+      masterMode: VirtualConsoleMasterMode | null;
       showPublicId: string | null;
       children: Array<{
         id: string;
@@ -1940,6 +1951,7 @@ export type VirtualConsoleFieldsFragment = {
         midiDeviceSerials: Array<string> | null;
         bandCount: number | null;
         fadeMaxMs: number | null;
+        masterMode: VirtualConsoleMasterMode | null;
         showPublicId: string | null;
         children: Array<{
           id: string;
@@ -1967,6 +1979,7 @@ export type VirtualConsoleFieldsFragment = {
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
           fadeMaxMs: number | null;
+          masterMode: VirtualConsoleMasterMode | null;
           showPublicId: string | null;
           children: Array<{
             id: string;
@@ -1994,6 +2007,7 @@ export type VirtualConsoleFieldsFragment = {
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
             fadeMaxMs: number | null;
+            masterMode: VirtualConsoleMasterMode | null;
             showPublicId: string | null;
             children: Array<{
               id: string;
@@ -2021,6 +2035,7 @@ export type VirtualConsoleFieldsFragment = {
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
               fadeMaxMs: number | null;
+              masterMode: VirtualConsoleMasterMode | null;
               showPublicId: string | null;
               children: Array<{
                 id: string;
@@ -2048,6 +2063,7 @@ export type VirtualConsoleFieldsFragment = {
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
                 fadeMaxMs: number | null;
+                masterMode: VirtualConsoleMasterMode | null;
                 showPublicId: string | null;
                 children: Array<{
                   id: string;
@@ -2075,6 +2091,7 @@ export type VirtualConsoleFieldsFragment = {
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
                   fadeMaxMs: number | null;
+                  masterMode: VirtualConsoleMasterMode | null;
                   showPublicId: string | null;
                   children: Array<{
                     id: string;
@@ -2102,6 +2119,7 @@ export type VirtualConsoleFieldsFragment = {
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
                     fadeMaxMs: number | null;
+                    masterMode: VirtualConsoleMasterMode | null;
                     showPublicId: string | null;
                     channelBindings: Array<{
                       projectFixturePublicId: string;
@@ -2493,6 +2511,7 @@ export type GetProjectQuery = {
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
           fadeMaxMs: number | null;
+          masterMode: VirtualConsoleMasterMode | null;
           showPublicId: string | null;
           children: Array<{
             id: string;
@@ -2520,6 +2539,7 @@ export type GetProjectQuery = {
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
             fadeMaxMs: number | null;
+            masterMode: VirtualConsoleMasterMode | null;
             showPublicId: string | null;
             children: Array<{
               id: string;
@@ -2547,6 +2567,7 @@ export type GetProjectQuery = {
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
               fadeMaxMs: number | null;
+              masterMode: VirtualConsoleMasterMode | null;
               showPublicId: string | null;
               children: Array<{
                 id: string;
@@ -2574,6 +2595,7 @@ export type GetProjectQuery = {
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
                 fadeMaxMs: number | null;
+                masterMode: VirtualConsoleMasterMode | null;
                 showPublicId: string | null;
                 children: Array<{
                   id: string;
@@ -2601,6 +2623,7 @@ export type GetProjectQuery = {
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
                   fadeMaxMs: number | null;
+                  masterMode: VirtualConsoleMasterMode | null;
                   showPublicId: string | null;
                   children: Array<{
                     id: string;
@@ -2628,6 +2651,7 @@ export type GetProjectQuery = {
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
                     fadeMaxMs: number | null;
+                    masterMode: VirtualConsoleMasterMode | null;
                     showPublicId: string | null;
                     children: Array<{
                       id: string;
@@ -2655,6 +2679,7 @@ export type GetProjectQuery = {
                       midiDeviceSerials: Array<string> | null;
                       bandCount: number | null;
                       fadeMaxMs: number | null;
+                      masterMode: VirtualConsoleMasterMode | null;
                       showPublicId: string | null;
                       children: Array<{
                         id: string;
@@ -2682,6 +2707,7 @@ export type GetProjectQuery = {
                         midiDeviceSerials: Array<string> | null;
                         bandCount: number | null;
                         fadeMaxMs: number | null;
+                        masterMode: VirtualConsoleMasterMode | null;
                         showPublicId: string | null;
                         channelBindings: Array<{
                           projectFixturePublicId: string;
@@ -4403,6 +4429,7 @@ export const VirtualConsoleControlFieldsFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'fadeMaxMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'masterMode' } },
           { kind: 'Field', name: { kind: 'Name', value: 'showPublicId' } },
         ],
       },
@@ -4691,6 +4718,7 @@ export const VirtualConsoleFieldsFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'fadeMaxMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'masterMode' } },
           { kind: 'Field', name: { kind: 'Name', value: 'showPublicId' } },
         ],
       },
@@ -8003,6 +8031,7 @@ export const GetProjectDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'fadeMaxMs' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'masterMode' } },
           { kind: 'Field', name: { kind: 'Name', value: 'showPublicId' } },
         ],
       },

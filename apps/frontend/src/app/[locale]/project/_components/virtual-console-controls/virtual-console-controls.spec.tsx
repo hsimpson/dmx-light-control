@@ -90,6 +90,25 @@ describe('virtual console controls', () => {
     expect(screen.getByTestId('virtual-console-slider-value')).toHaveTextContent('2.0 s');
   });
 
+  it('GIVEN a master dimmer WHEN shown THEN it is fully open until the backend reports a position', () => {
+    const control = createControl('masterDimmer', 0, 0);
+    const { rerender } = renderWithProviders(<SliderControl control={control} mode="play" />);
+    expect(screen.getByTestId('virtual-console-slider-value')).toHaveTextContent('100%');
+
+    rerender(<SliderControl control={control} mode="play" value={40} />);
+    expect(screen.getByTestId('virtual-console-slider-value')).toHaveTextContent('40%');
+  });
+
+  it('GIVEN an open master dimmer WHEN arrow down is pressed THEN it closes by one percent', () => {
+    const onPlayValue = vi.fn();
+    const control = createControl('masterDimmer', 0, 0);
+    renderWithProviders(<SliderControl control={control} mode="play" value={100} onPlayValue={onPlayValue} />);
+
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowDown' });
+
+    expect(onPlayValue).toHaveBeenCalledWith(99);
+  });
+
   it('applies the slider foreground color to the text, fill and handle', () => {
     const control = { ...createControl('slider', 0, 0), foregroundColor: '#ff00ff' };
     renderWithProviders(<SliderControl control={control} mode="edit" />);

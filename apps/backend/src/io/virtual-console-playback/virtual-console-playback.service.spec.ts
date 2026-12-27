@@ -41,7 +41,11 @@ const loadedProject = (controls: VirtualConsoleControl[]) => ({
     {
       publicId: FIXTURE_ID,
       startAddress: 10,
-      fixtureChannelMode: { fixtureChannelAssignments: [{ publicId: RED_ID, channelNumber: 1 }] },
+      fixtureChannelMode: {
+        fixtureChannelAssignments: [
+          { publicId: RED_ID, channelNumber: 1, fixtureChannelDefinition: { preset: 'IntensityRed' } },
+        ],
+      },
     },
   ],
 });
@@ -1013,7 +1017,7 @@ describe('VirtualConsolePlaybackService audio triggers', () => {
       const { starts, steps, beat, input } = await buildBeat([beatControl()]);
 
       input('beat', 1);
-      expect(starts).toEqual([{ functionPublicId: OTHER_FUNCTION_ID, stepped: true }]);
+      expect(starts).toEqual([{ functionPublicId: OTHER_FUNCTION_ID, sourceId: 'beat', stepped: true }]);
       expect(steps).toEqual([]);
 
       beat();
@@ -1231,7 +1235,7 @@ describe('VirtualConsolePlaybackService audio triggers', () => {
       await service.reload(PROJECT_ID);
 
       expect(functions).toEqual([`start ${OTHER_FUNCTION_ID}`, `stop ${OTHER_FUNCTION_ID}`, `start ${FUNCTION_ID}`]);
-      expect(starts.at(-1)).toEqual({ functionPublicId: FUNCTION_ID, stepped: true });
+      expect(starts.at(-1)).toEqual({ functionPublicId: FUNCTION_ID, sourceId: 'beat', stepped: true });
       expect(states.at(-1)).toEqual({ beat: 255 });
     });
 
@@ -1577,5 +1581,168 @@ describe('VirtualConsolePlaybackService global fade', () => {
     await service.reload(null);
 
     expect(fadeTimes.at(-1)).toBe(0);
+  });
+});
+
+describe('VirtualConsolePlaybackService master dimmer', () => {
+  const [A, B] = ['aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b'];
+  const grand = control('grand', 'masterDimmer', { orientation: 'vertical', midiEntryPublicId: 'master-fader' });
+  const sub = control('sub', 'masterDimmer', { orientation: 'vertical', masterMode: 'submaster' });
+  const outside = control('outside', 'slider', { channelBindings: red, valueType: 'percentage' });
+  const board = (...children: VirtualConsoleControl[]) => control('board', 'frame', { children });
+
+  async function buildMaster(controls: VirtualConsoleControl[]) {
+    const built = await build(controls);
+    const grandLevels: number[] = [];
+    const starts: { functionPublicId: string; sourceId?: string }[] = [];
+    const sources: { functionPublicId: string; sourceId: string }[] = [];
+    const sourceLevels: Record<string, number>[] = [];
+    built.eventEmitter.on('dmx.grandMaster', ({ level }) => {
+      grandLevels.push(level);
+    });
+    built.eventEmitter.on('function.start', payload => {
+      starts.push(payload);
+    });
+    built.eventEmitter.on('function.source', payload => {
+      sources.push(payload);
+    });
+    built.eventEmitter.on('function.sourceLevels', ({ levels }) => {
+      sourceLevels.push(levels);
+    });
+    const reload = async (next: VirtualConsoleControl[], publicId = PROJECT_ID) => {
+      built.projects.findOneByPublicIdWithFixtures.mockResolvedValue({ ...loadedProject(next), publicId });
+      await built.service.reload(publicId);
+    };
+    return { ...built, grandLevels, starts, sources, sourceLevels, reload };
+  }
+
+  it('GIVEN a master WHEN loaded and moved THEN it starts fully open and keeps within 0 to 100', async () => {
+    const { states, input } = await buildMaster([grand]);
+    expect(states.at(-1)).toEqual({ grand: 100 });
+
+    input('grand', 50);
+    expect(states.at(-1)).toEqual({ grand: 50 });
+
+    input('grand', 250);
+    expect(states.at(-1)).toEqual({ grand: 100 });
+  });
+
+  it('GIVEN a master bound to a MIDI fader WHEN it moves THEN the full travel maps onto 0 to 100', async () => {
+    const { states, midiInput } = await buildMaster([grand]);
+
+    midiInput('master-fader', 0);
+    expect(states.at(-1)).toEqual({ grand: 0 });
+
+    midiInput('master-fader', 127);
+    expect(states.at(-1)).toEqual({ grand: 100 });
+  });
+
+  it('GIVEN a grandmaster WHEN moved THEN it dims the output once and leaves the control levels alone', async () => {
+    const { dmx, grandLevels, input } = await buildMaster([grand, outside]);
+    input('outside', 100);
+
+    input('grand', 50);
+    input('grand', 50);
+
+    expect(grandLevels).toEqual([0.5]);
+    expect(dmx).toEqual([[{ channel: 10, value: 255 }]]);
+  });
+
+  it('GIVEN a submaster in a frame WHEN lowered THEN it dims the sliders of the frame, not one outside', async () => {
+    const { dmx, states, input } = await buildMaster([board(sub, slider), outside]);
+    input('slider', 100);
+
+    input('sub', 50);
+    expect(dmx.at(-1)).toEqual([{ channel: 10, value: 128 }]);
+    expect(states.at(-1)).toMatchObject({ slider: 100, sub: 50 });
+
+    input('outside', 100);
+    expect(dmx.at(-1)).toEqual([{ channel: 10, value: 255 }]);
+  });
+
+  it('GIVEN a function button under a submaster WHEN used THEN function playback learns its source and level', async () => {
+    const { starts, sourceLevels, input } = await buildMaster([board(sub, functionFlash)]);
+
+    input('sub', 50);
+    input('fn-flash', 1);
+
+    expect(sourceLevels).toEqual([{ 'fn-flash': 0.5 }]);
+    expect(starts).toEqual([{ functionPublicId: FUNCTION_ID, sourceId: 'fn-flash' }]);
+  });
+
+  it('GIVEN an audio bar WHEN it starts a function THEN the audio control is the source', async () => {
+    const audio = control('audio', 'audioTriggers', {
+      bandCount: 1,
+      audioBars: [
+        { mode: 'none', minThreshold: 20, maxThreshold: 80 },
+        { mode: 'none', minThreshold: 20, maxThreshold: 80 },
+      ],
+      beatBar: { minThreshold: 20, functionPublicId: A },
+    });
+    const { starts, input } = await buildMaster([board(sub, audio)]);
+
+    input('audio', 1);
+
+    expect(starts).toEqual([{ functionPublicId: A, sourceId: 'audio', stepped: true }]);
+  });
+
+  it('GIVEN a solo frame WHEN another button takes over a running function THEN it becomes the source', async () => {
+    const first = control('a', 'button', { functionPublicIds: [A], buttonMode: 'toggle' });
+    const second = control('b', 'button', { functionPublicIds: [A, B], buttonMode: 'toggle' });
+    const solo = control('solo', 'frame', { solo: true, children: [first, second] });
+    const { eventEmitter, sources, input } = await buildMaster([solo]);
+    input('a', 1);
+    input('a', 0);
+    eventEmitter.emit('function.state', { running: [A] });
+
+    input('b', 1);
+
+    expect(sources).toEqual([{ functionPublicId: A, sourceId: 'b' }]);
+  });
+
+  it('GIVEN lowered masters WHEN the console is saved THEN positions and light stay', async () => {
+    const controls = [grand, board(sub, slider)];
+    const { dmx, states, grandLevels, sourceLevels, input, reload } = await buildMaster(controls);
+    input('slider', 100);
+    input('sub', 50);
+    input('grand', 50);
+    const before = [dmx.length, grandLevels.length, sourceLevels.length];
+
+    await reload(controls);
+
+    expect([dmx.length, grandLevels.length, sourceLevels.length]).toEqual(before);
+    expect(states.at(-1)).toEqual({ grand: 50, sub: 50, slider: 100 });
+  });
+
+  it('GIVEN a lowered submaster WHEN it is deleted THEN its frame is back at full level at once', async () => {
+    const { dmx, sourceLevels, input, reload } = await buildMaster([board(sub, slider)]);
+    input('slider', 100);
+    input('sub', 50);
+
+    await reload([board(slider)]);
+
+    expect(dmx.at(-1)).toEqual([{ channel: 10, value: 255 }]);
+    expect(sourceLevels.at(-1)).toEqual({ slider: 1 });
+  });
+
+  it('GIVEN a lowered grandmaster WHEN it becomes a submaster THEN only its frame stays dimmed', async () => {
+    const { dmx, grandLevels, input, reload } = await buildMaster([grand, slider]);
+    input('slider', 100);
+    input('grand', 50);
+
+    await reload([{ ...grand, masterMode: 'submaster' }, slider]);
+
+    expect(grandLevels).toEqual([0.5, 1]);
+    expect(dmx.at(-1)).toEqual([{ channel: 10, value: 128 }]);
+  });
+
+  it('GIVEN a lowered grandmaster WHEN the project changes THEN the output is fully open again', async () => {
+    const { grandLevels, states, input, reload } = await buildMaster([grand]);
+    input('grand', 50);
+
+    await reload([grand], OTHER_PROJECT_ID);
+
+    expect(grandLevels).toEqual([0.5, 1]);
+    expect(states.at(-1)).toEqual({ grand: 100 });
   });
 });

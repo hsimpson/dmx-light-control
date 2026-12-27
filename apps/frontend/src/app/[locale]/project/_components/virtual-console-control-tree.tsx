@@ -104,7 +104,7 @@ const VirtualConsoleControlTree = ({
                 />
               </FrameControl>
             ) : null}
-            {control.type === 'slider' || control.type === 'globalFade' ? (
+            {control.type === 'slider' || control.type === 'globalFade' || control.type === 'masterDimmer' ? (
               <LiveSliderControl
                 control={control}
                 mode={mode}

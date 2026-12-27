@@ -9,6 +9,7 @@ import {
   VirtualConsoleAudioBarMode as GqlVirtualConsoleAudioBarMode,
   VirtualConsoleButtonMode as GqlVirtualConsoleButtonMode,
   VirtualConsoleControlType as GqlVirtualConsoleControlType,
+  VirtualConsoleMasterMode as GqlVirtualConsoleMasterMode,
   VirtualConsoleSliderOrientation as GqlVirtualConsoleSliderOrientation,
   VirtualConsoleSliderValueType as GqlVirtualConsoleSliderValueType,
 } from '@/shared/types/graphql/graphql';
@@ -38,7 +39,9 @@ export const VIRTUAL_CONSOLE_RESIZE_HANDLES = ['n', 's', 'e', 'w', 'ne', 'nw', '
 export type VirtualConsoleResizeHandle = (typeof VIRTUAL_CONSOLE_RESIZE_HANDLES)[number];
 
 export type VirtualConsoleControlType =
-  'frame' | 'slider' | 'button' | 'audioTriggers' | 'globalTap' | 'globalFade' | 'show';
+  'frame' | 'slider' | 'button' | 'audioTriggers' | 'globalTap' | 'globalFade' | 'masterDimmer' | 'show';
+
+export type VirtualConsoleMasterMode = 'grandmaster' | 'submaster';
 
 export const VIRTUAL_CONSOLE_FADE_POSITION_MAX = 100;
 /** Same choices and default as the backend's `projects/virtual-console.ts`. */
@@ -130,6 +133,8 @@ export type VirtualConsoleControl = {
   tapTiming?: VirtualConsoleBeatTiming;
   /** Top of a global fade, one of `VIRTUAL_CONSOLE_FADE_MAX_OPTIONS_MS`; absent: 5 s. */
   fadeMaxMs?: number;
+  /** What a master dimmer scales; absent: grandmaster. */
+  masterMode?: VirtualConsoleMasterMode;
   /** The show a show control plays; absent until one is picked. */
   showPublicId?: string;
 };
@@ -267,6 +272,21 @@ export const createControl = (type: VirtualConsoleControlType, x: number, y: num
         fadeMaxMs: VIRTUAL_CONSOLE_FADE_DEFAULT_MAX_MS,
         ...font,
       };
+    case 'masterDimmer':
+      return {
+        id,
+        type,
+        x,
+        y,
+        width: 64,
+        height: 200,
+        label: 'Master',
+        backgroundColor: '#25262b',
+        foregroundColor: '#ffd43b',
+        orientation: 'vertical',
+        masterMode: 'grandmaster',
+        ...font,
+      };
     case 'show':
       return {
         id,
@@ -355,6 +375,8 @@ const controlTypeToInput = (type: VirtualConsoleControlType): GqlVirtualConsoleC
       return GqlVirtualConsoleControlType.GlobalTap;
     case 'globalFade':
       return GqlVirtualConsoleControlType.GlobalFade;
+    case 'masterDimmer':
+      return GqlVirtualConsoleControlType.MasterDimmer;
     case 'show':
       return GqlVirtualConsoleControlType.Show;
   }
@@ -449,13 +471,28 @@ export const findFunctionBindings = (
 const buttonModeToInput = (buttonMode: VirtualConsoleButtonMode): GqlVirtualConsoleButtonMode =>
   buttonMode === 'toggle' ? GqlVirtualConsoleButtonMode.Toggle : GqlVirtualConsoleButtonMode.Flash;
 
+const masterModeToInput = (masterMode: VirtualConsoleMasterMode): GqlVirtualConsoleMasterMode =>
+  masterMode === 'submaster' ? GqlVirtualConsoleMasterMode.Submaster : GqlVirtualConsoleMasterMode.Grandmaster;
+
 const controlToInput = (control: VirtualConsoleControl): VirtualConsoleControlInput => {
-  const { type, orientation, valueType, children, channelBindings, buttonMode, audioBars, beatBar, ...rest } = control;
+  const {
+    type,
+    orientation,
+    valueType,
+    children,
+    channelBindings,
+    buttonMode,
+    masterMode,
+    audioBars,
+    beatBar,
+    ...rest
+  } = control;
 
   return {
     ...rest,
     type: controlTypeToInput(type),
     ...(buttonMode !== undefined ? { buttonMode: buttonModeToInput(buttonMode) } : {}),
+    ...(masterMode !== undefined ? { masterMode: masterModeToInput(masterMode) } : {}),
     ...(orientation !== undefined ? { orientation: sliderOrientationToInput(orientation) } : {}),
     ...(valueType !== undefined ? { valueType: sliderValueTypeToInput(valueType) } : {}),
     ...(children !== undefined ? { children: children.map(controlToInput) } : {}),

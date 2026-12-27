@@ -42,6 +42,7 @@ export const VIRTUAL_CONSOLE_CONTROL_TYPE = {
   GlobalTap: 'globalTap',
   GlobalFade: 'globalFade',
   Show: 'show',
+  MasterDimmer: 'masterDimmer',
 } as const;
 
 export type VirtualConsoleControlType =
@@ -55,6 +56,7 @@ export enum VirtualConsoleControlTypeEnum {
   globalTap = 'globalTap',
   globalFade = 'globalFade',
   show = 'show',
+  masterDimmer = 'masterDimmer',
 }
 
 registerEnumType(VirtualConsoleControlTypeEnum, {
@@ -85,6 +87,16 @@ export enum VirtualConsoleButtonMode {
 registerEnumType(VirtualConsoleButtonMode, {
   name: 'VirtualConsoleButtonMode',
   description: 'Whether a virtual console button latches or runs only while held',
+});
+
+export enum VirtualConsoleMasterMode {
+  grandmaster = 'grandmaster',
+  submaster = 'submaster',
+}
+
+registerEnumType(VirtualConsoleMasterMode, {
+  name: 'VirtualConsoleMasterMode',
+  description: 'Whether a master dimmer scales the whole output or only what the controls of its frame put out',
 });
 
 registerEnumType(VirtualConsoleSliderValueType, {
@@ -178,6 +190,8 @@ export type VirtualConsoleControl = {
   tapTiming?: VirtualConsoleBeatTiming;
   /** Top of a global fade control, one of `VIRTUAL_CONSOLE_FADE_MAX_OPTIONS_MS`; absent: 5 s. */
   fadeMaxMs?: number;
+  /** What a master dimmer scales; absent: grandmaster. */
+  masterMode?: `${VirtualConsoleMasterMode}`;
   /** The show a show control plays; absent until one is picked. Not exported: shows are not part of project export. */
   showPublicId?: string | null;
 };
