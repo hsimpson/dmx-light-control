@@ -252,6 +252,43 @@ describe('FunctionPlaybackService', () => {
       expect(output()[0]).toBe(200);
     });
 
+    it.each([
+      { state: 'running', stopFirst: false },
+      { state: 'fading out', stopFirst: true },
+    ])(
+      'GIVEN a dimmed function $state WHEN something else starts it THEN it fades in from the light on stage',
+      async ({ stopFirst }) => {
+        const { service, functions, send, start, output } = buildLevels();
+        functions.findOneByPublicId.mockResolvedValue(fadingRow(4000, 400));
+        send('function.sourceLevels', { levels: { a: 0.1 } });
+        await start(FUNCTION_ID, 'a');
+        await vi.advanceTimersByTimeAsync(500);
+        if (stopFirst) service.stop(FUNCTION_ID);
+        expect(output()[0]).toBe(20);
+
+        await start(FUNCTION_ID);
+
+        expect(output()[0]).toBe(20);
+        await vi.advanceTimersByTimeAsync(200);
+        expect(output()[0]).toBe(110);
+        await vi.advanceTimersByTimeAsync(200);
+        expect(output()[0]).toBe(200);
+        service.stop(FUNCTION_ID, false);
+      },
+    );
+
+    it('GIVEN a dimmed function WHEN its restart from elsewhere still loads THEN the light does not jump', async () => {
+      const { functions, send, start, output } = buildLevels();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0));
+      send('function.sourceLevels', { levels: { a: 0.1 } });
+      await start(FUNCTION_ID, 'a');
+      functions.findOneByPublicId.mockReturnValue(new Promise(() => undefined));
+
+      await start(FUNCTION_ID);
+
+      expect(output()[0]).toBe(20);
+    });
+
     it('GIVEN a running or loading function WHEN another control takes it over THEN it follows that control', async () => {
       const { functions, send, start, output } = buildLevels();
       functions.findOneByPublicId.mockResolvedValue(fadingRow(0));

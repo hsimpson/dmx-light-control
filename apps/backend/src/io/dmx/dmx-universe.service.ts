@@ -123,11 +123,21 @@ export class DmxUniverseService {
     return this.recompute(this.layers.get(layerId)?.keys() ?? []);
   }
 
-  /** The light on stage as the values a layer of this level must play to look the same: masters come on top again. */
-  public stage(level: number): number[] {
-    return Array.from(this.merged.subarray(1), (value, index) =>
-      level > 0 && this.intensity.has(index + 1) ? Math.min(255, Math.round(value / level)) : value,
-    );
+  public layerLevel(layerId: string): number {
+    return this.layerLevels.get(layerId) ?? 1;
+  }
+
+  /** The light on stage before the grandmaster, which comes on top of every layer again. */
+  public stage(): number[] {
+    return Array.from(this.merged.subarray(1));
+  }
+
+  /** Values that look the same in a layer of level `to` as these do at level `from`. */
+  public rescale(values: readonly DmxValue[], from: number, to: number): DmxValue[] {
+    return values.map(({ channel, value }) => ({
+      channel,
+      value: to > 0 && this.intensity.has(channel) ? Math.min(255, Math.round((value * from) / to)) : value,
+    }));
   }
 
   public releaseHeld(): DmxValue[] {
@@ -189,7 +199,7 @@ export class DmxUniverseService {
   private htpLevel(channel: number): number {
     let level = 0;
     for (const [layerId, layer] of this.layers) {
-      const value = this.scaled(channel, layer.get(channel) ?? 0, this.layerLevels.get(layerId) ?? 1);
+      const value = this.scaled(channel, layer.get(channel) ?? 0, this.layerLevel(layerId));
       level = Math.max(level, value);
     }
     return level;

@@ -328,14 +328,19 @@ describe('DmxUniverseService', () => {
         { channel: SHUTTER, value: 47 },
       ]);
       universe.setGrandMaster(0.5);
-      expect(universe.stage(1)[0]).toBe(200);
+      expect(universe.stage()[0]).toBe(200);
 
       universe.setLayerLevel('fn', 0.5);
 
-      expect(universe.stage(0.5)[DIMMER - 1]).toBe(200);
-      expect(universe.stage(0.5)[SHUTTER - 1]).toBe(47);
-      expect(universe.stage(0.1)[DIMMER - 1]).toBe(255);
-      expect(universe.stage(0)[DIMMER - 1]).toBe(100);
+      expect(universe.stage()[DIMMER - 1]).toBe(100);
+      const stage = [
+        { channel: DIMMER, value: 100 },
+        { channel: SHUTTER, value: 47 },
+      ];
+      const forLevel = (level: number) => universe.rescale(stage, 1, level).map(({ value }) => value);
+      expect(forLevel(0.5)).toEqual([200, 47]);
+      expect(forLevel(0.1)).toEqual([255, 47]);
+      expect(forLevel(0)).toEqual([100, 47]);
     });
   });
 });

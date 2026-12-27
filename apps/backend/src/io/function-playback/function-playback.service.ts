@@ -92,6 +92,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     });
     this.eventEmitter.on('function.source', ({ functionPublicId, sourceId }) => {
       this.setSource(functionPublicId, sourceId);
+      if (!this.pendingStarts.has(functionPublicId)) {
+        this.applyDeltas(this.universe.setLayerLevel(functionPublicId, this.sourceLevel(functionPublicId)));
+      }
     });
     this.eventEmitter.on('function.sourceLevels', ({ levels }) => {
       this.setSourceLevels(levels);
@@ -149,9 +152,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     this.handovers.delete(functionPublicId);
-    const level = this.setSource(functionPublicId, sourceId);
+    this.setSource(functionPublicId, sourceId);
     // Taken before loading: a clip ending in the same show tick must still count as the output it fades in from.
-    const stage = this.universe.stage(level);
+    const stage = this.universe.stage();
     const row = await this.functions.findOneByPublicId(functionPublicId);
     const { sequence, intensity } = row ? await this.playable(row) : {};
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
@@ -165,6 +168,8 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     const stepBeats = beats + (stepped ? this.takePendingSteps(functionPublicId) : 0);
     const from = this.startFrom(functionPublicId, sequence, stepped ? Math.max(0, stepBeats - 1) : 0, stage);
+    // Not sent: the old values at the new level would flash before the tick below replaces them.
+    this.universe.setLayerLevel(functionPublicId, this.sourceLevel(functionPublicId));
     // A (re)start is the newest writer on LTP channels, also when its stop fade still holds the layer.
     this.applyDeltas(this.universe.moveLayerToTop(functionPublicId));
     this.runners.set(functionPublicId, {
@@ -317,16 +322,17 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.stopTickerWhenIdle();
   }
 
-  /** Makes the function follow that control's level, or play at full level without one; returns the level. */
-  private setSource(functionPublicId: string, sourceId: string | undefined): number {
+  /** Makes the function follow that control's level, or play at full level without one. A start applies it once loaded. */
+  private setSource(functionPublicId: string, sourceId: string | undefined): void {
     if (sourceId === undefined) {
       this.sources.delete(functionPublicId);
     } else {
       this.sources.set(functionPublicId, sourceId);
     }
-    const level = this.sourceLevels.get(sourceId ?? '') ?? 1;
-    this.applyDeltas(this.universe.setLayerLevel(functionPublicId, level));
-    return level;
+  }
+
+  private sourceLevel(functionPublicId: string): number {
+    return this.sourceLevels.get(this.sources.get(functionPublicId) ?? '') ?? 1;
   }
 
   private setSourceLevels(levels: Record<string, number>): void {
@@ -334,7 +340,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.applyDeltas(
       [...this.sources].flatMap(([functionPublicId, sourceId]) => {
         const level = this.sourceLevels.get(sourceId);
-        return level === undefined ? [] : this.universe.setLayerLevel(functionPublicId, level);
+        return level === undefined || this.pendingStarts.has(functionPublicId)
+          ? []
+          : this.universe.setLayerLevel(functionPublicId, level);
       }),
     );
   }
@@ -403,14 +411,16 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     firstIndex: number,
     stage: readonly number[],
   ): SequenceChannelValue[] {
+    const level = this.sourceLevel(functionPublicId);
     const fading = this.takeRelease(functionPublicId, Date.now());
     if (fading.length > 0) {
-      return fading;
+      return this.universe.rescale(fading, this.universe.layerLevel(functionPublicId), level);
     }
-    return [...new Set(stepChannelsAt(sequence, firstIndex))].map(channel => ({
+    const values = [...new Set(stepChannelsAt(sequence, firstIndex))].map(channel => ({
       channel,
       value: stage[channel - 1] ?? 0,
     }));
+    return this.universe.rescale(values, 1, level);
   }
 
   private takeRelease(functionPublicId: string, now: number): SequenceChannelValue[] {
