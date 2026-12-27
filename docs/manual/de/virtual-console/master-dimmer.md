@@ -55,7 +55,7 @@ Die anderen Fader und Taster zeigen weiter ihre eigenen Werte an. Die [DMX-Ansic
 
 ## Einschränkungen
 
-- Eine Show ignoriert Submaster, auch wenn Sie sie mit einem Steuerelement **Show** im Rahmen abspielen. Nur ein Grandmaster dimmt sie.
+- Eine Show ignoriert Submaster, auch wenn Sie sie mit einem Steuerelement **Show** im Rahmen abspielen. Nur ein Grandmaster dimmt sie. Die Ausnahme ist eine Funktion, die ein Steuerelement im Rahmen schon gestartet hat, wenn die Show sie erreicht: Sie läuft von der Konsole aus weiter und bleibt gedimmt. **Laufende Funktionen beim Start stoppen** in der Show verhindert das.
 - Die Position wird nicht gespeichert: Ein Master steht nach jedem Neustart und beim Wechsel in ein anderes Projekt auf 100 %. Beim Speichern der Konsole bleibt er, wo er ist.
 - Ein Fader an einem MIDI-Controller wirkt erst, wenn Sie ihn bewegen. Er kann also tiefer stehen als die 100 %, mit denen der Master beginnt.
 - Wenn Sie einen abgesenkten Master löschen, geht das Licht, das er gedimmt hat, sofort auf vollen Pegel zurück.
