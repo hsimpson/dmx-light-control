@@ -1,4 +1,4 @@
-# Problems
+# Issues
 
 ## QLC Shows und auch im Import
 
@@ -7,8 +7,10 @@
 - "Gold/Weiss" Buttons setzten keine Dimmerwerte, wenn sie gedrückt werden.
 - VC
   - Größe
-  - FadeOut Time
-  - Show Buttons
-  - Alles Stopp?
-  - Master Dimmer nötig?
+  - FadeOut Time -> Ja
+  - Show Buttons -> Layout anpassen
+  - Alles Stopp? -> Ja
+  - Master Dimmer nötig? -> Ja
   - Audio Trigger
+  - Soloframes markieren
+  - Tap-Button mit BPM anzeigen und den Wert halten
