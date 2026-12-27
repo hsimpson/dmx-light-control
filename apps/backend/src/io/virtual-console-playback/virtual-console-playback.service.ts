@@ -1,5 +1,6 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
 import type { DmxValue } from '@/io/dmx/types/dmx.types';
+import { intensityChannelsOf } from '@/io/function-playback/function-playback.service';
 import { smoothLevel, type SpectrumFrame } from '@/io/sound-input/spectrum';
 import { LoadedProject, ProjectRepository } from '@/projects/repositories/project.repository';
 import {
@@ -13,6 +14,7 @@ import {
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { barLevels, nextFunctionState, thresholdDmx } from './audio-triggers';
 import { BeatTempo } from './beat-tempo';
+import { controlLevels, grandMasterLevel, submasterScopes } from './master-dimmer';
 import { listensToDevice, type VirtualConsoleFeedback, type VirtualConsoleLedState } from './virtual-console-events';
 import {
   controlToDmxValue,
@@ -76,6 +78,10 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private fadeMs = 0;
   private readonly fades = new Map<string, LevelFade>();
   private fadeTimer: ReturnType<typeof setInterval> | undefined;
+  /** The submasters each control is under. */
+  private submasters = new Map<string, string[]>();
+  private grandMaster = 1;
+  private lastSourceLevels = '{}';
   private lastSpectrumAt = 0;
   private lastLevels = '';
 
@@ -150,13 +156,45 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     this.projectPublicId = project?.publicId ?? null;
     this.controls = controls;
     this.soloButtons = new Map((project?.virtualConsole?.pages ?? []).flatMap(page => soloGroups(page.controls)));
+    this.submasters = new Map(
+      (project?.virtualConsole?.pages ?? []).flatMap(page => [...submasterScopes(page.controls)]),
+    );
     this.fixtures = boundFixtures(project?.projectFixtures);
     if (!sameProject) {
       this.output = new VirtualConsoleOutput();
       this.setFadeTime(0);
     }
+    this.output.setIntensityChannels(intensityChannelsOf(project?.projectFixtures ?? []));
+    this.openNewMasters();
+    this.applyMasters();
     this.applyInitialLevels();
     this.emitState();
+  }
+
+  /** A master starts fully open; one that was there before keeps its position. */
+  private openNewMasters(): void {
+    for (const control of this.controls.values()) {
+      if (control.type === 'masterDimmer' && !this.values.has(control.id)) {
+        this.values.set(control.id, sliderMax(control));
+      }
+    }
+  }
+
+  /** Sends out what the master positions change: the whole output, running functions and the console's own channels. */
+  private applyMasters(): void {
+    const grandMaster = grandMasterLevel(this.controls.values(), this.values);
+    if (grandMaster !== this.grandMaster) {
+      this.grandMaster = grandMaster;
+      this.eventEmitter.emit('dmx.grandMaster', { level: grandMaster });
+    }
+    const levels = controlLevels(this.submasters, this.values);
+    const sourceLevels = Object.fromEntries(levels);
+    const serialized = JSON.stringify(sourceLevels);
+    if (serialized !== this.lastSourceLevels) {
+      this.lastSourceLevels = serialized;
+      this.eventEmitter.emit('function.sourceLevels', { levels: sourceLevels });
+      this.emitDmx(this.output.setLevels(levels));
+    }
   }
 
   /** What a button no longer binds could not be switched off with it any more. */
@@ -194,6 +232,9 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       const position = clamp(Math.round(value), 0, VIRTUAL_CONSOLE_FADE_POSITION_MAX);
       this.setValue(control, position);
       this.setFadeTime(globalFadeMs(position, control.fadeMaxMs));
+    } else if (control.type === 'masterDimmer') {
+      this.setValue(control, clamp(Math.round(value), sliderMin(control), sliderMax(control)));
+      this.applyMasters();
     } else if (control.type === 'slider') {
       this.setValue(control, clamp(value, sliderMin(control), sliderMax(control)));
     } else {
@@ -226,6 +267,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     const stopping = this.functionsToSwitchOff(from).filter(id => !kept.includes(id));
     for (const functionPublicId of this.functionsStartedBy(from).filter(id => kept.includes(id))) {
       this.startedBy.set(functionPublicId, to.id);
+      this.eventEmitter.emit('function.source', { functionPublicId, sourceId: to.id });
     }
     this.stopFunctions(stopping);
   }
@@ -268,12 +310,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       if (control.midiEntryPublicId === entryPublicId && listensToDevice(control.midiDeviceSerials, deviceSerial)) {
         const ratio = clamp(value, 0, MIDI_MAX) / MIDI_MAX;
         const min = sliderMin(control);
-        this.applyInput(
-          control.id,
-          control.type === 'slider' || control.type === 'globalFade'
-            ? Math.round(min + ratio * (sliderMax(control) - min))
-            : value,
-        );
+        this.applyInput(control.id, isFader(control) ? Math.round(min + ratio * (sliderMax(control) - min)) : value);
       }
     }
   }
@@ -370,7 +407,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       this.startedBy.set(functionPublicId, control.id);
       // The button replaces any audio-started runner: releasing the audio hold must not stop the button's run.
       this.audioStarted.delete(functionPublicId);
-      this.eventEmitter.emit('function.start', { functionPublicId });
+      this.eventEmitter.emit('function.start', { functionPublicId, sourceId: control.id });
     }
   }
 
@@ -503,7 +540,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     const dmx = thresholdDmx(state.levels[index] ?? 0, bar);
     if (dmx === (state.dmx[index] ?? 0)) return [];
     state.dmx[index] = dmx;
-    return this.output.applyLevel(`${control.id}:${index}`, bar.channelBindings ?? [], dmx, this.fixtures);
+    return this.output.applyLevel(`${control.id}:${index}`, bar.channelBindings ?? [], dmx, this.fixtures, control.id);
   }
 
   private applyFunctionBar(
@@ -532,7 +569,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     if (held && !this.running.has(functionPublicId) && !this.audioStarted.has(functionPublicId)) {
       this.audioStarted.add(functionPublicId);
       const stepped = [...holders].some(holder => holder.endsWith(BEAT_KEY_SUFFIX));
-      this.eventEmitter.emit('function.start', { functionPublicId, ...(stepped ? { stepped } : {}) });
+      const sourceId = key.slice(0, key.lastIndexOf(':'));
+      this.eventEmitter.emit('function.start', { functionPublicId, sourceId, ...(stepped ? { stepped } : {}) });
     } else if (holders.size === 0 && this.audioStarted.delete(functionPublicId)) {
       this.eventEmitter.emit('function.stop', { functionPublicId });
     }
@@ -710,8 +748,11 @@ function boundFixtures(fixtures: LoadedProject['projectFixtures'] | undefined): 
   );
 }
 
-const sliderMin = (control: VirtualConsoleControl) =>
-  control.valueType === 'percentage' || control.type === 'globalFade' ? 0 : (control.lowerLimit ?? 0);
+const isFader = ({ type }: VirtualConsoleControl) =>
+  type === 'slider' || type === 'globalFade' || type === 'masterDimmer';
+const isPercentage = ({ type, valueType }: VirtualConsoleControl) =>
+  valueType === 'percentage' || type === 'globalFade' || type === 'masterDimmer';
+const sliderMin = (control: VirtualConsoleControl) => (isPercentage(control) ? 0 : (control.lowerLimit ?? 0));
 const sliderMax = (control: VirtualConsoleControl) =>
-  control.valueType === 'percentage' || control.type === 'globalFade' ? 100 : (control.upperLimit ?? DMX_MAX);
+  isPercentage(control) ? PERCENT : (control.upperLimit ?? DMX_MAX);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
