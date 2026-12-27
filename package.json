@@ -102,7 +102,7 @@
     "@fastify/multipart": "^10.1.10",
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.7",
-    "@graphql-typed-document-node/core": "^3.2.0",
+    "@graphql-typed-document-node/core": "^3.3.0",
     "@mantine/core": "^9.9.1",
     "@mantine/form": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
