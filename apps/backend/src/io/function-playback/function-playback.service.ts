@@ -187,27 +187,6 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.emitState();
   }
 
-  private setSource(functionPublicId: string, sourceId: string | undefined): number {
-    if (sourceId === undefined) {
-      this.sources.delete(functionPublicId);
-    } else {
-      this.sources.set(functionPublicId, sourceId);
-    }
-    const level = this.sourceLevels.get(sourceId ?? '') ?? 1;
-    this.applyDeltas(this.universe.setLayerLevel(functionPublicId, level));
-    return level;
-  }
-
-  private setSourceLevels(levels: Record<string, number>): void {
-    this.sourceLevels = new Map(Object.entries(levels));
-    this.applyDeltas(
-      [...this.sources].flatMap(([functionPublicId, sourceId]) => {
-        const level = this.sourceLevels.get(sourceId);
-        return level === undefined ? [] : this.universe.setLayerLevel(functionPublicId, level);
-      }),
-    );
-  }
-
   /** Plays the next step of a beat-driven function at once, with `timing` instead of the step's own when given. */
   public step(functionPublicId: string, timing?: StepTiming): void {
     const runner = this.runners.get(functionPublicId);
@@ -336,6 +315,28 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     this.settleHandovers();
     this.stopTickerWhenIdle();
+  }
+
+  /** Makes the function follow that control's level, or play at full level without one; returns the level. */
+  private setSource(functionPublicId: string, sourceId: string | undefined): number {
+    if (sourceId === undefined) {
+      this.sources.delete(functionPublicId);
+    } else {
+      this.sources.set(functionPublicId, sourceId);
+    }
+    const level = this.sourceLevels.get(sourceId ?? '') ?? 1;
+    this.applyDeltas(this.universe.setLayerLevel(functionPublicId, level));
+    return level;
+  }
+
+  private setSourceLevels(levels: Record<string, number>): void {
+    this.sourceLevels = new Map(Object.entries(levels));
+    this.applyDeltas(
+      [...this.sources].flatMap(([functionPublicId, sourceId]) => {
+        const level = this.sourceLevels.get(sourceId);
+        return level === undefined ? [] : this.universe.setLayerLevel(functionPublicId, level);
+      }),
+    );
   }
 
   /** Clears the layers of stopped clips once no start is loading any more. */
