@@ -404,7 +404,7 @@ importers:
         version: 24.1.1(f38e9ca7eacfcd5ca4a6dbcd95c8c4d9)
       '@nx/rspack':
         specifier: 24.1.1
-        version: 24.1.1(f6047774cf696efff3d81c1f6835e167)
+        version: 24.1.1(dea7d7e9648ae6de7ae455986f0d0e65)
       '@nx/vite':
         specifier: 24.1.1
         version: 24.1.1(@babel/traverse@7.29.14(supports-color@7.2.0))(@nx/eslint@24.1.1(82adb0a47ac991a73aa048996f16c401))(@swc-node/register@1.12.1(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/cli@0.8.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(chokidar@5.0.0)(supports-color@7.2.0))(@swc/core@1.16.22(@swc/helpers@0.5.24))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.22(@swc/helpers@0.5.24))(typescript@6.0.3))(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1(supports-color@7.2.0))(sass-embedded@1.108.2)(sass@1.108.2)(sugarss@5.0.1(postcss@8.5.33))(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.0))(vitest@5.1.2)
@@ -418,8 +418,8 @@ importers:
         specifier: ^1.65.1
         version: 1.65.1
       '@rspack/cli':
-        specifier: ^2.3.3
-        version: 2.3.3(@rspack/core@2.3.7(@swc/helpers@0.5.24))
+        specifier: ^2.3.7
+        version: 2.3.7(@rspack/core@2.3.7(@swc/helpers@0.5.24))
       '@rspack/core':
         specifier: ^2.3.7
         version: 2.3.7(@swc/helpers@0.5.24)
@@ -4375,8 +4375,8 @@ packages:
   '@rspack/binding@2.3.7':
     resolution: {integrity: sha512-lMHhmXZ56jQrnEw+Kp9HAJh10B93e+40faL+k6oVCzA8g1kqL/HpI1IzyAZBm8rXM3xXbVIlaDjafqmS9FB2vQ==}
 
-  '@rspack/cli@2.3.3':
-    resolution: {integrity: sha512-9JmGVKBbeS0OAZyS+OlcHDVVCO0fCSAkrQmCOweXDlVaqOw4C/b0BT0YZG95bUa3BOht98dbGGIwqBrm4//ipQ==}
+  '@rspack/cli@2.3.7':
+    resolution: {integrity: sha512-vYXXwzSuAWEjAhNPTuYqRb/LIXP7tntAcHiBSmoq2I5VNGR22EaWzOqC1xdm4a+xnkNwBVyTBiyHVM2Ot1ASLA==}
     hasBin: true
     peerDependencies:
       '@rspack/core': ^2.3.0-0
@@ -13909,7 +13909,7 @@ snapshots:
       - vite
       - vitest
 
-  '@nx/rspack@24.1.1(f6047774cf696efff3d81c1f6835e167)':
+  '@nx/rspack@24.1.1(dea7d7e9648ae6de7ae455986f0d0e65)':
     dependencies:
       '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.22(@swc/helpers@0.5.24))(typescript@6.0.3))
       '@nx/js': 24.1.1(@babel/traverse@7.29.14(supports-color@7.2.0))(@swc-node/register@1.12.1(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/cli@0.8.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(chokidar@5.0.0)(supports-color@7.2.0))(@swc/core@1.16.22(@swc/helpers@0.5.24))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/types@0.1.28)(supports-color@7.2.0)(typescript@6.0.3))(@swc/core@1.16.22(@swc/helpers@0.5.24))(typescript@6.0.3))(supports-color@7.2.0)(typescript@6.0.3)
@@ -13936,7 +13936,7 @@ snapshots:
       webpack: 5.112.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33)(sharp@0.35.6(@types/node@26.6.6))
       webpack-node-externals: 3.0.0
     optionalDependencies:
-      '@rspack/cli': 2.3.3(@rspack/core@2.3.7(@swc/helpers@0.5.24))
+      '@rspack/cli': 2.3.7(@rspack/core@2.3.7(@swc/helpers@0.5.24))
       '@rspack/core': 2.3.7(@swc/helpers@0.5.24)
     transitivePeerDependencies:
       - '@babel/traverse'
@@ -14345,7 +14345,7 @@ snapshots:
       '@rspack/binding-win32-ia32-msvc': 2.3.7
       '@rspack/binding-win32-x64-msvc': 2.3.7
 
-  '@rspack/cli@2.3.3(@rspack/core@2.3.7(@swc/helpers@0.5.24))':
+  '@rspack/cli@2.3.7(@rspack/core@2.3.7(@swc/helpers@0.5.24))':
     dependencies:
       '@rspack/core': 2.3.7(@swc/helpers@0.5.24)
 

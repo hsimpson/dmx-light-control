@@ -38,7 +38,7 @@
     "@nx/vitest": "^24.1.1",
     "@nx/web": "24.1.1",
     "@playwright/test": "^1.65.1",
-    "@rspack/cli": "^2.3.3",
+    "@rspack/cli": "^2.3.7",
     "@rspack/core": "^2.3.7",
     "@swc-node/register": "~1.12.1",
     "@swc/cli": "~0.8.2",
