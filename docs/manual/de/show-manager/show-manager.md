@@ -136,7 +136,7 @@ Nutzen Sie **Abspielen**, **Pause** und **Stopp** oben rechts. Die Zeiten zeigen
   - **Ausblenden beim Stopp** gilt weiterhin, und Shutter-, Strobe- und andere Werte, die weder Dimmer noch Farbe sind, bleiben, bis ein Clip den Kanal setzt oder die Show stoppt. Manuelle Werte und Fader bleiben, wie sie sind.
   - [Audio-Trigger](../virtual-console/audio-trigger.md) bleiben eingeschaltet und können während der Show wieder Funktionen starten.
 - Läuft eine Funktion schon, wenn ihr Clip beginnt, etwa über eine Konsolentaste, bleibt sie der Konsole überlassen: Die Show startet sie weder neu noch beendet sie sie.
-- Ein [Globaler Tap](../virtual-console/global-tap.md) schaltet auch die Funktionen weiter, die eine Show abspielt.
+- Ein [Globaler Tap](../virtual-console/global-tap.md) schaltet auch die Funktionen weiter, die eine Show abspielt. Zwischen den Taps behalten sie das Timing der Show, auch wenn das getappte Tempo bleibt.
 
 Um eine Show aus der virtuellen Konsole zu starten, nutzen Sie das Steuerelement [Show](../virtual-console/show-control.md).
 

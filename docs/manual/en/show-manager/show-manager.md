@@ -136,7 +136,7 @@ Use **Play**, **Pause** and **Stop** at the top right. The times show the elapse
   - **Fade out on stop** still applies, and shutter, strobe and other values that are not dimmer or colour stay until a clip sets the channel or the show stops. Manual values and faders stay as they are.
   - [Audio triggers](../virtual-console/audio-trigger.md) stay switched on and can start functions again during the show.
 - A function that is already running when its clip begins, for example from a console button, is left to the console: the show neither restarts nor stops it.
-- A [Global tap](../virtual-console/global-tap.md) also steps the functions a show is running.
+- A [Global tap](../virtual-console/global-tap.md) also steps the functions a show is running. Between taps they keep the show's timing, even while the tapped tempo stays.
 
 To start a show from the virtual console, use the [Show](../virtual-console/show-control.md) control.
 
