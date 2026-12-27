@@ -1472,7 +1472,7 @@ describe('VirtualConsolePlaybackService global tap', () => {
 
     vi.advanceTimersByTime(5000);
     press();
-    expect(taps.at(-1)).toEqual({ gapMs: 500, timing: { fadeIn: 0, hold: 250, fadeOut: 250 } });
+    expect(taps.at(-1)).toEqual({ gapMs: 500, held: true, timing: { fadeIn: 0, hold: 250, fadeOut: 250 } });
     expect(tempos).toEqual([120]);
 
     vi.advanceTimersByTime(400);
@@ -1499,6 +1499,21 @@ describe('VirtualConsolePlaybackService global tap', () => {
     vi.advanceTimersByTime(300);
     built.press();
     expect(built.taps.at(-1)).toEqual({});
+  });
+
+  it('GIVEN a bouncing pad WHEN presses come under 200 ms apart THEN they never set a tempo', async () => {
+    const { tempos, press } = await buildTap();
+
+    press();
+    vi.advanceTimersByTime(10);
+    press();
+    expect(tempos).toEqual([]);
+
+    vi.advanceTimersByTime(490);
+    press();
+    vi.advanceTimersByTime(199);
+    press();
+    expect(tempos).toEqual([120]);
   });
 
   it('GIVEN a press WHEN released before 1 s THEN the tempo stays', async () => {

@@ -60,8 +60,11 @@ The tempo is not saved. It is also cleared when you open another project, delete
 - **Follow beat** (the default for new controls): each step's **Fade in (%)**, **Hold (%)** and **Fade out (%)** are a share of the time between your taps (default 0, 40 and 60). Together they can be at most 100 %. Tapping at 120 BPM, 500 ms apart, the defaults give a hold of 200 ms and a fade out of 300 ms.
 - **From sequence**: each step keeps the fade in, hold and fade out set in the sequence.
 
+With **From sequence**, a step whose fade in is longer than a beat is moved on before it reaches its values. A sequence with only one step keeps its own timing between taps.
+
 How the time between taps is measured:
 
+- Taps less than 200 ms apart (above 300 BPM) step the sequences but do not change the tempo.
 - It is the middle value of the last 4 gaps between taps, so one uneven tap does not change it.
 - The first tap, when no tempo is known yet, uses the sequence's own timing.
 - A changed timing applies from the next tap after you save.

@@ -119,7 +119,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.step(payload.functionPublicId, payload.timing);
     });
     this.eventEmitter.on('function.tap', payload => {
-      this.tap(payload.timing, payload.gapMs);
+      this.tap(payload.timing, payload.gapMs, payload.held);
     });
     this.eventEmitter.on('function.tapCleared', () => {
       this.clearTempo();
@@ -205,7 +205,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       ownTempo,
       ...(stepped
         ? { stepped: { beats: stepBeats, beatAt: Date.now(), from } }
-        : { tapped: ownTempo ? undefined : this.firstTempoStep(from) }),
+        : { tapped: this.followsTempo(sequence, ownTempo) ? this.firstTempoStep(from) : undefined }),
       lastValues: [],
       lastIndex: 0,
     });
@@ -252,8 +252,10 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
    * One tap for every running function: beat-driven ones play their next beat step, free-running ones jump to their
    * next step now. A known gap (`gapMs`) then keeps stepping the free-running ones until the tempo is cleared.
    */
-  public tap(timing?: StepTiming, gapMs?: number): void {
+  public tap(timing?: StepTiming, gapMs?: number, held = false): void {
     const now = Date.now();
+    // Functions that ignore the held tempo must not be timed by it either.
+    const measured = held ? {} : { timing, gapMs };
     if (gapMs !== undefined) {
       this.tapTempo = { gapMs, beatAt: now, timing };
     }
@@ -262,7 +264,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
         continue;
       }
       if (runner.stepped) {
-        this.step(functionPublicId, timing);
+        this.step(functionPublicId, measured.timing);
+      } else if (runner.ownTempo) {
+        this.tapFreeRunner(runner, now, measured.timing, measured.gapMs);
       } else {
         this.tapFreeRunner(runner, now, timing, gapMs);
       }
@@ -372,6 +376,11 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  /** Without tempo timing, a one-step look has nothing to step: each beat would only restart its fade. */
+  private followsTempo(sequence: SequenceProperties, ownTempo: boolean): boolean {
+    return !ownTempo && (sequence.steps.length > 1 || this.tapTempo?.timing !== undefined);
+  }
+
   /** A function started during a held tempo joins its beat; with less than half a gap left, the one after. */
   private firstTempoStep(from: SequenceChannelValue[]): TappedStep | undefined {
     if (!this.tapTempo) {
@@ -386,7 +395,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   /** Moves on from a tap tempo step that is over: to the next beat's step, or back to the sequence's own timing. */
   private endTappedStep(runner: Runner, { index, until }: TappedStep, now: number): void {
-    if (this.tapTempo && !runner.ownTempo) {
+    if (this.tapTempo && this.followsTempo(runner.sequence, runner.ownTempo)) {
       const { gapMs, timing } = this.tapTempo;
       // The latest beat, not now: the ticker's delay would add up. Beats missed by a stalled process are skipped.
       const at = until + Math.floor((now - until) / gapMs) * gapMs;

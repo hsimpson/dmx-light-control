@@ -1077,6 +1077,30 @@ describe('FunctionPlaybackService', () => {
       expect(universe.getFrame()[4]).toBe(10);
     });
 
+    it('GIVEN a held tempo without timing WHEN a static look fades in slowly THEN it reaches its value on time', async () => {
+      const { service, functions, universe } = build();
+      functions.findOneByPublicId.mockResolvedValue(fadingRow(0, 3000));
+      service.tap(undefined, 500);
+      await service.start(FUNCTION_ID);
+
+      vi.advanceTimersByTime(1500);
+      expect(universe.getFrame()[1]).toBe(100);
+      vi.advanceTimersByTime(1500);
+      expect(universe.getFrame()[1]).toBe(200);
+    });
+
+    it('GIVEN a function with its own tempo WHEN a tap only carries the held gap THEN its step plays at its own length', async () => {
+      const { service, functions, universe, listeners } = build();
+      functions.findOneByPublicId.mockResolvedValue(threeStepRow());
+      await service.start(FUNCTION_ID, false, 0, undefined, true);
+
+      listeners.get('function.tap')?.({ gapMs: 200, timing: TIMING, held: true } as never);
+      vi.advanceTimersByTime(975);
+      expect(universe.getFrame()[4]).toBe(20);
+      vi.advanceTimersByTime(25);
+      expect(universe.getFrame()[4]).toBe(30);
+    });
+
     it('GIVEN a single shot WHEN the tempo runs it to the end THEN its last step plays out and it stops', async () => {
       const { service, level } = await startedThreeSteps(SequenceRunOrder.SingleShot);
 

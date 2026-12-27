@@ -20,9 +20,9 @@ export type FunctionEvents = {
   'function.step': { functionPublicId: string; timing?: { fadeIn: number; hold: number; fadeOut: number } };
   /**
    * One tap for every running function; `timing` (ms) replaces the tapped step's own. `gapMs` is the tap tempo, which
-   * keeps stepping them until `function.tapCleared`.
+   * keeps stepping them until `function.tapCleared`; `held` marks a gap from earlier taps, which this one did not measure.
    */
-  'function.tap': { timing?: { fadeIn: number; hold: number; fadeOut: number }; gapMs?: number };
+  'function.tap': { timing?: { fadeIn: number; hold: number; fadeOut: number }; gapMs?: number; held?: boolean };
   /** Ends the held tap tempo: functions go back to their own timing from their next step. */
   'function.tapCleared': undefined;
   /** Global crossfade time (ms) for every step without tempo timing of its own; 0 brings back each step's own. */

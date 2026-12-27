@@ -60,8 +60,11 @@ Das Tempo wird nicht gespeichert. Es wird auch gelöscht, wenn Sie ein anderes P
 - **Dem Beat folgen** (Standard für neue Steuerelemente): **Einblenden (%)**, **Halten (%)** und **Ausblenden (%)** jedes Schritts sind ein Anteil der Zeit zwischen Ihren Taps (Standard 0, 40 und 60). Zusammen sind höchstens 100 % möglich. Bei 120 BPM, also 500 ms zwischen den Taps, ergeben die Standardwerte 200 ms Halten und 300 ms Ausblenden.
 - **Aus der Sequenz**: Jeder Schritt behält das Einblenden, Halten und Ausblenden aus der Sequenz.
 
+Mit **Aus der Sequenz** wird ein Schritt, dessen Einblenden länger als ein Beat dauert, weitergeschaltet, bevor er seine Werte erreicht. Eine Sequenz mit nur einem Schritt behält zwischen den Taps ihr eigenes Timing.
+
 So wird die Zeit zwischen den Taps gemessen:
 
+- Taps im Abstand von weniger als 200 ms (über 300 BPM) schalten die Sequenzen weiter, ändern aber das Tempo nicht.
 - Sie ist der mittlere Wert der letzten 4 Abstände zwischen Taps. Ein ungleichmäßiger Tap ändert sie also nicht.
 - Der erste Tap, wenn noch kein Tempo bekannt ist, verwendet das Timing der Sequenz.
 - Ein geändertes Timing gilt nach dem Speichern ab dem nächsten Tap.

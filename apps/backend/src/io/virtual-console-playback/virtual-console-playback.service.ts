@@ -35,6 +35,8 @@ const PERCENT = 100;
 const BPM_TIMEOUT_MS = 2000;
 /** Holding a global tap this long clears the tapped tempo. */
 const TAP_CLEAR_HOLD_MS = 1000;
+/** Closer presses (above 300 BPM) are a bouncing pad: held, their tempo would strobe until cleared. */
+const MIN_TAP_GAP_MS = 200;
 const MS_PER_MINUTE = 60_000;
 const FADE_TICK_MS = 25;
 
@@ -72,6 +74,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private readonly audioInputs = new Map<string, number>();
   /** One tempo for every global tap control: tapping on screen and on a pad counts as the same beat. */
   private tapTempo = new BeatTempo();
+  private lastTapAt = -Infinity;
   /** Gap of the tapped tempo; kept after the last tap until it is cleared. */
   private heldGapMs: number | undefined;
   private tapBpm: number | null = null;
@@ -451,14 +454,23 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     if (value <= 0 || wasPressed) return;
     this.startTapHold(control.id);
     // The first tap after a pause measures no gap: it only sets the beat of the held tempo again.
-    this.heldGapMs = this.tapTempo.push(Date.now()) ?? this.heldGapMs;
+    const measuredGapMs = this.measureTap(Date.now());
+    this.heldGapMs = measuredGapMs ?? this.heldGapMs;
     const gapMs = this.heldGapMs;
     const timing = stepTiming(control.tapTiming, gapMs);
     this.eventEmitter.emit('function.tap', {
       ...(gapMs === undefined ? {} : { gapMs }),
+      ...(gapMs !== undefined && measuredGapMs === undefined ? { held: true } : {}),
       ...(timing ? { timing } : {}),
     });
     this.updateTapBpm();
+  }
+
+  private measureTap(now: number): number | undefined {
+    const gapMs = now - this.lastTapAt;
+    if (gapMs >= 0 && gapMs < MIN_TAP_GAP_MS) return undefined;
+    this.lastTapAt = now;
+    return this.tapTempo.push(now);
   }
 
   private startTapHold(controlId: string): void {
