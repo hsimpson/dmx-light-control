@@ -18,7 +18,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 /** Every test function plays on this DMX channel. */
 const CHANNEL = 7;
 
-type Emitted = { event: string; functionPublicId?: string; stepped?: boolean; beats?: number };
+type Emitted = { event: string; functionPublicId?: string; stepped?: boolean; beats?: number; ownTempo?: boolean };
 
 /** Stands in for the sound card: the test pulls buffers the way the device would. */
 type FakeOutput = Pick<AudioOutputService, 'openHandle' | 'setSource' | 'listOutputs' | 'sync' | 'onModuleDestroy'> & {
@@ -660,7 +660,11 @@ describe('Show playback', () => {
     events.emit('show.stop');
     await run(50);
 
-    expect(ofKind('function.start').map(entry => entry.functionPublicId)).toEqual([chase, wash]);
+    // Only the show's own clips are exempt from a tapped tempo.
+    expect(ofKind('function.start').map(entry => [entry.functionPublicId, entry.ownTempo])).toEqual([
+      [chase, true],
+      [wash, undefined],
+    ]);
     expect(runningIds()).toEqual([wash]);
     events.emit('function.stop', { functionPublicId: wash });
   });

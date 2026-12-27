@@ -25,8 +25,21 @@ import { ProjectRepository } from '@/projects/repositories/project.repository';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
 const TICK_MS = 25;
-/** A tapped step holds this many tap gaps before the sequence free-runs again: a slightly late tap still counts. */
+/** With `ownTempo`, a tapped step holds this many gaps before free-running again: a slightly late tap still counts. */
 const TAP_OVERDUE_GAPS = 1.5;
+
+type TappedStep = {
+  index: number;
+  at: number;
+  until: number;
+  from: SequenceChannelValue[];
+  timing?: StepOverride;
+  /** Played by the held tempo rather than by a tap. */
+  automatic: boolean;
+};
+
+/** The tempo held after tapping; `beatAt` is any one of its beats. */
+type TapTempo = { gapMs: number; beatAt: number; timing?: StepTiming };
 
 type Runner = {
   sequence: SequenceProperties;
@@ -35,8 +48,10 @@ type Runner = {
   start: SequenceStart;
   /** Set when beats drive the steps instead of their timing. */
   stepped?: { beats: number; beatAt: number; from: SequenceChannelValue[]; timing?: StepOverride };
-  /** Set while a tapped step of a free-running sequence plays; its timing runs again `until` then. */
-  tapped?: { index: number; at: number; until: number; from: SequenceChannelValue[]; timing?: StepOverride };
+  /** Set while a step of the tap tempo plays; `until` then the next one follows, or its own timing without a tempo. */
+  tapped?: TappedStep;
+  /** Ignores the held tap tempo: only real taps step it. */
+  ownTempo: boolean;
   lastValues: SequenceChannelValue[];
   /** Raw index of the step playing now. */
   lastIndex: number;
@@ -75,6 +90,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   /** Project whose patch sets the LTP channels; held values belong to it. */
   private projectPublicId: string | null = null;
   private patchLoads = 0;
+  private tapTempo: TapTempo | undefined;
   private showStatus: ShowPlaybackStatus = 'stopped';
   private readonly logger = new Logger(FunctionPlaybackService.name);
 
@@ -88,7 +104,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public onModuleInit(): void {
     this.eventEmitter.on('function.start', payload => {
-      void this.start(payload.functionPublicId, payload.stepped, payload.beats, payload.sourceId);
+      void this.start(payload.functionPublicId, payload.stepped, payload.beats, payload.sourceId, payload.ownTempo);
     });
     this.eventEmitter.on('function.source', ({ functionPublicId, sourceId }) => {
       this.setSource(functionPublicId, sourceId);
@@ -104,6 +120,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     });
     this.eventEmitter.on('function.tap', payload => {
       this.tap(payload.timing, payload.gapMs);
+    });
+    this.eventEmitter.on('function.tapCleared', () => {
+      this.clearTempo();
     });
     this.eventEmitter.on('function.fadeTime', ({ ms }) => {
       this.setFadeTime(ms);
@@ -147,7 +166,13 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     return [...this.runners.keys()].sort();
   }
 
-  public async start(functionPublicId: string, stepped = false, beats = 0, sourceId?: string): Promise<void> {
+  public async start(
+    functionPublicId: string,
+    stepped = false,
+    beats = 0,
+    sourceId?: string,
+    ownTempo = false,
+  ): Promise<void> {
     this.resume([functionPublicId]);
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
@@ -177,7 +202,10 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       sequence,
       startedAt: Date.now(),
       start: { index: 0, from },
-      ...(stepped ? { stepped: { beats: stepBeats, beatAt: Date.now(), from } } : {}),
+      ownTempo,
+      ...(stepped
+        ? { stepped: { beats: stepBeats, beatAt: Date.now(), from } }
+        : { tapped: ownTempo ? undefined : this.firstTempoStep(from) }),
       lastValues: [],
       lastIndex: 0,
     });
@@ -222,29 +250,28 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * One tap for every running function: beat-driven ones play their next beat step, free-running ones jump to their
-   * next step now and free-run again once the next tap is overdue (`gapMs`) or, with no gap known, the step played out.
+   * next step now. A known gap (`gapMs`) then keeps stepping the free-running ones until the tempo is cleared.
    */
   public tap(timing?: StepTiming, gapMs?: number): void {
     const now = Date.now();
+    if (gapMs !== undefined) {
+      this.tapTempo = { gapMs, beatAt: now, timing };
+    }
     for (const [functionPublicId, runner] of this.runners) {
       if (this.paused.has(functionPublicId)) {
         continue;
       }
       if (runner.stepped) {
         this.step(functionPublicId, timing);
-        continue;
+      } else {
+        this.tapFreeRunner(runner, now, timing, gapMs);
       }
-      const index = runner.lastIndex + 1;
-      const { runOrder, steps } = runner.sequence;
-      if (runOrder === SequenceRunOrder.SingleShot && index >= steps.length) {
-        continue;
-      }
-      const stepTiming = timing ?? this.crossfade();
-      const holdMs =
-        gapMs === undefined ? stepDurationAt(runner.sequence, index, stepTiming) : gapMs * TAP_OVERDUE_GAPS;
-      runner.tapped = { index, at: now, until: now + holdMs, from: runner.lastValues, timing: stepTiming };
     }
     this.tick();
+  }
+
+  public clearTempo(): void {
+    this.tapTempo = undefined;
   }
 
   /** Free runners replay their current step from the output now, so a turned knob never jumps mid-step. */
@@ -320,6 +347,62 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     this.settleHandovers();
     this.stopTickerWhenIdle();
+  }
+
+  private tapFreeRunner(runner: Runner, now: number, timing?: StepTiming, gapMs?: number): void {
+    const index = runner.lastIndex + 1;
+    if (isLastStep(runner.sequence, runner.lastIndex)) {
+      return;
+    }
+    // The held tempo was just ahead of this tap: a second step for the same beat would skip one.
+    if (gapMs !== undefined && runner.tapped?.automatic && now - runner.tapped.at < gapMs / 2) {
+      runner.tapped.until = now + gapMs;
+      return;
+    }
+    const stepTiming = timing ?? this.crossfade();
+    const ownMs = stepDurationAt(runner.sequence, index, stepTiming);
+    const tapMs = gapMs === undefined ? ownMs : gapMs * (runner.ownTempo ? TAP_OVERDUE_GAPS : 1);
+    runner.tapped = {
+      index,
+      at: now,
+      until: now + tapMs,
+      from: runner.lastValues,
+      timing: stepTiming,
+      automatic: false,
+    };
+  }
+
+  /** A function started during a held tempo joins its beat; with less than half a gap left, the one after. */
+  private firstTempoStep(from: SequenceChannelValue[]): TappedStep | undefined {
+    if (!this.tapTempo) {
+      return undefined;
+    }
+    const { gapMs, beatAt, timing } = this.tapTempo;
+    const now = Date.now();
+    const leftMs = gapMs - ((now - beatAt) % gapMs);
+    const until = now + (leftMs < gapMs / 2 ? leftMs + gapMs : leftMs);
+    return { index: 0, at: now, until, from, timing: timing ?? this.crossfade(), automatic: true };
+  }
+
+  /** Moves on from a tap tempo step that is over: to the next beat's step, or back to the sequence's own timing. */
+  private endTappedStep(runner: Runner, { index, until }: TappedStep, now: number): void {
+    if (this.tapTempo && !runner.ownTempo) {
+      const { gapMs, timing } = this.tapTempo;
+      // The latest beat, not now: the ticker's delay would add up. Beats missed by a stalled process are skipped.
+      const at = until + Math.floor((now - until) / gapMs) * gapMs;
+      runner.tapped = {
+        index: index + 1,
+        at,
+        until: at + gapMs,
+        from: runner.lastValues,
+        timing: timing ?? this.crossfade(),
+        automatic: true,
+      };
+      return;
+    }
+    runner.start = { index: index + 1, from: runner.lastValues };
+    runner.startedAt = until;
+    runner.tapped = undefined;
   }
 
   /** Makes the function follow that control's level, or play at full level without one. A start applies it once loaded. */
@@ -511,15 +594,13 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
       return steppedFrame(runner.sequence, beats, now - beatAt, from, timing);
     }
     // A single shot's last tapped step plays out in full: there is no next step to hand back to.
-    if (runner.tapped && (now < runner.tapped.until || isLastStep(runner.sequence, runner.tapped.index))) {
+    if (runner.tapped && now >= runner.tapped.until && !isLastStep(runner.sequence, runner.tapped.index)) {
+      this.endTappedStep(runner, runner.tapped, now);
+    }
+    if (runner.tapped) {
       const { index, at, from, timing } = runner.tapped;
       runner.lastIndex = index;
       return steppedFrame(runner.sequence, index + 1, now - at, from, timing);
-    }
-    if (runner.tapped) {
-      runner.start = { index: runner.tapped.index + 1, from: runner.lastValues };
-      runner.startedAt = runner.tapped.until;
-      runner.tapped = undefined;
     }
     const frame = sequenceFrame(runner.sequence, now - runner.startedAt, runner.start, this.crossfade());
     runner.lastIndex = frame.index;

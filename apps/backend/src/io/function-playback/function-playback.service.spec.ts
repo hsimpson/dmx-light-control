@@ -941,16 +941,151 @@ describe('FunctionPlaybackService', () => {
       expect(universe.getFrame()[4]).toBe(20);
     });
 
-    it('GIVEN a tap gap WHEN no next tap comes THEN the step holds until the tap is overdue, then free-runs', async () => {
-      const { service, functions, universe } = build();
-      functions.findOneByPublicId.mockResolvedValue(threeStepRow());
-      await service.start(FUNCTION_ID);
+    const TIMING = { fadeIn: 0, hold: 200, fadeOut: 0 };
 
-      service.tap({ fadeIn: 0, hold: 100, fadeOut: 0 }, 200);
+    async function startedThreeSteps(runOrder = SequenceRunOrder.Loop) {
+      const rig = build();
+      rig.functions.findOneByPublicId.mockResolvedValue(threeStepRow(runOrder));
+      await rig.service.start(FUNCTION_ID);
+      return { ...rig, level: () => rig.universe.getFrame()[4] };
+    }
+
+    /** The tempo is tapped before the function starts, `beforeStartMs` into the running beat. */
+    async function startedDuringTempo(beforeStartMs: number, ownTempo = false) {
+      const rig = build();
+      rig.functions.findOneByPublicId.mockResolvedValue(threeStepRow());
+      rig.service.tap(TIMING, 200);
+      vi.advanceTimersByTime(beforeStartMs);
+      await rig.service.start(FUNCTION_ID, false, 0, undefined, ownTempo);
+      return { ...rig, level: () => rig.universe.getFrame()[4] };
+    }
+
+    it('GIVEN a tap gap WHEN no further tap comes THEN it keeps stepping at the tempo', async () => {
+      const { service, level } = await startedThreeSteps();
+
+      service.tap(TIMING, 200);
+      expect(level()).toBe(20);
+      vi.advanceTimersByTime(200);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(200);
+      expect(level()).toBe(10);
+    });
+
+    it('GIVEN a held tempo WHEN a tap comes just after an automatic step THEN it only re-times the beat', async () => {
+      const { service, level } = await startedThreeSteps();
+      service.tap(TIMING, 200);
+      vi.advanceTimersByTime(225);
+
+      service.tap(TIMING, 200);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(175);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(10);
+    });
+
+    it('GIVEN a held tempo WHEN a tap comes just before the beat THEN it steps once', async () => {
+      const { service, level } = await startedThreeSteps();
+      service.tap(TIMING, 200);
+      vi.advanceTimersByTime(175);
+
+      service.tap(TIMING, 200);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(175);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(10);
+    });
+
+    it('GIVEN a held tempo WHEN the clock jumps over many beats THEN it steps once and stays on the beat', async () => {
+      const { service, level } = await startedThreeSteps();
+      service.tap(TIMING, 200);
+
+      vi.setSystemTime(Date.now() + 10_000);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(125);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(10);
+    });
+
+    it('GIVEN a held tempo WHEN a function starts early in a beat THEN it steps on the next beat', async () => {
+      const { level } = await startedDuringTempo(50);
+
+      vi.advanceTimersByTime(125);
+      expect(level()).toBe(10);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(20);
+    });
+
+    it('GIVEN a held tempo WHEN a function starts late in a beat THEN its first step lasts until the beat after', async () => {
+      const { level } = await startedDuringTempo(150);
+
+      vi.advanceTimersByTime(225);
+      expect(level()).toBe(10);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(20);
+    });
+
+    it('GIVEN a held tempo WHEN cleared THEN it goes back to its own timing from the next step', async () => {
+      const { service, level, listeners } = await startedThreeSteps();
+      service.tap(TIMING, 200);
+
+      listeners.get('function.tapCleared')?.(undefined as never);
+      vi.advanceTimersByTime(200);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(975);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(25);
+      expect(level()).toBe(10);
+    });
+
+    it('GIVEN a function with its own tempo WHEN tapped THEN it hands back once the next tap is overdue', async () => {
+      const { service, functions, universe, listeners } = build();
+      functions.findOneByPublicId.mockResolvedValue(threeStepRow());
+      listeners.get('function.start')?.({ functionPublicId: FUNCTION_ID, ownTempo: true } as never);
+      await vi.advanceTimersByTimeAsync(0);
+
+      service.tap(TIMING, 200);
       vi.advanceTimersByTime(275);
       expect(universe.getFrame()[4]).toBe(20);
       vi.advanceTimersByTime(50);
       expect(universe.getFrame()[4]).toBe(30);
+      vi.advanceTimersByTime(900);
+      expect(universe.getFrame()[4]).toBe(30);
+    });
+
+    it('GIVEN a held tempo WHEN a function with its own tempo starts THEN it plays its own timing', async () => {
+      const { level } = await startedDuringTempo(50, true);
+
+      vi.advanceTimersByTime(900);
+
+      expect(level()).toBe(10);
+    });
+
+    it('GIVEN a held tempo WHEN a beat-driven function runs THEN only real taps step it', async () => {
+      const { service, functions, universe } = build();
+      functions.findOneByPublicId.mockResolvedValue(threeStepRow());
+      await service.start(FUNCTION_ID, true);
+
+      service.tap(TIMING, 200);
+      vi.advanceTimersByTime(1000);
+
+      expect(universe.getFrame()[4]).toBe(10);
+    });
+
+    it('GIVEN a single shot WHEN the tempo runs it to the end THEN its last step plays out and it stops', async () => {
+      const { service, level } = await startedThreeSteps(SequenceRunOrder.SingleShot);
+
+      service.tap(TIMING, 200);
+      vi.advanceTimersByTime(375);
+      expect(level()).toBe(30);
+      vi.advanceTimersByTime(25);
+
+      expect(service.runningIds()).toEqual([]);
     });
 
     it('GIVEN repeated taps WHEN each arrives THEN each plays the following step', async () => {
