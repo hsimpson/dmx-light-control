@@ -11,4 +11,3 @@
   - Show Buttons -> Layout anpassen
   - Alles Stopp? -> Ja
   - Audio Trigger
-  - Tap-Button mit BPM anzeigen und den Wert halten
