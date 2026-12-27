@@ -262,4 +262,80 @@ describe('DmxUniverseService', () => {
       expect(applied).toEqual([{ channel: SHUTTER, value: 47 }]);
     });
   });
+
+  describe('master levels', () => {
+    const DIMMER = 1;
+    const SHUTTER = 4;
+    const universeWithPatch = (): DmxUniverseService => {
+      const universe = new DmxUniverseService();
+      universe.setLtpChannels([SHUTTER]);
+      universe.setIntensityChannels([DIMMER]);
+      return universe;
+    };
+    const levels = (universe: DmxUniverseService) => [universe.getFrame()[DIMMER], universe.getFrame()[SHUTTER]];
+
+    it('GIVEN a manual level WHEN the grandmaster moves THEN only the intensity channel follows and comes back', () => {
+      const universe = universeWithPatch();
+      universe.apply([
+        { channel: DIMMER, value: 200 },
+        { channel: SHUTTER, value: 200 },
+      ]);
+
+      expect(universe.setGrandMaster(0.5)).toEqual([{ channel: DIMMER, value: 100 }]);
+      expect(levels(universe)).toEqual([100, 200]);
+      expect(universe.setGrandMaster(1)).toEqual([{ channel: DIMMER, value: 200 }]);
+    });
+
+    it('GIVEN a dimmed function layer WHEN merged with a manual level THEN the highest scaled value wins', () => {
+      const universe = universeWithPatch();
+      universe.setLayer('fn', [
+        { channel: DIMMER, value: 200 },
+        { channel: SHUTTER, value: 47 },
+      ]);
+      universe.setLayerLevel('fn', 0.5);
+      expect(levels(universe)).toEqual([100, 47]);
+
+      universe.apply([{ channel: DIMMER, value: 120 }]);
+
+      expect(levels(universe)).toEqual([120, 47]);
+    });
+
+    it('GIVEN a dimmed layer and a grandmaster WHEN merged THEN both multiply', () => {
+      const universe = universeWithPatch();
+      universe.setLayer('fn', [{ channel: DIMMER, value: 200 }]);
+      universe.setLayerLevel('fn', 0.5);
+      universe.setGrandMaster(0.5);
+
+      expect(universe.getFrame()[DIMMER]).toBe(50);
+    });
+
+    it('GIVEN a layer level WHEN the layer is written later or again after a clear THEN it still applies', () => {
+      const universe = universeWithPatch();
+      universe.setLayerLevel('fn', 0.5);
+      universe.setLayer('fn', [{ channel: DIMMER, value: 200 }]);
+      expect(universe.getFrame()[DIMMER]).toBe(100);
+
+      universe.clearLayer('fn');
+      universe.setLayer('fn', [{ channel: DIMMER, value: 100 }]);
+
+      expect(universe.getFrame()[DIMMER]).toBe(50);
+    });
+
+    it('GIVEN masters WHEN the stage is read for a fade THEN it is what a layer of that level must play', () => {
+      const universe = universeWithPatch();
+      universe.setLayer('fn', [
+        { channel: DIMMER, value: 200 },
+        { channel: SHUTTER, value: 47 },
+      ]);
+      universe.setGrandMaster(0.5);
+      expect(universe.stage(1)[0]).toBe(200);
+
+      universe.setLayerLevel('fn', 0.5);
+
+      expect(universe.stage(0.5)[DIMMER - 1]).toBe(200);
+      expect(universe.stage(0.5)[SHUTTER - 1]).toBe(47);
+      expect(universe.stage(0.1)[DIMMER - 1]).toBe(255);
+      expect(universe.stage(0)[DIMMER - 1]).toBe(100);
+    });
+  });
 });

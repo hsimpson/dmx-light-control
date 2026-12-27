@@ -49,4 +49,17 @@ describe('DmxSendService', () => {
     expect(warn).toHaveBeenCalledTimes(4);
     expect(universe.getFrame()[5]).toBe(128);
   });
+
+  it('GIVEN lit intensity channels WHEN the grandmaster changes THEN the deltas are published, and nothing if it stays', () => {
+    const { service, eventEmitterMock, universe } = build();
+    service.onModuleInit();
+    universe.setIntensityChannels([5]);
+    universe.apply([{ channel: 5, value: 200 }]);
+    const listener = eventEmitterMock.on.mock.calls.find(([event]) => event === 'dmx.grandMaster')?.[1];
+
+    listener?.({ level: 0.5 });
+    listener?.({ level: 0.5 });
+
+    expect(eventEmitterMock.emit.mock.calls).toEqual([['dmx.channelValues', [{ channel: 5, value: 100 }]]]);
+  });
 });

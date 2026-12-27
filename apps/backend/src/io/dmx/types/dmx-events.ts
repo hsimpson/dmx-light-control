@@ -5,4 +5,6 @@ export type DmxEvents = {
   'dmx.channelValues': DmxValue[];
   /** Request to write the manual layer. DmxSendService applies this and emits dmx.channelValues. */
   'dmx.manualValues': DmxValue[];
+  /** Scales every intensity channel of the output, 0 to 1. DmxSendService applies it and emits dmx.channelValues. */
+  'dmx.grandMaster': { level: number };
 };

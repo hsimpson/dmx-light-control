@@ -66,6 +66,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
   private readonly handovers = new Set<string>();
   /** Functions frozen by a paused show, with the fade time their picture was made with. */
   private readonly paused = new Map<string, { at: number; fadeMs: number }>();
+  /** Console control that last started a function; kept after the stop, as its fade still follows the control. */
+  private readonly sources = new Map<string, string>();
+  private sourceLevels: ReadonlyMap<string, number> = new Map();
   private timer: ReturnType<typeof setInterval> | undefined;
   /** Global crossfade time; 0 leaves each step its own timing. */
   private fadeMs = 0;
@@ -85,7 +88,13 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public onModuleInit(): void {
     this.eventEmitter.on('function.start', payload => {
-      void this.start(payload.functionPublicId, payload.stepped, payload.beats);
+      void this.start(payload.functionPublicId, payload.stepped, payload.beats, payload.sourceId);
+    });
+    this.eventEmitter.on('function.source', ({ functionPublicId, sourceId }) => {
+      this.setSource(functionPublicId, sourceId);
+    });
+    this.eventEmitter.on('function.sourceLevels', ({ levels }) => {
+      this.setSourceLevels(levels);
     });
     this.eventEmitter.on('function.step', payload => {
       this.step(payload.functionPublicId, payload.timing);
@@ -135,13 +144,14 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     return [...this.runners.keys()].sort();
   }
 
-  public async start(functionPublicId: string, stepped = false, beats = 0): Promise<void> {
+  public async start(functionPublicId: string, stepped = false, beats = 0, sourceId?: string): Promise<void> {
     this.resume([functionPublicId]);
     const startToken = Symbol(functionPublicId);
     this.pendingStarts.set(functionPublicId, startToken);
     this.handovers.delete(functionPublicId);
+    const level = this.setSource(functionPublicId, sourceId);
     // Taken before loading: a clip ending in the same show tick must still count as the output it fades in from.
-    const stage = this.universe.snapshot();
+    const stage = this.universe.stage(level);
     const row = await this.functions.findOneByPublicId(functionPublicId);
     const { sequence, intensity } = row ? await this.playable(row) : {};
     if (this.pendingStarts.get(functionPublicId) !== startToken) {
@@ -175,6 +185,27 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     this.settleHandovers();
     this.emitState();
+  }
+
+  private setSource(functionPublicId: string, sourceId: string | undefined): number {
+    if (sourceId === undefined) {
+      this.sources.delete(functionPublicId);
+    } else {
+      this.sources.set(functionPublicId, sourceId);
+    }
+    const level = this.sourceLevels.get(sourceId ?? '') ?? 1;
+    this.applyDeltas(this.universe.setLayerLevel(functionPublicId, level));
+    return level;
+  }
+
+  private setSourceLevels(levels: Record<string, number>): void {
+    this.sourceLevels = new Map(Object.entries(levels));
+    this.applyDeltas(
+      [...this.sources].flatMap(([functionPublicId, sourceId]) => {
+        const level = this.sourceLevels.get(sourceId);
+        return level === undefined ? [] : this.universe.setLayerLevel(functionPublicId, level);
+      }),
+    );
   }
 
   /** Plays the next step of a beat-driven function at once, with `timing` instead of the step's own when given. */
@@ -338,7 +369,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (load !== this.patchLoads) {
       return;
     }
-    this.applyDeltas(this.universe.setLtpChannels(ltpChannelsOf(project?.projectFixtures ?? [])));
+    const fixtures = project?.projectFixtures ?? [];
+    this.applyDeltas(this.universe.setIntensityChannels(intensityChannelsOf(fixtures)));
+    this.applyDeltas(this.universe.setLtpChannels(ltpChannelsOf(fixtures)));
   }
 
   /** Only the change to stopped counts: every DMX client connect asks for the state and gets `stopped` again. */
