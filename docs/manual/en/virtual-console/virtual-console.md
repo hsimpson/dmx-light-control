@@ -82,6 +82,7 @@ The **Add control** list in the **Console** panel has these controls:
 | **Audio triggers** | Lets sound drive channels and functions, see [Audio triggers](audio-trigger.md).                           |
 | **Global tap**     | Taps the tempo for all running functions, see [Global tap](global-tap.md).                                 |
 | **Global fade**    | Sets one fade time for every step, see [Global fade](global-fade.md).                                      |
+| **Master dimmer**  | Dims the whole rig or the lights of its frame, see [Master dimmer](master-dimmer.md).                      |
 | **Show**           | Plays a show, see [Show](show-control.md).                                                                 |
 
 Drag an entry onto the canvas, or onto a frame to place it inside. The new control is selected, so you can set it up at once.

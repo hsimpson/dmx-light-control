@@ -82,6 +82,7 @@ Die Liste **Steuerelement hinzufügen** im Bereich **Konsole** enthält diese St
 | **Audio-Trigger**     | Lässt Ton Kanäle und Funktionen steuern, siehe [Audio-Trigger](audio-trigger.md).                                         |
 | **Globaler Tap**      | Tappt das Tempo für alle laufenden Funktionen, siehe [Globaler Tap](global-tap.md).                                       |
 | **Globale Fade-Zeit** | Legt eine Fade-Zeit für jeden Schritt fest, siehe [Globale Fade-Zeit](global-fade.md).                                    |
+| **Master-Dimmer**     | Dimmt alle Lichter oder die seines Rahmens, siehe [Master-Dimmer](master-dimmer.md).                                      |
 | **Show**              | Spielt eine Show ab, siehe [Show](show-control.md).                                                                       |
 
 Ziehen Sie einen Eintrag auf den Canvas oder auf einen Rahmen, um ihn darin zu platzieren. Das neue Steuerelement ist ausgewählt, Sie können es also gleich einrichten.

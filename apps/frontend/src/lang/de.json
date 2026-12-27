@@ -303,7 +303,7 @@
   "ProjectDetail.virtualConsole.label": "Beschriftung",
   "ProjectDetail.virtualConsole.lowerLimit": "Untergrenze",
   "ProjectDetail.virtualConsole.masterMode": "Modus",
-  "ProjectDetail.virtualConsole.masterModeDescription": "Grandmaster dimmt alle Lichter, Submaster nur, was sein Frame steuert",
+  "ProjectDetail.virtualConsole.masterModeDescription": "Grandmaster dimmt alle Lichter, Submaster nur, was sein Rahmen steuert",
   "ProjectDetail.virtualConsole.masterModeGrandmaster": "Grandmaster",
   "ProjectDetail.virtualConsole.masterModeSubmaster": "Submaster",
   "ProjectDetail.virtualConsole.midiDevices": "MIDI-Controller",

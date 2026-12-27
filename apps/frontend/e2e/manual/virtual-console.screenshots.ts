@@ -474,7 +474,7 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
     });
 
     test('midi binding', async ({ page }) => {
-      await page.setViewportSize({ width: 1500, height: 1500 });
+      await page.setViewportSize({ width: 1500, height: 2000 });
       await page.goto(`/${locale}/project/${demoProject.publicId}/console`);
       await page.getByTestId(`virtual-console-control-${CHASE_ID}`).click();
       const properties = page.getByTestId('virtual-console-split').locator(':scope > :last-child');
