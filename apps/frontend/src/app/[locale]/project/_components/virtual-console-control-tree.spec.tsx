@@ -1,12 +1,50 @@
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
-import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { dmxStore, resetDmxStore } from '@/lib/dmx/dmx-store';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { Profiler } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import VirtualConsoleControlTree from './virtual-console-control-tree';
 import { createControl, VIRTUAL_CONSOLE_RESIZE_HANDLES } from './virtual-console-document';
 
 const noop = () => undefined;
 
 describe('VirtualConsoleControlTree', () => {
+  afterEach(() => {
+    resetDmxStore();
+  });
+
+  it('GIVEN many controls WHEN the backend reports a slider value THEN only that slider renders again', () => {
+    const slider = { ...createControl('slider', 0, 0), id: 'slider-1', label: 'Dimmer' };
+    const button = { ...createControl('button', 0, 0), id: 'btn-1', label: 'Go' };
+    const onRender = vi.fn();
+    const tree = (id: string, control: typeof slider) => (
+      <Profiler id={id} onRender={onRender}>
+        <VirtualConsoleControlTree
+          controls={[control]}
+          mode="play"
+          selectedControlId={null}
+          onMovePointerDown={noop}
+          onResizePointerDown={noop}
+          onSelectControl={noop}
+        />
+      </Profiler>
+    );
+    renderWithProviders(
+      <>
+        {tree('slider', slider)}
+        {tree('button', button)}
+      </>,
+    );
+    onRender.mockClear();
+
+    act(() => {
+      dmxStore.getState().setControlValues({ 'slider-1': 80 });
+    });
+
+    expect(screen.getByRole('slider', { name: 'Dimmer' })).toHaveAttribute('aria-valuenow', '80');
+    expect(onRender.mock.calls.map(([id]: unknown[]) => id)).not.toContain('button');
+  });
+
   it('shows eight resize handles on a selected control in edit mode', () => {
     const control = { ...createControl('button', 10, 10), id: 'btn-1', label: 'Go' };
     renderWithProviders(

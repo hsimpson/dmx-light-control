@@ -48,7 +48,9 @@ const SliderControl = ({
   const min = percentage ? 0 : lowerLimit;
   const max = percentage ? 100 : upperLimit;
   const [uncontrolledValue, setUncontrolledValue] = useState(min);
-  const value = controlledValue ?? uncontrolledValue;
+  // While dragging, the handle follows the pointer: the controlled value only arrives after a backend round trip.
+  const [dragValue, setDragValue] = useState<number | null>(null);
+  const value = dragValue ?? controlledValue ?? uncontrolledValue;
   const valueRef = useRef(value);
   useEffect(() => {
     valueRef.current = value;
@@ -74,52 +76,39 @@ const SliderControl = ({
   const handleOffset = `clamp(0px, calc(${ratio} * (100% - ${HANDLE_SIZE_PX}px)), calc(100% - ${HANDLE_SIZE_PX}px))`;
   const fillColor = control.foregroundColor ?? '#4dabf7';
   const fontStyle = controlFontStyle(control);
-  const railRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
 
-  const applyPointer = useCallback(
-    (clientX: number, clientY: number) => {
-      const rail = railRef.current;
-      if (!rail) {
-        return;
-      }
-      commitValue(valueFromPointer(clientX, clientY, rail.getBoundingClientRect(), isVertical, min, max));
-    },
-    [commitValue, isVertical, max, min],
-  );
+  const dragTo = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const next = valueFromPointer(event.clientX, event.clientY, rect, isVertical, min, max);
+    if (draggingRef.current && next === valueRef.current) {
+      return;
+    }
+    draggingRef.current = true;
+    setDragValue(next);
+    commitValue(next);
+  };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (mode !== 'play') {
       return;
     }
     event.preventDefault();
-    draggingRef.current = true;
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    applyPointer(event.clientX, event.clientY);
-
-    const onWindowMove = (moveEvent: PointerEvent) => {
-      applyPointer(moveEvent.clientX, moveEvent.clientY);
-    };
-    const onWindowUp = () => {
-      draggingRef.current = false;
-      window.removeEventListener('pointermove', onWindowMove);
-      window.removeEventListener('pointerup', onWindowUp);
-    };
-    window.addEventListener('pointermove', onWindowMove);
-    window.addEventListener('pointerup', onWindowUp);
+    dragTo(event);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) {
-      return;
+    if (draggingRef.current) {
+      dragTo(event);
     }
-    applyPointer(event.clientX, event.clientY);
   };
 
   const endPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
     draggingRef.current = false;
+    setDragValue(null);
     if (typeof event.currentTarget.releasePointerCapture === 'function') {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -172,7 +161,6 @@ const SliderControl = ({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}
-        ref={railRef}
       >
         <div className={classes.groove}>
           <div

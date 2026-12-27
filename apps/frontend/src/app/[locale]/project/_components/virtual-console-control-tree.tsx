@@ -6,7 +6,10 @@ import FrameControl from '@/app/[locale]/project/_components/virtual-console-con
 import ResizeHandles from '@/app/[locale]/project/_components/virtual-console-controls/resize-handles';
 import ShowControl from '@/app/[locale]/project/_components/virtual-console-controls/show-control';
 import SliderControl from '@/app/[locale]/project/_components/virtual-console-controls/slider-control';
-import type { VirtualConsoleControlMode } from '@/app/[locale]/project/_components/virtual-console-controls/virtual-console-control-properties';
+import type {
+  VirtualConsoleControlMode,
+  VirtualConsoleControlProperties,
+} from '@/app/[locale]/project/_components/virtual-console-controls/virtual-console-control-properties';
 import {
   findControl,
   type VirtualConsoleControl,
@@ -31,6 +34,12 @@ type VirtualConsoleControlTreeProperties = {
   onPlayValue?: (control: VirtualConsoleControl, value: number) => void;
 };
 
+/** Subscribes to its own value only: the backend sends all control values on every slider move. */
+const LiveSliderControl = (properties: VirtualConsoleControlProperties) => {
+  const value = useDmxStore(state => state.controlValues[properties.control.id]);
+  return <SliderControl {...properties} value={value} />;
+};
+
 const VirtualConsoleControlTree = ({
   controls,
   mode,
@@ -42,7 +51,6 @@ const VirtualConsoleControlTree = ({
   onResizePointerDown,
   onPlayValue,
 }: VirtualConsoleControlTreeProperties) => {
-  const controlValues = useDmxStore(state => state.controlValues);
   return (
     <>
       {controls.map(control => {
@@ -97,11 +105,10 @@ const VirtualConsoleControlTree = ({
               </FrameControl>
             ) : null}
             {control.type === 'slider' || control.type === 'globalFade' ? (
-              <SliderControl
+              <LiveSliderControl
                 control={control}
                 mode={mode}
                 selected={selected}
-                value={controlValues[control.id]}
                 onPlayValue={value => {
                   onPlayValue?.(control, value);
                 }}

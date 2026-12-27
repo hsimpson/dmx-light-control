@@ -311,6 +311,43 @@ describe('virtual console controls', () => {
     expect(screen.getByTestId('virtual-console-slider-value')).toHaveTextContent('255');
   });
 
+  it('GIVEN a backend that has not answered yet WHEN the slider is dragged THEN it follows the pointer and sends each value once', () => {
+    const onPlayValue = vi.fn();
+    const control = { ...createControl('slider', 0, 0), label: 'Dimmer' };
+    const { rerender } = renderWithProviders(
+      <SliderControl control={control} mode="play" value={0} onPlayValue={onPlayValue} />,
+    );
+    const rail = screen.getByTestId('virtual-console-slider-rail');
+    mockRailRect(rail, { top: 0, left: 0, width: 40, height: 100 });
+
+    fireEvent.pointerDown(rail, { clientX: 20, clientY: 50, pointerId: 1 });
+    fireEvent.pointerMove(rail, { clientX: 20, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(rail, { clientX: 25, clientY: 0, pointerId: 1 });
+    expect(onPlayValue.mock.calls).toEqual([[128], [255]]);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '255');
+
+    rerender(<SliderControl control={control} mode="play" value={128} onPlayValue={onPlayValue} />);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '255');
+
+    fireEvent.pointerUp(rail, { pointerId: 1 });
+    rerender(<SliderControl control={control} mode="play" value={40} onPlayValue={onPlayValue} />);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '40');
+  });
+
+  it('GIVEN a cancelled drag WHEN the pointer moves on THEN the slider stays where it is', () => {
+    const onPlayValue = vi.fn();
+    const control = { ...createControl('slider', 0, 0), label: 'Dimmer' };
+    renderWithProviders(<SliderControl control={control} mode="play" onPlayValue={onPlayValue} />);
+    const rail = screen.getByTestId('virtual-console-slider-rail');
+    mockRailRect(rail, { top: 0, left: 0, width: 40, height: 100 });
+
+    fireEvent.pointerDown(rail, { clientX: 20, clientY: 0, pointerId: 1 });
+    fireEvent.pointerCancel(rail, { pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 20, clientY: 100, pointerId: 1 });
+
+    expect(onPlayValue.mock.calls).toEqual([[255]]);
+  });
+
   it('does not press a button in edit mode', () => {
     const control = { ...createControl('button', 0, 0), label: 'Go' };
     renderWithProviders(<ButtonControl control={control} mode="edit" selected />);
