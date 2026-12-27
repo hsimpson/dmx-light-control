@@ -166,6 +166,10 @@ const VirtualConsoleSidebar = ({
             label={t({ id: 'ProjectDetail.virtualConsole.control.globalFade', defaultMessage: 'Global fade' })}
           />
           <PaletteItem
+            type="masterDimmer"
+            label={t({ id: 'ProjectDetail.virtualConsole.control.masterDimmer', defaultMessage: 'Master dimmer' })}
+          />
+          <PaletteItem
             type="show"
             label={t({ id: 'ProjectDetail.virtualConsole.control.show', defaultMessage: 'Show' })}
           />
@@ -264,6 +268,7 @@ const DEFAULT_FOREGROUND: Partial<Record<VirtualConsoleControl['type'], string>>
   audioTriggers: '#40c057',
   globalTap: '#ffffff',
   globalFade: '#fab005',
+  masterDimmer: '#ffd43b',
   show: '#ffffff',
 };
 
@@ -425,7 +430,7 @@ const ControlFields = ({
           }}
         />
       ) : null}
-      {control.type === 'slider' || control.type === 'globalFade' ? (
+      {control.type === 'slider' || control.type === 'globalFade' || control.type === 'masterDimmer' ? (
         <Select
           allowDeselect={false}
           data={[
@@ -453,6 +458,32 @@ const ControlFields = ({
           showPublicId={control.showPublicId}
           onChange={showPublicId => {
             onPatch({ showPublicId });
+          }}
+        />
+      ) : null}
+      {control.type === 'masterDimmer' ? (
+        <Select
+          allowDeselect={false}
+          data={[
+            {
+              value: 'grandmaster',
+              label: t({ id: 'ProjectDetail.virtualConsole.masterModeGrandmaster', defaultMessage: 'Grandmaster' }),
+            },
+            {
+              value: 'submaster',
+              label: t({ id: 'ProjectDetail.virtualConsole.masterModeSubmaster', defaultMessage: 'Submaster' }),
+            },
+          ]}
+          label={t({ id: 'ProjectDetail.virtualConsole.masterMode', defaultMessage: 'Mode' })}
+          description={t({
+            id: 'ProjectDetail.virtualConsole.masterModeDescription',
+            defaultMessage: 'Grandmaster dims all lights, Submaster only what its frame controls',
+          })}
+          value={control.masterMode ?? 'grandmaster'}
+          onChange={value => {
+            if (value === 'grandmaster' || value === 'submaster') {
+              onPatch({ masterMode: value });
+            }
           }}
         />
       ) : null}

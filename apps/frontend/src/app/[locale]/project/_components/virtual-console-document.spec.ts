@@ -593,6 +593,36 @@ describe('global fade time', () => {
   });
 });
 
+describe('master dimmer', () => {
+  it('GIVEN a new master dimmer WHEN created THEN it is a vertical grandmaster fader', () => {
+    expect(createControl('masterDimmer', 0, 0)).toMatchObject({
+      type: 'masterDimmer',
+      width: 64,
+      height: 200,
+      label: 'Master',
+      backgroundColor: '#25262b',
+      foregroundColor: '#ffd43b',
+      orientation: 'vertical',
+      masterMode: 'grandmaster',
+    });
+  });
+
+  it.each(['grandmaster', 'submaster', undefined] as const)(
+    'GIVEN a master dimmer with mode %s WHEN turned into input THEN type and mode are kept',
+    masterMode => {
+      const document = createDefaultVirtualConsoleDocument();
+      const page = document.pages[0];
+      if (!page) throw new Error('default page missing');
+      const control = { ...createControl('masterDimmer', 0, 0), masterMode };
+
+      const input = virtualConsoleDocumentToInput({ ...document, pages: [{ ...page, controls: [control] }] });
+
+      expect(input.pages[0]?.controls[0]?.type).toBe('masterDimmer');
+      expect(input.pages[0]?.controls[0]?.masterMode).toBe(masterMode);
+    },
+  );
+});
+
 describe('show control', () => {
   it('GIVEN a show control with a show WHEN turned into input THEN it keeps its type and show', () => {
     const control = { ...createControl('show', 10, 20), showPublicId: 'show-1' };

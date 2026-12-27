@@ -42,12 +42,13 @@ const SliderControl = ({
   const { t } = useTranslation();
   const orientation = control.orientation ?? 'vertical';
   const fade = control.type === 'globalFade';
-  const percentage = control.valueType === 'percentage' || fade;
+  const master = control.type === 'masterDimmer';
+  const percentage = control.valueType === 'percentage' || fade || master;
   const lowerLimit = control.lowerLimit ?? 0;
   const upperLimit = control.upperLimit ?? 255;
   const min = percentage ? 0 : lowerLimit;
   const max = percentage ? 100 : upperLimit;
-  const [uncontrolledValue, setUncontrolledValue] = useState(min);
+  const [uncontrolledValue, setUncontrolledValue] = useState(master ? max : min);
   // While dragging, the handle follows the pointer: the controlled value only arrives after a backend round trip.
   const [dragValue, setDragValue] = useState<number | null>(null);
   const value = dragValue ?? controlledValue ?? uncontrolledValue;
