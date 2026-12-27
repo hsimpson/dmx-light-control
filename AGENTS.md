@@ -13,6 +13,7 @@ NestJS backend + Next.js frontend in Nx monorepo.
 - **Bias:** Caution over speed except truly trivial tasks.
 - **Prettier:** Before finishing, run Prettier on **every file you created or changed** (`pnpm exec prettier --write <paths>`; config `prettier.config.ts`). List paths with `git diff --name-only` (and `git diff --cached --name-only` if staged).
 - **Stop servers you start:** If you start `nx serve backend` or `nx dev frontend` / `nx start frontend` (or equivalent `next`/`node` processes on their ports), stop them when the task is done. Do not leave them running. Leave Postgres (`infra:db-start`) alone unless you started it outside `nx serve backend` and the user asked you to stop it.
+- **Specs and plans:** Superpowers specs and plans stay local in `docs/superpowers/` (git-ignored). Never commit them, also not with `git add -f`, even if a skill says to.
 - **Drizzle migrations:** Never generate with drizzle-kit’s random folder names (e.g. `rapid_beast`). Always ask the user for a new snake_case name first, then run `nx run backend:drizzle-generate -- --name <name>`.
 
 ## Commands
