@@ -10,6 +10,5 @@
   - FadeOut Time -> Ja
   - Show Buttons -> Layout anpassen
   - Alles Stopp? -> Ja
-  - Master Dimmer nötig? -> Ja
   - Audio Trigger
   - Tap-Button mit BPM anzeigen und den Wert halten
