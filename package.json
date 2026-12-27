@@ -99,7 +99,7 @@
     "@audio/decode": "4.2.0",
     "@dnd-kit/helpers": "^0.5.4",
     "@dnd-kit/react": "^0.5.4",
-    "@fastify/multipart": "^10.1.9",
+    "@fastify/multipart": "^10.1.10",
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.7",
     "@graphql-typed-document-node/core": "^3.2.0",
