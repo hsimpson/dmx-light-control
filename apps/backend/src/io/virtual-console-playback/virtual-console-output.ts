@@ -59,6 +59,8 @@ export const fadeLevel = ({ from, to, at, ms }: LevelFade, now: number): number 
   now >= at + ms ? to : Math.round(from + ((to - from) * (now - at)) / ms);
 
 type ChannelContribution = {
+  /** The control whose submaster level dims it. */
+  controlId: string;
   channels: Set<number>;
   value: number;
 };
@@ -66,6 +68,27 @@ type ChannelContribution = {
 /** Remembers each control's level so releasing a button falls back to the highest level still held (HTP). */
 export class VirtualConsoleOutput {
   private readonly contributions = new Map<string, ChannelContribution>();
+  /** Contribution that wrote a channel directly last; missing when the channel shows the highest held level. */
+  private readonly writers = new Map<number, string>();
+  private intensity: ReadonlySet<number> = new Set();
+  private levels: ReadonlyMap<string, number> = new Map();
+
+  public setIntensityChannels(channels: ReadonlySet<number>): void {
+    this.intensity = channels;
+  }
+
+  /** Submaster level (0 to 1) per control; returns the channels of controls whose level changed. */
+  public setLevels(levels: ReadonlyMap<string, number>): DmxValue[] {
+    const previous = this.levels;
+    this.levels = levels;
+    const changed = [...this.contributions.values()].filter(
+      ({ controlId }) => (previous.get(controlId) ?? 1) !== (levels.get(controlId) ?? 1),
+    );
+    const channels = new Set(changed.flatMap(contribution => [...contribution.channels]));
+    return [...channels]
+      .filter(channel => this.intensity.has(channel))
+      .map(channel => ({ channel, value: this.currentLevel(channel) }));
+  }
 
   public apply(control: VirtualConsoleControl, rawValue: number, fixtures: readonly VirtualConsoleBoundFixture[]) {
     const updates = dmxChannelUpdates(control, rawValue, fixtures);
@@ -74,13 +97,10 @@ export class VirtualConsoleOutput {
       this.contributions.delete(control.id);
       return [];
     }
-    this.contributions.set(control.id, {
-      channels: new Set(updates.map(update => update.channel)),
-      value: first.value,
-    });
-    return control.type === 'button' && updates.every(update => update.value === 0)
-      ? updates.map(update => ({ channel: update.channel, value: this.heldLevel(update.channel) }))
-      : updates;
+    const channels = new Set(updates.map(update => update.channel));
+    this.contributions.set(control.id, { controlId: control.id, channels, value: first.value });
+    const released = control.type === 'button' && first.value === 0;
+    return this.write(channels, released ? undefined : control.id);
   }
 
   /** Highest-takes-precedence level per bound channel after `key` contributes `value` (0 withdraws it). */
@@ -89,23 +109,39 @@ export class VirtualConsoleOutput {
     bindings: readonly VirtualConsoleChannelBinding[],
     value: number,
     fixtures: readonly VirtualConsoleBoundFixture[],
+    controlId = key,
   ): DmxValue[] {
-    const channels = bindings.flatMap(binding => resolveBindingChannel(binding, fixtures) ?? []);
-    if (value > 0 && channels.length > 0) {
-      this.contributions.set(key, { channels: new Set(channels), value });
+    const channels = new Set(bindings.flatMap(binding => resolveBindingChannel(binding, fixtures) ?? []));
+    if (value > 0 && channels.size > 0) {
+      this.contributions.set(key, { controlId, channels, value });
     } else {
       this.contributions.delete(key);
     }
-    return channels.map(channel => ({ channel, value: this.heldLevel(channel) }));
+    return this.write(channels);
+  }
+
+  private write(channels: ReadonlySet<number>, writer?: string): DmxValue[] {
+    return [...channels].map(channel => {
+      if (writer === undefined) {
+        this.writers.delete(channel);
+      } else {
+        this.writers.set(channel, writer);
+      }
+      return { channel, value: this.currentLevel(channel) };
+    });
+  }
+
+  private currentLevel(channel: number): number {
+    const writer = this.contributions.get(this.writers.get(channel) ?? '');
+    return writer ? this.scaled(channel, writer) : this.heldLevel(channel);
   }
 
   private heldLevel(channel: number): number {
-    let level = 0;
-    for (const contribution of this.contributions.values()) {
-      if (contribution.channels.has(channel)) {
-        level = Math.max(level, contribution.value);
-      }
-    }
-    return level;
+    const held = [...this.contributions.values()].filter(({ channels }) => channels.has(channel));
+    return Math.max(0, ...held.map(contribution => this.scaled(channel, contribution)));
+  }
+
+  private scaled(channel: number, { controlId, value }: ChannelContribution): number {
+    return this.intensity.has(channel) ? Math.round(value * (this.levels.get(controlId) ?? 1)) : value;
   }
 }
