@@ -144,6 +144,10 @@ Switch on **Solo** to allow only one active button in the frame, for example for
 
 ![The settings of a frame with Solo switched on](images/console-frame-settings.png)
 
+An orange **Solo** badge in the title bar marks a solo frame, while you edit and while you play.
+
+![A solo frame with the Solo badge in its title bar](images/console-solo-frame.png)
+
 - Pressing the active button switches it off. Then no button is on.
 - A **Flash** button switches the others off too. They do not come back when you let go.
 - A function that both buttons use keeps running.

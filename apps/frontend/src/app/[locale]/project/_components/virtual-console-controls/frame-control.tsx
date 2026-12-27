@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from '@/lib/i18n/use-translation';
 import { frameHeaderHeight } from '../virtual-console-document';
 import { controlFontStyle } from '../virtual-console-fonts';
 import classes from './frame-control.module.css';
@@ -12,6 +13,7 @@ const FrameControl = ({
   liftOverflow = false,
   children,
 }: VirtualConsoleControlProperties) => {
+  const { t } = useTranslation();
   return (
     <div
       className={`${classes.frame}${selected ? ` ${classes.selected}` : ''}${dropTarget ? ` ${classes.dropTarget}` : ''}${liftOverflow ? ` ${classes.liftOverflow}` : ''}`}
@@ -27,7 +29,12 @@ const FrameControl = ({
         data-testid="virtual-console-frame-header"
         style={{ height: frameHeaderHeight(control), ...controlFontStyle(control) }}
       >
-        {control.label}
+        <span className={classes.label}>{control.label}</span>
+        {control.solo ? (
+          <span className={classes.soloBadge}>
+            {t({ id: 'ProjectDetail.virtualConsole.solo', defaultMessage: 'Solo' })}
+          </span>
+        ) : null}
       </div>
       <div className={classes.body} data-testid="virtual-console-frame-client">
         {children}

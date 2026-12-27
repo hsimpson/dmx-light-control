@@ -144,6 +144,10 @@ Schalten Sie **Solo** ein, damit in dem Rahmen nur ein Taster aktiv sein kann, z
 
 ![Die Einstellungen eines Rahmens mit eingeschaltetem Solo](images/console-frame-settings.png)
 
+Ein orangefarbenes Kennzeichen **Solo** in der Titelleiste markiert einen Solo-Rahmen, beim Bearbeiten und beim Spielen.
+
+![Ein Solo-Rahmen mit dem Kennzeichen Solo in der Titelleiste](images/console-solo-frame.png)
+
 - Ein Druck auf den aktiven Taster schaltet ihn aus. Dann ist kein Taster an.
 - Auch ein Taster im Modus **Flash** schaltet die anderen aus. Sie gehen nicht wieder an, wenn Sie loslassen.
 - Eine Funktion, die beide Taster verwenden, läuft weiter.

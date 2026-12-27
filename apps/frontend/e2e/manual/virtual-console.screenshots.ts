@@ -421,6 +421,10 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         properties.getByRole('textbox', { name: labels.borderColor, exact: true }),
         properties.getByText(labels.soloDescription, { exact: true }),
       ]);
+
+      const soloFrame = page.getByTestId(`virtual-console-control-${FRAME_ID}`);
+      await expect(soloFrame.getByText('Solo', { exact: true })).toBeVisible();
+      await shoot(page, imagePath(locale, 'console-solo-frame.png'), [soloFrame]);
     });
 
     test('channel button', async ({ page }) => {
