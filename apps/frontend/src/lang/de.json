@@ -369,6 +369,7 @@
   "ProjectFunction.cancel": "Abbrechen",
   "ProjectFunction.capture.clear": "Leeren",
   "ProjectFunction.capture.count": "{count, plural, one {# Kanal} other {# Kanäle}} erfasst",
+  "ProjectFunction.capture.dimmedWarning": "Das Erfassen ist aus, solange ein Grandmaster unter 100 % steht.",
   "ProjectFunction.capture.runningWarning": "Laufende Funktionen verändern ebenfalls erfasste Kanäle.",
   "ProjectFunction.capture.storeAsStep": "Als Schritt speichern",
   "ProjectFunction.capture.updateStep": "Schritt aktualisieren",

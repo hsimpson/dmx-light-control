@@ -144,6 +144,43 @@ describe('SequenceEditor', () => {
     expect(screen.getByText('0 channels captured')).toBeInTheDocument();
   });
 
+  it('captures nothing while a grandmaster is down, also not its own dimmed live values', async () => {
+    const { user } = renderWithProviders(
+      <SequenceEditor
+        fixtures={fixtures}
+        initial={initial()}
+        saving={false}
+        grandMasterIds={['grand']}
+        onSave={vi.fn()}
+        onLeave={vi.fn()}
+      />,
+    );
+    const notice = 'Capture is off while a Grandmaster is below 100%.';
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    act(() => {
+      dmxStore.getState().applyDelta([{ channel: 1, value: 180 }]);
+    });
+    act(() => {
+      dmxStore.getState().setControlValues({ grand: 50 });
+    });
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Store as step' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Update step' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    act(() => {
+      dmxStore.getState().applyDelta([{ channel: 1, value: 90 }]);
+    });
+    expect(screen.getByText('0 channels captured')).toBeInTheDocument();
+    act(() => {
+      dmxStore.getState().setControlValues({ grand: 100 });
+    });
+    act(() => {
+      dmxStore.getState().applyDelta([{ channel: 1, value: 200 }]);
+    });
+    expect(screen.getByText('1 channel captured')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Store as step' })).toBeEnabled();
+  });
+
   it('shows only the selected fixtures and adds more from the picker', async () => {
     const { user } = renderWithProviders(
       <SequenceEditor fixtures={fixtures} initial={initial()} saving={false} onSave={vi.fn()} onLeave={vi.fn()} />,

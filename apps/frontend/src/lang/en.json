@@ -369,6 +369,7 @@
   "ProjectFunction.cancel": "Cancel",
   "ProjectFunction.capture.clear": "Clear",
   "ProjectFunction.capture.count": "{count, plural, one {# channel} other {# channels}} captured",
+  "ProjectFunction.capture.dimmedWarning": "Capture is off while a Grandmaster is below 100%.",
   "ProjectFunction.capture.runningWarning": "Running functions also change captured channels.",
   "ProjectFunction.capture.storeAsStep": "Store as step",
   "ProjectFunction.capture.updateStep": "Update step",

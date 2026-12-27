@@ -21,7 +21,7 @@ import {
   type ProjectFunctionDraft,
 } from './project-function-mapping';
 import SequenceEditor from './sequence-editor';
-import { virtualConsoleBoundChannels } from './virtual-console-channel-output';
+import { grandMasterIds, virtualConsoleBoundChannels } from './virtual-console-channel-output';
 
 type SequenceEditorPageProperties = {
   projectPublicId: string;
@@ -40,6 +40,8 @@ const SequenceEditorPage = ({ projectPublicId, functionPublicId }: SequenceEdito
     () => virtualConsoleBoundChannels(project?.virtualConsole.pages, project?.projectFixtures ?? []),
     [project],
   );
+
+  const grandMasters = useMemo(() => grandMasterIds(project?.virtualConsole.pages), [project]);
 
   if (loading && !data) {
     return <Loading />;
@@ -93,6 +95,7 @@ const SequenceEditorPage = ({ projectPublicId, functionPublicId }: SequenceEdito
       initial={existing ? functionToDraft(existing, fixtures) : newFunctionDraft()}
       saving={adding || updating}
       consoleChannels={consoleChannels}
+      grandMasterIds={grandMasters}
       onSave={save}
       onLeave={() => {
         router.push(`/project/${projectPublicId}/functions`);
