@@ -197,6 +197,19 @@ describe('virtual console output', () => {
       expect(output.setLevels(levels)).toEqual([{ channel: 10, value: 40 }]);
     });
 
+    it('GIVEN a released button and a slider at 0 WHEN their submaster moves THEN light set elsewhere stays', () => {
+      const output = build();
+      const button = control('button', { channelBindings: [RED] });
+      const slider = control('slider', { channelBindings: [RED] });
+      output.apply(slider, 0, fixtures);
+      output.apply(button, 255, fixtures);
+      output.apply(button, 0, fixtures);
+
+      const levels = new Map([button, slider].map(({ id }): [string, number] => [id, 0.9]));
+
+      expect(output.setLevels(levels)).toEqual([]);
+    });
+
     it('GIVEN an audio bar WHEN the level of its control changes THEN the bar follows', () => {
       const output = build();
       output.applyLevel('audio:0', [RED], 200, fixtures, 'audio');

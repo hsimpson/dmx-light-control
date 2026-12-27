@@ -77,12 +77,12 @@ export class VirtualConsoleOutput {
     this.intensity = channels;
   }
 
-  /** Submaster level (0 to 1) per control; returns the channels of controls whose level changed. */
+  /** Submaster level (0 to 1) per control; returns the channels of lit controls whose level changed. */
   public setLevels(levels: ReadonlyMap<string, number>): DmxValue[] {
     const previous = this.levels;
     this.levels = levels;
     const changed = [...this.contributions.values()].filter(
-      ({ controlId }) => (previous.get(controlId) ?? 1) !== (levels.get(controlId) ?? 1),
+      ({ controlId, value }) => value > 0 && (previous.get(controlId) ?? 1) !== (levels.get(controlId) ?? 1),
     );
     const channels = new Set(changed.flatMap(contribution => [...contribution.channels]));
     return [...channels]
