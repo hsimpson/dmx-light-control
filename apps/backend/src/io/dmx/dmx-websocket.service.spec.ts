@@ -172,6 +172,20 @@ describe('DmxWebsocketService', () => {
     service.onModuleDestroy();
   });
 
+  it.each([128, null])('GIVEN a client WHEN the tap tempo is %s THEN it is broadcast', bpm => {
+    const eventEmitter = new AppEventEmitter(new EventEmitter2());
+    const service = new DmxWebsocketService(new DmxUniverseService(), eventEmitter);
+    service.onModuleInit();
+    const client = new FakeSocket();
+    handleDmxWebsocketConnection(client);
+    client.sent.length = 0;
+
+    eventEmitter.emit('virtualConsole.tapTempo', { bpm });
+
+    expect(client.sent).toEqual([JSON.stringify({ type: 'tapTempo', bpm })]);
+    service.onModuleDestroy();
+  });
+
   it('GIVEN clients WHEN control input and state flow THEN input is forwarded, state broadcast and held buttons released on close', () => {
     const listeners = new Map<string, (payload: unknown) => void>();
     const emitted: [string, unknown][] = [];

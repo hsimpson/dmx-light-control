@@ -33,6 +33,8 @@ const PERCENT = 100;
 
 /** In silence the last tempo is stale: show none once no beat came for this long. */
 const BPM_TIMEOUT_MS = 2000;
+/** Holding a global tap this long clears the tapped tempo. */
+const TAP_CLEAR_HOLD_MS = 1000;
 const MS_PER_MINUTE = 60_000;
 const FADE_TICK_MS = 25;
 
@@ -69,7 +71,12 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   /** Last raw input per audio, tap or show control, so a held key or turned knob acts only on its rising edge. */
   private readonly audioInputs = new Map<string, number>();
   /** One tempo for every global tap control: tapping on screen and on a pad counts as the same beat. */
-  private readonly tapTempo = new BeatTempo();
+  private tapTempo = new BeatTempo();
+  /** Gap of the tapped tempo; kept after the last tap until it is cleared. */
+  private heldGapMs: number | undefined;
+  private tapBpm: number | null = null;
+  /** The tap pressed now: held long enough, it clears the tempo. */
+  private tapHold: { controlId: string; timer: ReturnType<typeof setTimeout> } | undefined;
   /** Bars (`controlId:index`) currently above their max per function; the first starts it, the last stops it. */
   private readonly audioHolders = new Map<string, Set<string>>();
   /** Functions an audio bar started, so audio never stops one somebody else runs. */
@@ -115,6 +122,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     });
     this.eventEmitter.on('virtualConsole.state.request', () => {
       this.emitState();
+      this.emitTapTempo();
     });
     this.eventEmitter.on('function.state', ({ running }) => {
       // Only a running → stopped change ends ownership: a state sent while a start is still pending
@@ -132,6 +140,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   public onModuleDestroy(): void {
     this.fades.clear();
     this.stopFadeTimer();
+    clearTimeout(this.tapHold?.timer);
   }
 
   public async reload(projectPublicId: string | null): Promise<void> {
@@ -163,6 +172,10 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     if (!sameProject) {
       this.output = new VirtualConsoleOutput();
       this.setFadeTime(0);
+    }
+    // Without a tap control nothing could clear the tempo any more.
+    if (!sameProject || ![...controls.values()].some(({ type }) => type === 'globalTap')) {
+      this.clearTapTempo();
     }
     this.output.setIntensityChannels(intensityChannelsOf(project?.projectFixtures ?? []));
     this.openNewMasters();
@@ -434,13 +447,50 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     const wasPressed = (this.audioInputs.get(control.id) ?? 0) > 0;
     this.audioInputs.set(control.id, value);
     this.setValue(control, value > 0 ? DMX_MAX : 0);
+    if (value <= 0) this.cancelTapHold(control.id);
     if (value <= 0 || wasPressed) return;
-    const gapMs = this.tapTempo.push(Date.now());
+    this.startTapHold(control.id);
+    // The first tap after a pause measures no gap: it only sets the beat of the held tempo again.
+    this.heldGapMs = this.tapTempo.push(Date.now()) ?? this.heldGapMs;
+    const gapMs = this.heldGapMs;
     const timing = stepTiming(control.tapTiming, gapMs);
     this.eventEmitter.emit('function.tap', {
       ...(gapMs === undefined ? {} : { gapMs }),
       ...(timing ? { timing } : {}),
     });
+    this.updateTapBpm();
+  }
+
+  private startTapHold(controlId: string): void {
+    clearTimeout(this.tapHold?.timer);
+    const timer = setTimeout(() => {
+      this.clearTapTempo();
+    }, TAP_CLEAR_HOLD_MS);
+    this.tapHold = { controlId, timer };
+  }
+
+  private cancelTapHold(controlId: string): void {
+    if (this.tapHold?.controlId !== controlId) return;
+    clearTimeout(this.tapHold.timer);
+    this.tapHold = undefined;
+  }
+
+  private clearTapTempo(): void {
+    this.tapTempo = new BeatTempo();
+    this.heldGapMs = undefined;
+    this.eventEmitter.emit('function.tapCleared');
+    this.updateTapBpm();
+  }
+
+  private updateTapBpm(): void {
+    const bpm = this.heldGapMs === undefined ? null : Math.round(MS_PER_MINUTE / this.heldGapMs);
+    if (bpm === this.tapBpm) return;
+    this.tapBpm = bpm;
+    this.emitTapTempo();
+  }
+
+  private emitTapTempo(): void {
+    this.eventEmitter.emit('virtualConsole.tapTempo', { bpm: this.tapBpm });
   }
 
   private applyShowInput(control: VirtualConsoleControl, value: number): void {
@@ -603,6 +653,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     this.releaseAudio(control);
     // A release that arrives while the control is unloaded is dropped: forget the press, or the next one is swallowed.
     this.audioInputs.delete(control.id);
+    this.cancelTapHold(control.id);
     this.stopFunctions(this.functionsStartedBy(control));
     if (this.releaseFade(control) || controlToDmxValue(control, this.values.get(control.id) ?? 0) > 0) {
       // As DMX, so a percentage slider goes dark instead of back to its lowerLimit.
