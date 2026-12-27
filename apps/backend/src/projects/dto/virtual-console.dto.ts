@@ -15,6 +15,7 @@ import {
   VirtualConsoleAudioBarMode,
   VirtualConsoleButtonMode,
   VirtualConsoleControlTypeEnum,
+  VirtualConsoleMasterMode,
   VirtualConsoleSliderOrientation,
   VirtualConsoleSliderValueType,
 } from '@/projects/virtual-console';
@@ -357,6 +358,12 @@ export class VirtualConsoleControlDto {
   })
   public fadeMaxMs?: number;
 
+  @Field(() => VirtualConsoleMasterMode, {
+    nullable: true,
+    description: 'What a master dimmer scales: the whole output or its own frame. Null: grandmaster.',
+  })
+  public masterMode?: VirtualConsoleMasterMode;
+
   @Field(() => GraphQLUUID, { nullable: true, description: 'The show a show control plays' })
   public showPublicId?: string | null;
 }
@@ -599,6 +606,14 @@ export class VirtualConsoleControlInput {
   @IsOptional()
   @IsIn(VIRTUAL_CONSOLE_FADE_MAX_OPTIONS_MS)
   public fadeMaxMs?: number;
+
+  @Field(() => VirtualConsoleMasterMode, {
+    nullable: true,
+    description: 'What a master dimmer scales: the whole output or its own frame. Null: grandmaster.',
+  })
+  @IsOptional()
+  @IsEnum(VirtualConsoleMasterMode)
+  public masterMode?: VirtualConsoleMasterMode;
 
   @Field(() => GraphQLUUID, { nullable: true, description: 'The show a show control plays' })
   @IsOptional()

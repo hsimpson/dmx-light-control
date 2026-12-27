@@ -188,6 +188,7 @@ function assertControl(control: VirtualConsoleControl, ids: Set<string>, depth: 
   assertMidiBinding(control);
   assertAudioFieldsAllowed(control);
   assertSoloAllowed(control);
+  assertMasterModeAllowed(control);
 
   switch (control.type) {
     case VIRTUAL_CONSOLE_CONTROL_TYPE.Frame:
@@ -211,6 +212,9 @@ function assertControl(control: VirtualConsoleControl, ids: Set<string>, depth: 
     case VIRTUAL_CONSOLE_CONTROL_TYPE.Show:
       assertShowControl(control);
       break;
+    case VIRTUAL_CONSOLE_CONTROL_TYPE.MasterDimmer:
+      assertMasterDimmer(control);
+      break;
   }
 }
 
@@ -222,7 +226,8 @@ function assertControlType(type: string): asserts type is VirtualConsoleControlT
     type !== VIRTUAL_CONSOLE_CONTROL_TYPE.AudioTriggers &&
     type !== VIRTUAL_CONSOLE_CONTROL_TYPE.GlobalTap &&
     type !== VIRTUAL_CONSOLE_CONTROL_TYPE.GlobalFade &&
-    type !== VIRTUAL_CONSOLE_CONTROL_TYPE.Show
+    type !== VIRTUAL_CONSOLE_CONTROL_TYPE.Show &&
+    type !== VIRTUAL_CONSOLE_CONTROL_TYPE.MasterDimmer
   ) {
     throw new InvalidVirtualConsoleException(`Unknown virtual console control type ${type}.`);
   }
@@ -359,6 +364,18 @@ function assertShowControl(control: VirtualConsoleControl): void {
   const showPublicId = control.showPublicId ?? undefined;
   if (showPublicId !== undefined && !UUID_PATTERN.test(showPublicId)) {
     throw new InvalidVirtualConsoleException('Show control showPublicId must be a UUID.');
+  }
+}
+
+function assertMasterDimmer(control: VirtualConsoleControl): void {
+  assertNoChildren(control);
+  assertOrientation(control);
+  assertColor(control.foregroundColor, 'foregroundColor');
+}
+
+function assertMasterModeAllowed(control: VirtualConsoleControl): void {
+  if ((control.masterMode ?? undefined) !== undefined && control.type !== VIRTUAL_CONSOLE_CONTROL_TYPE.MasterDimmer) {
+    throw new InvalidVirtualConsoleException(`Control type ${control.type} cannot have a master mode.`);
   }
 }
 

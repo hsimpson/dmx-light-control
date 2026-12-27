@@ -1269,3 +1269,53 @@ describe('show control', () => {
     expect(keptOther?.showPublicId).toBe(otherShow);
   });
 });
+
+describe('master dimmer', () => {
+  const MASTER_ID = '99999999-9999-4999-8999-999999999999';
+  const masterDimmer = (overrides: Partial<VirtualConsoleControl> = {}): VirtualConsoleControl => ({
+    id: MASTER_ID,
+    type: VIRTUAL_CONSOLE_CONTROL_TYPE.MasterDimmer,
+    x: 0,
+    y: 0,
+    width: 64,
+    height: 200,
+    label: 'Master',
+    backgroundColor: '#25262b',
+    foregroundColor: '#ffd43b',
+    orientation: 'vertical',
+    masterMode: 'grandmaster',
+    ...overrides,
+  });
+  const validate = (control: VirtualConsoleControl) => () => {
+    assertValidVirtualConsole(validDocument({ pages: [{ id: PAGE_ID, name: 'Page 1', controls: [control] }] }));
+  };
+
+  it.each(['grandmaster', 'submaster', undefined] as const)(
+    'GIVEN a master dimmer with mode %s WHEN validated THEN it is accepted',
+    masterMode => {
+      expect(validate(masterDimmer({ masterMode }))).not.toThrow();
+    },
+  );
+
+  it('GIVEN a master dimmer with a MIDI input WHEN validated THEN it is accepted', () => {
+    expect(validate(masterDimmer({ midiEntryPublicId: BUTTON_ID }))).not.toThrow();
+  });
+
+  it.each<[string, Partial<VirtualConsoleControl>]>([
+    ['without an orientation', { orientation: undefined }],
+    ['with children', { children: [masterDimmer({ id: BUTTON_ID })] }],
+    [
+      'with a channel binding',
+      { channelBindings: [{ projectFixturePublicId: FRAME_ID, channelAssignmentPublicId: BUTTON_ID }] },
+    ],
+    ['with a function', { functionPublicIds: [BUTTON_ID] }],
+  ])('GIVEN a master dimmer %s WHEN validated THEN it is rejected', (_, overrides) => {
+    expect(validate(masterDimmer(overrides))).toThrow(InvalidVirtualConsoleException);
+  });
+
+  it('GIVEN a slider with a master mode WHEN validated THEN it is rejected', () => {
+    const slider = masterDimmer({ type: VIRTUAL_CONSOLE_CONTROL_TYPE.Slider, valueType: 'percentage' });
+
+    expect(validate(slider)).toThrow('master mode');
+  });
+});
