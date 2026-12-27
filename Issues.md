@@ -12,5 +12,4 @@
   - Alles Stopp? -> Ja
   - Master Dimmer nötig? -> Ja
   - Audio Trigger
-  - Soloframes markieren
   - Tap-Button mit BPM anzeigen und den Wert halten

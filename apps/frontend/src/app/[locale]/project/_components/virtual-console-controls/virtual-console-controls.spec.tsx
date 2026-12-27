@@ -33,6 +33,19 @@ describe('virtual console controls', () => {
     expect(screen.getByTestId('virtual-console-frame-client')).toBeInTheDocument();
   });
 
+  it.each(['edit', 'play'] as const)(
+    'GIVEN a solo and a normal frame WHEN shown in %s mode THEN only the solo frame is marked',
+    mode => {
+      const control = { ...createControl('frame', 0, 0), label: 'Group' };
+      const { rerender } = renderWithProviders(<FrameControl control={{ ...control, solo: true }} mode={mode} />);
+      expect(screen.getByTestId('virtual-console-frame-header')).toHaveTextContent('Group');
+      expect(screen.getByText('Solo')).toBeInTheDocument();
+
+      rerender(<FrameControl control={{ ...control, solo: false }} mode={mode} />);
+      expect(screen.queryByText('Solo')).not.toBeInTheDocument();
+    },
+  );
+
   it('renders a button label and disables the button in edit mode', () => {
     const control = { ...createControl('button', 0, 0), label: 'Go' };
     renderWithProviders(<ButtonControl control={control} mode="edit" />);
