@@ -298,6 +298,7 @@
   "ProjectDetail.virtualConsole.fullscreen": "Vollbild",
   "ProjectDetail.virtualConsole.function": "Funktion",
   "ProjectDetail.virtualConsole.functions": "Funktionen",
+  "ProjectDetail.virtualConsole.globalTap.holdToClear": "1 s halten, um das Tempo zu löschen",
   "ProjectDetail.virtualConsole.height": "Höhe",
   "ProjectDetail.virtualConsole.horizontal": "Horizontal",
   "ProjectDetail.virtualConsole.label": "Beschriftung",

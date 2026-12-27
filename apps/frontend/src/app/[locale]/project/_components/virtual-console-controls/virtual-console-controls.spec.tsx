@@ -52,6 +52,40 @@ describe('virtual console controls', () => {
     expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled();
   });
 
+  it.each(['edit', 'play'] as const)(
+    'GIVEN a global tap in %s mode WHEN a tempo is held THEN it shows the BPM',
+    mode => {
+      renderWithProviders(<ButtonControl control={createControl('globalTap', 0, 0)} mode={mode} />);
+      expect(screen.getByTestId('virtual-console-tap-bpm')).toHaveTextContent('– BPM');
+
+      act(() => {
+        dmxStore.getState().setTapBpm(128);
+      });
+
+      expect(screen.getByTestId('virtual-console-tap-bpm')).toHaveTextContent('128 BPM');
+    },
+  );
+
+  it('GIVEN a global tap WHEN hovered in play mode THEN a tooltip explains how to clear the tempo', async () => {
+    renderWithProviders(<ButtonControl control={createControl('globalTap', 0, 0)} mode="play" />);
+
+    fireEvent.mouseEnter(screen.getByTestId('virtual-console-button'));
+
+    expect(await screen.findByText('Hold for 1 s to clear the tempo')).toBeInTheDocument();
+  });
+
+  it('GIVEN a pressed button WHEN a long touch opens the context menu THEN it is suppressed, so the press goes on', () => {
+    renderWithProviders(<ButtonControl control={createControl('globalTap', 0, 0)} mode="play" />);
+
+    expect(fireEvent.contextMenu(screen.getByTestId('virtual-console-button'))).toBe(false);
+  });
+
+  it('GIVEN a plain button WHEN a tempo is held THEN it shows no BPM', () => {
+    dmxStore.getState().setTapBpm(128);
+    renderWithProviders(<ButtonControl control={createControl('button', 0, 0)} mode="play" />);
+    expect(screen.queryByTestId('virtual-console-tap-bpm')).not.toBeInTheDocument();
+  });
+
   it('GIVEN the backend control state WHEN it changes THEN the play-mode button shows it as pressed', () => {
     const control = { ...createControl('button', 0, 0), label: 'Go' };
     renderWithProviders(<ButtonControl control={control} mode="play" />);

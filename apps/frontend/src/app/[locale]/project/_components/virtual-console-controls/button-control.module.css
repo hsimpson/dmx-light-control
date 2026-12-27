@@ -4,6 +4,7 @@
   box-sizing: border-box;
   cursor: default;
   display: flex;
+  flex-direction: column;
   font-size: 0.8rem;
   font-weight: 600;
   height: 100%;
@@ -19,8 +20,15 @@
   overflow-wrap: anywhere;
 }
 
+.bpm {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .play {
   cursor: pointer;
+  -webkit-touch-callout: none;
   transition:
     box-shadow 80ms ease,
     filter 80ms ease,
