@@ -134,7 +134,16 @@ const VirtualConsoleControlTree = ({
                 }}
               />
             ) : null}
-            {control.type === 'show' ? <ShowControl control={control} mode={mode} selected={selected} /> : null}
+            {control.type === 'show' ? (
+              <ShowControl
+                control={control}
+                mode={mode}
+                selected={selected}
+                onPlayValue={value => {
+                  onPlayValue?.(control, value);
+                }}
+              />
+            ) : null}
             {mode === 'edit' && selected ? (
               <ResizeHandles
                 onResizePointerDown={(handle, event) => {

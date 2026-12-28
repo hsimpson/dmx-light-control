@@ -15,17 +15,16 @@ type ShowTransportProperties = {
   durationMs: number;
   /** Where Play starts, also shown as the position until then; without it a paused show resumes and a stopped one starts at the beginning. */
   startMs?: number;
-  /** The console fills its control and grows with it, seeks on its bar and lists the cues as buttons. */
+  /** The console has touch-sized controls, seeks on its bar and lists the cues as buttons. */
   layout?: 'editor' | 'console';
   /** Jump targets in the console layout; clicking one plays the show from there. */
   cues?: readonly ShowCue[];
 };
 
 const NO_CUES: readonly ShowCue[] = [];
-/** Console sizes follow the control's height (container query units); the editor keeps fixed sizes. */
-const CONSOLE_BUTTON_SIZE = 'clamp(28px, 22cqh, 64px)';
+const CONSOLE_BUTTON_SIZE = 48;
 const CONSOLE_ICON_SIZE = '55%';
-const CONSOLE_FONT_SIZE = 'clamp(0.8rem, 9cqh, 1.6rem)';
+const CONSOLE_FONT_SIZE = '1.25rem';
 const SEEK_STEP_MS = 1000;
 
 /** Play, pause and stop for one show, with elapsed, total and remaining time from the backend's playback. */
@@ -60,7 +59,7 @@ const ShowTransport = ({
   };
 
   return (
-    <Stack gap={4} className={isConsole ? classes.console : undefined}>
+    <Stack gap={isConsole ? 'sm' : 4}>
       <Group gap="xs" wrap="nowrap">
         {status === 'playing' ? (
           <ActionIcon
@@ -131,8 +130,8 @@ const ShowTransport = ({
           disabled={totalMs <= 0}
           label={formatShowTime}
           marks={cues.map(cue => ({ value: cue.ms }))}
-          size="clamp(6px, 8cqh, 20px)"
-          thumbSize="clamp(14px, 14cqh, 32px)"
+          size={12}
+          thumbSize={28}
           classNames={{ mark: classes.cueMark }}
           onChange={setDragMs}
           onChangeEnd={ms => {
@@ -148,7 +147,7 @@ const ShowTransport = ({
           {cues.map(cue => (
             <Button
               key={cue.id}
-              size="compact-sm"
+              size="sm"
               color="yellow"
               autoContrast
               variant={cue.id === current?.id ? 'filled' : 'default'}

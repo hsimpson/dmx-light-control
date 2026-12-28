@@ -84,7 +84,7 @@ The **Add control** list in the **Console** panel has these controls:
 | **Global tap**     | Taps the tempo for all running functions, see [Global tap](global-tap.md).                                 |
 | **Global fade**    | Sets one fade time for every step, see [Global fade](global-fade.md).                                      |
 | **Master dimmer**  | Dims the whole rig or the lights of its frame, see [Master dimmer](master-dimmer.md).                      |
-| **Show**           | Plays a show, see [Show](show-control.md).                                                                 |
+| **Show**           | Starts and stops a show, see [Show](show-control.md).                                                      |
 
 Drag an entry onto the canvas, or onto a frame to place it inside. The new control is selected, so you can set it up at once.
 
@@ -116,7 +116,7 @@ Select a control to change its properties in the **Console** panel. Which fields
 - **Show title bar**: frames only, see [Frames](#frames).
 - **Solo**: frames only, see [Solo frames](#solo-frames).
 - The settings of the control type, described in the sections below.
-- **MIDI input** and its fields, on every control except frames, see [MIDI](#midi). A Show control shows the fields too, but does not react to MIDI, see [Show](show-control.md).
+- **MIDI input** and its fields, on every control except frames, see [MIDI](#midi).
 
 ### Colours
 

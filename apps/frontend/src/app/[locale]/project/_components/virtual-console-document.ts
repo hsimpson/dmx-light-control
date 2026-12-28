@@ -298,10 +298,10 @@ export const createControl = (type: VirtualConsoleControlType, x: number, y: num
         type,
         x,
         y,
-        width: 320,
-        height: 96,
+        width: 88,
+        height: 40,
         label: 'Show',
-        backgroundColor: '#1a1b1e',
+        backgroundColor: '#228be6',
         foregroundColor: '#ffffff',
         ...font,
       };

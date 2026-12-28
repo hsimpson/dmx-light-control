@@ -684,8 +684,8 @@ describe('VirtualConsolePlaybackService', () => {
         built.eventEmitter.on('show.play', ({ showPublicId, fromMs }) => {
           commands.push(`play ${showPublicId} ${fromMs}`);
         });
-        built.eventEmitter.on('show.pause', () => {
-          commands.push('pause');
+        built.eventEmitter.on('show.stop', () => {
+          commands.push('stop');
         });
         const showState = (showPublicId: string, status: 'playing' | 'paused' | 'stopped') => {
           built.eventEmitter.emit('show.state', { showPublicId, status, positionMs: 0, durationMs: 60_000 });
@@ -705,15 +705,36 @@ describe('VirtualConsolePlaybackService', () => {
         expect(commands).toEqual([`play ${SHOW_ID} undefined`]);
       });
 
-      it('GIVEN the show plays WHEN its pad is pressed THEN it pauses, and the next press resumes it', async () => {
+      it('GIVEN the show plays WHEN its pad is pressed THEN it stops, and the next press plays it again', async () => {
         const { commands, showState, press } = await buildShow();
         showState(SHOW_ID, 'playing');
 
         press();
-        showState(SHOW_ID, 'paused');
+        showState(SHOW_ID, 'stopped');
         press();
 
-        expect(commands).toEqual(['pause', `play ${SHOW_ID} undefined`]);
+        expect(commands).toEqual(['stop', `play ${SHOW_ID} undefined`]);
+      });
+
+      it('GIVEN the show is paused WHEN its pad is pressed THEN it stops', async () => {
+        const { commands, feedback, showState, press } = await buildShow();
+        showState(SHOW_ID, 'paused');
+
+        expect(feedback.at(-1)).toEqual([{ entryPublicId: PAD, state: 'on', feedback: null }]);
+        press();
+
+        expect(commands).toEqual(['stop']);
+      });
+
+      it('GIVEN a client disconnects while it holds the button WHEN it is pressed again THEN the press counts', async () => {
+        const { commands, eventEmitter, showState } = await buildShow();
+        eventEmitter.emit('virtualConsole.input', { controlId: 'show', value: 1 });
+        showState(SHOW_ID, 'playing');
+
+        eventEmitter.emit('virtualConsole.inputsReleased', { controlIds: ['show'] });
+        eventEmitter.emit('virtualConsole.input', { controlId: 'show', value: 1 });
+
+        expect(commands).toEqual([`play ${SHOW_ID} undefined`, 'stop']);
       });
 
       it('GIVEN another show plays WHEN the pad is pressed THEN its own show plays', async () => {

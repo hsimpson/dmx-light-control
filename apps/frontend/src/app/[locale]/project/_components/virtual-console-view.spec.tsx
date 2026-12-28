@@ -1,7 +1,12 @@
-import { GetProjectDocument, UpdateProjectVirtualConsoleDocument } from '@/shared/types/graphql/graphql';
+import { dmxStore, resetDmxStore } from '@/lib/dmx/dmx-store';
+import {
+  GetProjectDocument,
+  GetShowsDocument,
+  UpdateProjectVirtualConsoleDocument,
+} from '@/shared/types/graphql/graphql';
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { notifications } from '@mantine/notifications';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { print } from 'graphql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { frameHeaderHeight, VIRTUAL_CONSOLE_PALETTE_MIME } from './virtual-console-document';
@@ -81,6 +86,34 @@ describe('VirtualConsoleView', () => {
     }
     expect(screen.getByRole('tab', { name: 'Page 2' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Delete page')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { mode: 'play' as const, sheets: 1 },
+    { mode: 'edit' as const, sheets: 0 },
+  ])('GIVEN a running show WHEN opened in $mode mode THEN it has $sheets show sheet(s)', async ({ mode, sheets }) => {
+    dmxStore
+      .getState()
+      .setShowPlayback({ showPublicId: 'show-1', status: 'playing', positionMs: 0, durationMs: 60_000 });
+    renderWithProviders(<VirtualConsoleView mode={mode} projectPublicId="proj-1" />, {
+      apolloMocks: [
+        {
+          request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { project } },
+          maxUsageCount: 2,
+        },
+        {
+          request: { query: GetShowsDocument, variables: { projectPublicId: 'proj-1' } },
+          result: { data: { shows: [] } },
+        },
+      ],
+    });
+
+    await screen.findByRole('tab', { name: 'Page 1' });
+    expect(screen.queryAllByTestId('virtual-console-show-sheet')).toHaveLength(sheets);
+    act(() => {
+      resetDmxStore();
+    });
   });
 
   it('does not save until Save is clicked', async () => {

@@ -68,8 +68,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private readonly startedBy = new Map<string, string>();
   /** Enabled audio triggers controls; every control starts disabled after a load. */
   private readonly audio = new Map<string, AudioState>();
-  /** The show playing now, if any: show controls pause it, any other show they play. */
-  private playingShow: string | null = null;
+  /** The show playing or paused now, if any: show controls stop it, any other show they play. */
+  private loadedShow: string | null = null;
   /** Last raw input per audio, tap or show control, so a held key or turned knob acts only on its rising edge. */
   private readonly audioInputs = new Map<string, number>();
   /** One tempo for every global tap control: tapping on screen and on a pad counts as the same beat. */
@@ -120,7 +120,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       this.applyBeat(level);
     });
     this.eventEmitter.on('show.state', ({ showPublicId, status }) => {
-      this.playingShow = status === 'playing' ? showPublicId : null;
+      this.loadedShow = status === 'stopped' ? null : showPublicId;
       this.emitFeedback();
     });
     this.eventEmitter.on('virtualConsole.state.request', () => {
@@ -350,7 +350,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       const releasesOnDisconnect =
         (control?.type === 'button' && control.buttonMode !== 'toggle') ||
         control?.type === 'audioTriggers' ||
-        control?.type === 'globalTap';
+        control?.type === 'globalTap' ||
+        control?.type === 'show';
       if (releasesOnDisconnect) {
         this.applyInput(controlId, 0);
       }
@@ -556,8 +557,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     const wasPressed = (this.audioInputs.get(control.id) ?? 0) > 0;
     this.audioInputs.set(control.id, value);
     if (value <= 0 || wasPressed || !control.showPublicId) return;
-    if (this.playingShow === control.showPublicId) {
-      this.eventEmitter.emit('show.pause');
+    if (this.loadedShow === control.showPublicId) {
+      this.eventEmitter.emit('show.stop');
     } else {
       this.eventEmitter.emit('show.play', { showPublicId: control.showPublicId });
     }
@@ -777,7 +778,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
 
   private ledState(control: VirtualConsoleControl): VirtualConsoleLedState {
     if (control.type === 'show') {
-      return control.showPublicId && this.playingShow === control.showPublicId ? 'on' : 'off';
+      return control.showPublicId && this.loadedShow === control.showPublicId ? 'on' : 'off';
     }
     if (control.functionPublicIds?.length) {
       return this.functionsState(control, control.functionPublicIds);

@@ -24,9 +24,15 @@ const TapBpm = () => {
   );
 };
 
+type ButtonControlProperties = VirtualConsoleControlProperties & {
+  /** Overrides the pressed look, which otherwise follows the control's own value. */
+  pressed?: boolean;
+};
+
 /** Sends press (1) and release (0); flash/toggle and function start/stop run on the backend. */
-const ButtonControl = ({ control, mode, selected = false, onPlayValue }: VirtualConsoleControlProperties) => {
-  const on = useDmxStore(state => (state.controlValues[control.id] ?? 0) > 0);
+const ButtonControl = ({ control, mode, selected = false, pressed, onPlayValue }: ButtonControlProperties) => {
+  const valueOn = useDmxStore(state => (state.controlValues[control.id] ?? 0) > 0);
+  const on = pressed ?? valueOn;
   const { t } = useTranslation();
   const play = mode === 'play';
   const tap = control.type === 'globalTap';
