@@ -130,6 +130,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.eventEmitter.on('function.stop', payload => {
       this.stop(payload.functionPublicId);
     });
+    this.eventEmitter.on('function.stopAll', ({ except }) => {
+      this.stopAll(except);
+    });
     this.eventEmitter.on('function.pause', ({ functionPublicIds }) => {
       this.pause(functionPublicIds);
     });
@@ -351,6 +354,13 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     }
     this.settleHandovers();
     this.stopTickerWhenIdle();
+  }
+
+  /** Stop fades already running end on their own. */
+  public stopAll(except: string[]): void {
+    for (const functionPublicId of new Set([...this.runners.keys(), ...this.pendingStarts.keys()])) {
+      if (!except.includes(functionPublicId)) this.stop(functionPublicId);
+    }
   }
 
   private tapFreeRunner(runner: Runner, now: number, timing?: StepTiming, gapMs?: number): void {
