@@ -43,6 +43,7 @@ graphql:
           }
           name
           publicId
+          startFunctionPublicIds
           stopRunningFunctions
           updatedAt
         }
@@ -56,6 +57,7 @@ graphql:
           "lightTracks": [],
           "name": null,
           "publicId": null,
+          "startFunctionPublicIds": [],
           "stopRunningFunctions": null
         }
       }
