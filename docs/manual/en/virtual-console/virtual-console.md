@@ -161,7 +161,7 @@ An orange **Solo** badge in the title bar marks a solo frame, while you edit and
 
 ## Buttons
 
-A button does one of two things: it starts one or more functions, or it sets channels. Select the button, then choose under **Binding** in the panel next to the **Console** panel:
+A button starts one or more functions, sets channels, or [stops everything](#stop-all-button). For the first two, select the button, then choose under **Binding** in the panel next to the **Console** panel:
 
 - **Function**: a function button.
 - **Channels**: a channel button.
@@ -204,12 +204,12 @@ A press stops:
 
 - The [show](show-control.md), also a paused one. Its **Start when the show ends** functions do not start.
 - All running functions, wherever they were started. A function with **Fade out on stop** fades out.
-- All channel buttons; their channels go to 0.
+- All channel buttons; their channels go to 0. With a [global fade](global-fade.md) time above **Off**, a **Flash** button that is held fades out over that time.
 - All [audio triggers](audio-trigger.md). They stay off until you switch them on again.
 
-Sliders, master dimmers, the **Global fade** time and a tapped tempo stay as they are. A slider above 0 therefore keeps its channels lit, and a master dimmer at 0 keeps the lights dark, also for the functions that start after stopping.
+Sliders, master dimmers, the **Global fade** time and a tapped tempo stay as they are, and so do the values that **Live** in the sequence editor sends. A slider above 0 therefore keeps its channels lit, and a master dimmer at 0 keeps the lights dark, also for the functions that start after stopping.
 
-- The functions under **Start after stopping** take over from the current light without a dark moment.
+- The functions under **Start after stopping** take over from the light of the show and the running functions without a dark moment. Light from channel buttons and audio triggers goes off at once.
 - One of them that already runs carries on without a restart, unless the show or an audio trigger started it: then it starts again from its first step.
 - Pressing again stops everything else once more; the button's own functions keep running. Letting go does nothing. To stop them too, use another button or a stop-all button without functions.
 - The button looks pressed and its pad lights up while its functions run. Without functions, only while you hold it.

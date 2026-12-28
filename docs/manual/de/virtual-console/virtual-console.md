@@ -161,7 +161,7 @@ Ein orangefarbenes Kennzeichen **Solo** in der Titelleiste markiert einen Solo-R
 
 ## Taster
 
-Ein Taster tut eines von zwei Dingen: Er startet eine oder mehrere Funktionen oder setzt Kanäle. Wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
+Ein Taster startet eine oder mehrere Funktionen, setzt Kanäle oder [stoppt alles](#alles-stoppen-taster). Für die ersten beiden wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
 
 - **Funktion**: ein Funktions-Taster.
 - **Kanäle**: ein Kanal-Taster.
@@ -204,12 +204,12 @@ Ein Druck stoppt:
 
 - Die [Show](show-control.md), auch eine pausierte. Ihre Funktionen unter **Beim Ende der Show starten** starten nicht.
 - Alle laufenden Funktionen, egal wo sie gestartet wurden. Eine Funktion mit **Ausblenden beim Stopp** blendet aus.
-- Alle Kanal-Taster; ihre Kanäle gehen auf 0.
+- Alle Kanal-Taster; ihre Kanäle gehen auf 0. Steht die Zeit einer [Globalen Fade-Zeit](global-fade.md) über **Aus**, blendet ein gehaltener **Flash**-Taster in dieser Zeit aus.
 - Alle [Audio-Trigger](audio-trigger.md). Sie bleiben aus, bis Sie sie wieder einschalten.
 
-Regler, Master-Dimmer, die **Globale Fade-Zeit** und ein getapptes Tempo bleiben, wie sie sind. Ein Regler über 0 hält seine Kanäle also weiter an, und ein Master-Dimmer auf 0 hält das Licht dunkel, auch für die Funktionen, die nach dem Stopp starten.
+Regler, Master-Dimmer, die **Globale Fade-Zeit** und ein getapptes Tempo bleiben, wie sie sind, ebenso die Werte, die **Live** im Sequenz-Editor sendet. Ein Regler über 0 hält seine Kanäle also weiter an, und ein Master-Dimmer auf 0 hält das Licht dunkel, auch für die Funktionen, die nach dem Stopp starten.
 
-- Die Funktionen unter **Nach dem Stopp starten** übernehmen vom aktuellen Licht, ohne dass es dazwischen dunkel wird.
+- Die Funktionen unter **Nach dem Stopp starten** übernehmen vom Licht der Show und der laufenden Funktionen, ohne dass es dazwischen dunkel wird. Licht von Kanal-Tastern und Audio-Triggern geht sofort aus.
 - Läuft eine davon schon, läuft sie ohne Neustart weiter, außer die Show oder ein Audio-Trigger hat sie gestartet: Dann beginnt sie wieder bei ihrem ersten Schritt.
 - Ein weiterer Druck stoppt erneut alles andere; die eigenen Funktionen des Tasters laufen weiter. Loslassen bewirkt nichts. Um auch sie zu stoppen, nutzen Sie einen anderen Taster oder einen Alles-stoppen-Taster ohne Funktionen.
 - Der Taster sieht gedrückt aus und sein Pad leuchtet, solange seine Funktionen laufen. Ohne Funktionen nur, solange Sie ihn halten.

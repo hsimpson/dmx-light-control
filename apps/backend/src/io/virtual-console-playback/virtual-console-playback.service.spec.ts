@@ -299,6 +299,26 @@ describe('VirtualConsolePlaybackService', () => {
       expect(shown()).toEqual({ value: 0, led: 'off' });
     });
 
+    it.each([
+      { case: 'toggle becomes a stop-all button without functions', next: { buttonMode: 'stopAll' } },
+      { case: 'toggle loses its channels', next: { buttonMode: 'toggle' } },
+    ] as const)(
+      'GIVEN a lit channel button WHEN the $case THEN its light goes off and it shows off',
+      async ({ next }) => {
+        const channelToggle = control('both', 'button', { channelBindings: red, buttonMode: 'toggle' });
+        const { service, projects, dmx, press, shown } = await buildBoth(channelToggle);
+        press();
+        projects.findOneByPublicIdWithFixtures.mockResolvedValue(
+          loadedProject([control('both', 'button', { ...next, midiEntryPublicId: PAD })]),
+        );
+
+        await service.reload(PROJECT_ID);
+
+        expect(dmx.at(-1)).toEqual([{ channel: 10, value: 0 }]);
+        expect(shown()).toEqual({ value: 0, led: 'off' });
+      },
+    );
+
     it('GIVEN one function started elsewhere WHEN the button is removed THEN only its own function stops', async () => {
       const { service, projects, functions, press, running } = await buildBoth();
       running(FUNCTION_ID);

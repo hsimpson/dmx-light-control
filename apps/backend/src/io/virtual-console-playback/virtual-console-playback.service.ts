@@ -217,7 +217,9 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private releaseChangedBinding(previous: VirtualConsoleControl, next: VirtualConsoleControl): void {
     const kept = next.functionPublicIds ?? [];
     this.stopFunctions(this.functionsStartedBy(previous).filter(id => !kept.includes(id)));
-    if (kept.length > 0 && this.values.has(previous.id)) {
+    // Without its channels the control could never switch them off again.
+    const losesChannels = !!previous.channelBindings?.length && !next.channelBindings?.length;
+    if ((kept.length > 0 || losesChannels) && this.values.has(previous.id)) {
       this.release(previous);
     }
   }
