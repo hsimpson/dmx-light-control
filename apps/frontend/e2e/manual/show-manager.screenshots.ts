@@ -88,10 +88,10 @@ const showControl = {
   type: 'show',
   x: 40,
   y: 40,
-  width: 360,
-  height: 160,
+  width: 88,
+  height: 40,
   label: 'Opening',
-  backgroundColor: '#1a1b1e',
+  backgroundColor: '#228be6',
   borderWidth: null,
   borderColor: null,
   solo: null,
@@ -108,6 +108,8 @@ const showControl = {
   buttonMode: null,
   functionPublicIds: null,
   midiEntryPublicId: null,
+  midiDeviceSerials: null,
+  masterMode: null,
   feedback: null,
   bandCount: null,
   audioBars: null,
@@ -121,6 +123,8 @@ const showControl = {
 const demoProject = {
   ...mockedProject,
   projectFunctions: functions,
+  projectFixtures: [],
+  project3dObjects: [],
   virtualConsole: {
     ...mockedProject.virtualConsole,
     pages: [{ ...mockedProject.virtualConsole.pages[0], controls: [showControl] }],
@@ -216,11 +220,13 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
     });
 
     test('console control', async ({ page }) => {
+      await page.setViewportSize({ width: 1000, height: 420 });
       await page.goto(`/${locale}/project/${demoProject.publicId}/console/popout`);
-      const control = page.getByTestId('virtual-console-show');
-      await expect(control.getByText('0:12 / 0:48')).toBeVisible();
+      const sheet = page.getByTestId('virtual-console-show-sheet');
+      await expect(sheet.getByText('0:12 / 0:48')).toBeVisible();
+      await expect(sheet.getByText('Opening')).toBeVisible();
 
-      await shoot(page, imagePath(locale, 'show-control.png'), [control]);
+      await shoot(page, imagePath(locale, 'show-control.png'), [page.getByTestId('virtual-console-button'), sheet]);
     });
 
     test('console settings', async ({ page }) => {

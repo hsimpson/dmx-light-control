@@ -1,19 +1,12 @@
-.console {
-  flex: 1;
-  min-height: 0;
-  gap: 0.5em;
-}
-
 .time {
   flex: none;
   white-space: nowrap;
 }
 
 .cues {
-  flex: 1;
-  min-height: 0;
+  /* Many cues scroll instead of pushing the console away. */
+  max-height: 25dvh;
   overflow: auto;
-  align-content: flex-start;
 }
 
 /* Cue marks: full-height yellow lines across the bar instead of Mantine's dots. */

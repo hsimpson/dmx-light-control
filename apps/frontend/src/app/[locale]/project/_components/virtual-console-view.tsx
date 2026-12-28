@@ -44,6 +44,7 @@ import {
   type VirtualConsoleDocument,
   type VirtualConsoleResizeHandle,
 } from './virtual-console-document';
+import VirtualConsoleShowSheet from './virtual-console-show-sheet';
 import VirtualConsoleSidebar, { type VirtualConsoleSelection } from './virtual-console-sidebar';
 import classes from './virtual-console-view.module.css';
 
@@ -761,7 +762,10 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
       style={{ flexDirection: 'column' }}
     >
       {mode === 'play' ? (
-        pagesPane
+        <>
+          {pagesPane}
+          <VirtualConsoleShowSheet projectPublicId={projectPublicId} />
+        </>
       ) : (
         <div
           ref={splitRef}

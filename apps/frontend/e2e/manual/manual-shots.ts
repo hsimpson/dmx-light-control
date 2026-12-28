@@ -16,5 +16,10 @@ export const shoot = async (page: Page, file: string, locators: Locator[]) => {
   const top = Math.max(0, Math.min(...known.map(box => box.y)) - PADDING);
   const right = Math.max(...known.map(box => box.x + box.width)) + PADDING;
   const bottom = Math.max(...known.map(box => box.y + box.height)) + PADDING;
-  await page.screenshot({ path: file, clip: { x: left, y: top, width: right - left, height: bottom - top } });
+  await page.screenshot({
+    path: file,
+    clip: { x: left, y: top, width: right - left, height: bottom - top },
+    // The dev server's badge covers the bottom left corner.
+    style: 'nextjs-portal { display: none; }',
+  });
 };

@@ -84,7 +84,7 @@ Die Liste **Steuerelement hinzufügen** im Bereich **Konsole** enthält diese St
 | **Globaler Tap**      | Tappt das Tempo für alle laufenden Funktionen, siehe [Globaler Tap](global-tap.md).                                       |
 | **Globale Fade-Zeit** | Legt eine Fade-Zeit für jeden Schritt fest, siehe [Globale Fade-Zeit](global-fade.md).                                    |
 | **Master-Dimmer**     | Dimmt alle Lichter oder die seines Rahmens, siehe [Master-Dimmer](master-dimmer.md).                                      |
-| **Show**              | Spielt eine Show ab, siehe [Show](show-control.md).                                                                       |
+| **Show**              | Startet und stoppt eine Show, siehe [Show](show-control.md).                                                              |
 
 Ziehen Sie einen Eintrag auf den Canvas oder auf einen Rahmen, um ihn darin zu platzieren. Das neue Steuerelement ist ausgewählt, Sie können es also gleich einrichten.
 
@@ -116,7 +116,7 @@ Wählen Sie ein Steuerelement aus, um seine Eigenschaften im Bereich **Konsole**
 - **Titelleiste anzeigen**: nur bei Rahmen, siehe [Rahmen](#rahmen).
 - **Solo**: nur bei Rahmen, siehe [Solo-Rahmen](#solo-rahmen).
 - Die Einstellungen der jeweiligen Art von Steuerelement, beschrieben in den folgenden Abschnitten.
-- **MIDI-Eingang** und seine Felder bei jedem Steuerelement außer Rahmen, siehe [MIDI](#midi). Ein Show-Steuerelement zeigt die Felder ebenfalls, reagiert aber nicht auf MIDI, siehe [Show](show-control.md).
+- **MIDI-Eingang** und seine Felder bei jedem Steuerelement außer Rahmen, siehe [MIDI](#midi).
 
 ### Farben
 
