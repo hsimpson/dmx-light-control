@@ -339,6 +339,9 @@ function assertButton(control: VirtualConsoleControl): void {
   assertNoChildren(control);
   assertDmxLimit(control.upperLimit, 'upperLimit', 255);
   assertColor(control.foregroundColor, 'foregroundColor');
+  if (control.buttonMode === 'stopAll' && (control.channelBindings?.length ?? 0) > 0) {
+    throw new InvalidVirtualConsoleException('A stop-all button cannot bind channels.');
+  }
 }
 
 function assertGlobalTap(control: VirtualConsoleControl): void {
