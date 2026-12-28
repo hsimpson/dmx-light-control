@@ -1,5 +1,9 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
-import { AudioOutputService, type AudioOutputSource } from '@/io/audio-output/audio-output.service';
+import {
+  AUDIO_OUTPUT_QUEUED_BUFFERS,
+  AudioOutputService,
+  type AudioOutputSource,
+} from '@/io/audio-output/audio-output.service';
 import { DmxUniverseService } from '@/io/dmx/dmx-universe.service';
 import { FunctionPlaybackService } from '@/io/function-playback/function-playback.service';
 import type { ShowPlaybackState } from '@/io/show-playback/show-events';
@@ -1142,12 +1146,12 @@ describe('Show playback', () => {
     output.handle = 'Speakers';
 
     await play(show);
-    const buffers = Array.from({ length: 12 }, () => output.source?.());
+    const buffers = Array.from({ length: AUDIO_OUTPUT_QUEUED_BUFFERS + 10 }, () => output.source?.());
     await run(25);
 
     expect(buffers.every(buffer => buffer?.length === 4096)).toBe(true);
     expect(buffers.some(buffer => buffer?.some(byte => byte !== 0))).toBe(true);
-    // 12 pulled, 2 still queued: 10 buffers of 1024 frames played.
+    // Without the ones still queued, 10 buffers of 1024 frames were played.
     expect(states.at(-1)?.positionMs).toBeGreaterThanOrEqual(Math.floor((10 * 1024 * 1000) / 48000));
 
     events.emit('show.stop');
