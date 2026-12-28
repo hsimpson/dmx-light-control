@@ -205,6 +205,28 @@ describe('virtual console channel sidebar', () => {
     });
   });
 
+  it.each([{ bound: undefined }, { bound: [] }])(
+    'GIVEN a stop-all button with functions $bound WHEN one is picked THEN it is bound, and channels are not offered',
+    async ({ bound }) => {
+      const onPatch = vi.fn();
+      const { user } = renderWithProviders(
+        <VirtualConsoleChannelSidebar
+          control={{ type: 'button', buttonMode: 'stopAll', functionPublicIds: bound }}
+          fixtures={[]}
+          functions={[{ publicId: 'fn-1', name: 'Gold' }]}
+          onPatch={onPatch}
+        />,
+      );
+
+      expect(screen.queryByRole('combobox', { name: 'Binding' })).not.toBeInTheDocument();
+      expect(screen.queryByText('No patched fixtures')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('combobox', { name: 'Start after stopping' }));
+      await user.click(await screen.findByRole('option', { name: 'Gold', hidden: true }));
+
+      expect(onPatch).toHaveBeenCalledWith({ functionPublicIds: ['fn-1'] });
+    },
+  );
+
   it('GIVEN an audio bar in channels mode WHEN rendered THEN it lists channels without a binding kind', () => {
     renderWithProviders(
       <VirtualConsoleChannelSidebar control={{}} fixedKind="channels" fixtures={[]} onPatch={vi.fn()} />,

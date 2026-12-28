@@ -623,6 +623,22 @@ describe('master dimmer', () => {
   );
 });
 
+describe('button mode', () => {
+  it.each(['flash', 'toggle', 'stopAll'] as const)(
+    'GIVEN a button with mode %s WHEN turned into input THEN the mode is kept',
+    buttonMode => {
+      const document = createDefaultVirtualConsoleDocument();
+      const page = document.pages[0];
+      if (!page) throw new Error('default page missing');
+      const control = { ...createControl('button', 0, 0), buttonMode };
+
+      const input = virtualConsoleDocumentToInput({ ...document, pages: [{ ...page, controls: [control] }] });
+
+      expect(input.pages[0]?.controls[0]?.buttonMode).toBe(buttonMode);
+    },
+  );
+});
+
 describe('show control', () => {
   it('GIVEN a show control with a show WHEN turned into input THEN it keeps its type and show', () => {
     const control = { ...createControl('show', 10, 20), showPublicId: 'show-1' };
