@@ -11,8 +11,8 @@ export const SHOW_DEFAULT_CLIP_MS = 8000;
 export const SHOW_MIN_CLIP_MS = 100;
 /** Same cap as the backend's `MAX_SHOW_MS` for clip starts and lengths. */
 export const SHOW_MAX_MS = 12 * 60 * 60 * 1000;
-/** Same limit as the backend's `MAX_END_FUNCTIONS`. */
-export const SHOW_MAX_END_FUNCTIONS = 32;
+/** Same limit as the backend's `MAX_SHOW_FUNCTIONS`, for the start and the end functions each. */
+export const SHOW_MAX_FUNCTIONS = 32;
 /** Same rate as the backend's waveform peaks (`WAVEFORM_PEAKS_PER_SECOND`). */
 export const SHOW_PEAKS_PER_SECOND = 20;
 
@@ -179,5 +179,6 @@ export const toUpdateShowInput = (show: ShowDocument): UpdateShowInput => ({
   audioClips: show.audioClips.map(({ publicId, startMs }) => ({ publicId, startMs })),
   cues: show.cues.map(({ id, name, ms }) => ({ id, name, ms })),
   stopRunningFunctions: show.stopRunningFunctions,
+  startFunctionPublicIds: show.startFunctionPublicIds,
   endFunctionPublicIds: show.endFunctionPublicIds,
 });

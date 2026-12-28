@@ -28,6 +28,7 @@ fragment ShowFields on ShowDto {
     ms
   }
   stopRunningFunctions
+  startFunctionPublicIds
   endFunctionPublicIds
 }
 

@@ -518,6 +518,7 @@
   "ShowManager.rename": "Show umbenennen",
   "ShowManager.show": "Show",
   "ShowManager.soloTrack": "Solo: {name}",
+  "ShowManager.startFunctions": "Beim Start der Show starten",
   "ShowManager.stop": "Stopp",
   "ShowManager.stopRunningFunctions": "Laufende Funktionen beim Start stoppen",
   "ShowManager.timeline": "Zeitleiste",

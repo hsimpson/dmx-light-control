@@ -67,6 +67,7 @@ const show = {
   ],
   cues: [],
   stopRunningFunctions: false,
+  startFunctionPublicIds: [],
   endFunctionPublicIds: [],
 };
 
@@ -139,6 +140,7 @@ describe('ShowManagerView', () => {
                 audioClips: [{ publicId: 'audio-1', startMs: 0 }],
                 cues: [],
                 stopRunningFunctions: false,
+                startFunctionPublicIds: [],
                 endFunctionPublicIds: [],
               },
             },
@@ -208,48 +210,60 @@ describe('ShowManagerView', () => {
     expect(checkbox).toBeChecked();
   });
 
-  it('GIVEN a show WHEN functions for its end are picked THEN they are an undoable change that Save sends', async () => {
-    const saved = vi.fn((_variables: unknown) => true);
-    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
-      apolloMocks: [
-        showsQuery([show]),
-        projectQuery,
-        {
-          request: { query: UpdateShowDocument, variables: saved },
-          result: { data: { updateShow: { ...show, endFunctionPublicIds: ['fn-2', 'fn-1'] } } },
-        },
-        showsQuery([{ ...show, endFunctionPublicIds: ['fn-2', 'fn-1'] }]),
-      ],
-    });
-    const field = await screen.findByRole('combobox', { name: 'Start when the show ends' });
+  const FUNCTION_LISTS = [
+    { label: 'Start when the show starts', list: 'startFunctionPublicIds' },
+    { label: 'Start when the show ends', list: 'endFunctionPublicIds' },
+  ] as const;
 
-    await user.click(field);
-    await user.click(await screen.findByRole('option', { name: 'Wash', hidden: true }));
-    await user.click(screen.getByRole('option', { name: 'Chase', hidden: true }));
-    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
-    fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => {
-      expect(saved).toHaveBeenCalledWith({
-        input: expect.objectContaining({ publicId: SHOW_ID, endFunctionPublicIds: ['fn-2', 'fn-1'] }) as unknown,
+  it.each(FUNCTION_LISTS)(
+    'GIVEN a show WHEN functions are picked under "$label" THEN they are an undoable change that Save sends',
+    async ({ label, list }) => {
+      const saved = vi.fn((_variables: unknown) => true);
+      const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+        apolloMocks: [
+          showsQuery([show]),
+          projectQuery,
+          {
+            request: { query: UpdateShowDocument, variables: saved },
+            result: { data: { updateShow: { ...show, [list]: ['fn-2', 'fn-1'] } } },
+          },
+          showsQuery([{ ...show, [list]: ['fn-2', 'fn-1'] }]),
+        ],
       });
-    });
-  });
+      const field = await screen.findByRole('combobox', { name: label });
 
-  it('GIVEN a selected clip WHEN an end function is removed and Delete is pressed THEN the clip stays', async () => {
-    const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
-      apolloMocks: [showsQuery([{ ...show, endFunctionPublicIds: ['fn-2'] }]), projectQuery],
-    });
-    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Chase' }));
-    const pill = await screen.findByText('Wash', { selector: '.mantine-Pill-label' });
+      await user.click(field);
+      const options = within(await screen.findByRole('listbox', { name: label, hidden: true }));
+      await user.click(options.getByRole('option', { name: 'Wash', hidden: true }));
+      await user.click(options.getByRole('option', { name: 'Chase', hidden: true }));
+      fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+      fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await user.click(within(pill.parentElement ?? pill).getByRole('button', { hidden: true }));
-    await user.keyboard('{Delete}');
+      await waitFor(() => {
+        expect(saved).toHaveBeenCalledWith({
+          input: expect.objectContaining({ publicId: SHOW_ID, [list]: ['fn-2', 'fn-1'] }) as unknown,
+        });
+      });
+    },
+  );
 
-    expect(pill).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Chase' })).toBeInTheDocument();
-  });
+  it.each(FUNCTION_LISTS)(
+    'GIVEN a selected clip WHEN a function is removed from "$label" and Delete is pressed THEN the clip stays',
+    async ({ list }) => {
+      const { user } = renderWithProviders(<ShowManagerView projectPublicId="proj-1" />, {
+        apolloMocks: [showsQuery([{ ...show, [list]: ['fn-2'] }]), projectQuery],
+      });
+      fireEvent.pointerDown(await screen.findByRole('button', { name: 'Chase' }));
+      const pill = await screen.findByText('Wash', { selector: '.mantine-Pill-label' });
+
+      await user.click(within(pill.parentElement ?? pill).getByRole('button', { hidden: true }));
+      await user.keyboard('{Delete}');
+
+      expect(pill).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Chase' })).toBeInTheDocument();
+    },
+  );
 
   it('GIVEN a show WHEN a clip is selected THEN its start, duration and end show to the millisecond', async () => {
     const { field } = await selectClip();
@@ -485,6 +499,7 @@ describe('ShowManagerView', () => {
                 audioClips: [{ publicId: 'audio-1', startMs: 0 }],
                 cues: [],
                 stopRunningFunctions: false,
+                startFunctionPublicIds: [],
                 endFunctionPublicIds: [],
               },
             },
