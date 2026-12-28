@@ -50,7 +50,7 @@ The control needs a sound input in the project:
 5. Choose what the bar controls under **Drives**:
    - **Nothing:** the bar only displays its level.
    - **Channels:** select the fixture channels in the panel that opens next to the console.
-   - **Function:** select the function in the same panel.
+   - **Function:** select the function in the same panel; type to search.
 6. Set **Min threshold (%)** and **Max threshold (%)** for that bar (default 20 and 80).
 7. Repeat steps 4 to 6 for each bar you want to use, then click **Save**.
 
@@ -117,7 +117,7 @@ A single band holds only part of the signal, so it often reads lower than **Volu
 
 ## Beat
 
-The **Beat** bar steps a sequence by one step on each beat. Select **Beat** under **Bar**, then select the sequence in the panel next to the console. It has no **Drives** or **Max threshold (%)**, only **Min threshold (%)** (default 20) and **Timing**. To unbind the sequence, click **Clear function**.
+The **Beat** bar steps a sequence by one step on each beat. Select **Beat** under **Bar**, then select the sequence in the panel next to the console; type to search. It has no **Drives** or **Max threshold (%)**, only **Min threshold (%)** (default 20) and **Timing**. To unbind the sequence, click **Clear function**.
 
 ![The Beat bar with its sequence, threshold and timing](images/audio-trigger-beat-settings.png)
 

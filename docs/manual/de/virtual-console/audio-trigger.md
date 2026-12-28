@@ -50,7 +50,7 @@ Das Steuerelement braucht einen Audioeingang im Projekt:
 5. Legen Sie unter **Steuert** fest, was der Balken steuert:
    - **Nichts:** Der Balken zeigt nur seinen Pegel an.
    - **Kanäle:** Wählen Sie die Fixture-Kanäle in dem Panel aus, das sich neben der Konsole öffnet.
-   - **Funktion:** Wählen Sie die Funktion im selben Panel aus.
+   - **Funktion:** Wählen Sie die Funktion im selben Panel aus; tippen Sie, um zu suchen.
 6. Stellen Sie für diesen Balken **Min. Schwelle (%)** und **Max. Schwelle (%)** ein (Standard 20 und 80).
 7. Wiederholen Sie die Schritte 4 bis 6 für jeden Balken, den Sie verwenden möchten, und klicken Sie dann auf **Speichern**.
 
@@ -117,7 +117,7 @@ Ein einzelnes Band enthält nur einen Teil des Signals und zeigt deshalb oft wen
 
 ## Beat
 
-Der Balken **Beat** schaltet eine Sequenz bei jedem Beat um einen Schritt weiter. Wählen Sie unter **Balken** den Eintrag **Beat** und dann die Sequenz im Panel neben der Konsole. Er hat weder **Steuert** noch **Max. Schwelle (%)**, nur **Min. Schwelle (%)** (Standard 20) und **Timing**. Um die Sequenz zu lösen, klicken Sie auf **Funktion entfernen**.
+Der Balken **Beat** schaltet eine Sequenz bei jedem Beat um einen Schritt weiter. Wählen Sie unter **Balken** den Eintrag **Beat** und dann die Sequenz im Panel neben der Konsole; tippen Sie, um zu suchen. Er hat weder **Steuert** noch **Max. Schwelle (%)**, nur **Min. Schwelle (%)** (Standard 20) und **Timing**. Um die Sequenz zu lösen, klicken Sie auf **Funktion entfernen**.
 
 ![Der Balken Beat mit Sequenz, Schwelle und Timing](images/audio-trigger-beat-settings.png)
 

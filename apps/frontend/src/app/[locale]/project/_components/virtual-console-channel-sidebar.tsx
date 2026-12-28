@@ -158,6 +158,7 @@ const VirtualConsoleChannelSidebar = ({
               },
             }}
             ref={functionSelectRef}
+            searchable
             onClear={() => {
               // The clear button unmounts; without focus, the next Delete would remove the control.
               functionSelectRef.current?.focus();
