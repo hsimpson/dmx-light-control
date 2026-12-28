@@ -16,6 +16,7 @@ const show = d.snakeCase.table(
     lightTracks: jsonb().$type<ShowLightTrack[]>().notNull().default([]),
     cues: jsonb().$type<ShowCue[]>().notNull().default([]),
     stopRunningFunctions: boolean().notNull().default(false),
+    startFunctionPublicIds: jsonb().$type<string[]>().notNull().default([]),
     endFunctionPublicIds: jsonb().$type<string[]>().notNull().default([]),
     ...timestamps,
   },

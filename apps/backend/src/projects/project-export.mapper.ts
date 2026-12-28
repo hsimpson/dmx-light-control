@@ -11,7 +11,7 @@ import { VirtualConsoleDocument } from '@/projects/virtual-console';
 import { enrichVirtualConsoleForExport } from '@/projects/virtual-console.validation';
 import type { ShowCue, ShowLightTrack } from '@/shows/show';
 
-export const PROJECT_EXPORT_SCHEMA_VERSION = 18;
+export const PROJECT_EXPORT_SCHEMA_VERSION = 19;
 
 export type ProjectExportFixtureChannelAssignment = {
   publicId: string;
@@ -61,6 +61,7 @@ export type ProjectExportShow = {
   lightTracks: ShowLightTrack[];
   cues: ShowCue[];
   stopRunningFunctions: boolean;
+  startFunctionPublicIds: string[];
   endFunctionPublicIds: string[];
   audioClips: ProjectExportShowAudioClip[];
 } & ExportTimestamps;
@@ -123,6 +124,7 @@ export type ProjectExportShowSource = {
   lightTracks: ShowLightTrack[];
   cues: ShowCue[];
   stopRunningFunctions: boolean;
+  startFunctionPublicIds: string[];
   endFunctionPublicIds: string[];
   audioClips: ({
     publicId: string | null;
@@ -207,6 +209,7 @@ function mapShowToExport(show: ProjectExportShowSource): ProjectExportShow {
     lightTracks: show.lightTracks,
     cues: show.cues,
     stopRunningFunctions: show.stopRunningFunctions,
+    startFunctionPublicIds: show.startFunctionPublicIds,
     endFunctionPublicIds: show.endFunctionPublicIds,
     audioClips: show.audioClips
       .map(clip => ({

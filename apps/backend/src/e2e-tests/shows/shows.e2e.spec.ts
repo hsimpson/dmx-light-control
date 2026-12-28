@@ -3,11 +3,14 @@ import { graphqlQuery } from '@/testhelpers/graphql-test-client';
 import { kickTrackWav } from '@/testhelpers/wav';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import gql from 'graphql-tag';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const FOREIGN_ID = '6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 
 type Show = {
   publicId: string;
@@ -18,6 +21,7 @@ type Show = {
   lightTracks: { id: string; clips: { id: string; functionPublicId: string; followBeat: boolean }[] }[];
   cues: { id: string; name: string; ms: number }[];
   stopRunningFunctions: boolean;
+  startFunctionPublicIds: string[];
   endFunctionPublicIds: string[];
 };
 
@@ -48,6 +52,7 @@ const SHOW_FIELDS = gql`
       ms
     }
     stopRunningFunctions
+    startFunctionPublicIds
     endFunctionPublicIds
   }
 `;
@@ -312,6 +317,43 @@ describe('Shows', () => {
     });
 
     expect(result.errors?.[0]?.extensions?.code).toBe('SHOW_INVALID');
+  });
+
+  it('GIVEN start functions WHEN saved THEN other updates keep them, and deleting the function removes them', async () => {
+    const base = await addFunction('Starts with the show');
+    const show = await addShow('Starts');
+
+    const saved = await updateShow({ publicId: show.publicId, startFunctionPublicIds: [base] });
+    const renamed = await updateShow({ publicId: show.publicId, name: 'Starts 2', startFunctionPublicIds: null });
+    await deleteFunction(base);
+    const reloaded = await updateShow({ publicId: show.publicId });
+
+    expect(show.startFunctionPublicIds).toEqual([]);
+    expect(saved.data?.updateShow.startFunctionPublicIds).toEqual([base]);
+    expect(renamed.data?.updateShow.startFunctionPublicIds).toEqual([base]);
+    expect(reloaded.data?.updateShow.startFunctionPublicIds).toEqual([]);
+  });
+
+  it('GIVEN a function of another project WHEN set as start function THEN the update is rejected', async () => {
+    const show = await addShow('Foreign start');
+
+    const result = await updateShow({
+      publicId: show.publicId,
+      startFunctionPublicIds: [FOREIGN_ID],
+    });
+
+    expect(result.errors?.[0]?.extensions?.code).toBe('SHOW_INVALID');
+  });
+
+  it.each([
+    ['33 start functions', Array.from({ length: 33 }, () => randomUUID()), 'no more than 32'],
+    ['the same start function twice', Array.from({ length: 2 }, () => FOREIGN_ID), 'unique'],
+  ])('GIVEN %s WHEN saved THEN the update is rejected', async (_case, startFunctionPublicIds, reason) => {
+    const show = await addShow(`Invalid start ${reason}`);
+
+    const result = await updateShow({ publicId: show.publicId, startFunctionPublicIds });
+
+    expect(JSON.stringify(result.errors)).toContain(reason);
   });
 
   it('GIVEN light tracks WHEN the function is deleted THEN its clips leave the show', async () => {
