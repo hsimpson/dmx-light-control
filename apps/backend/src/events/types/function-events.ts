@@ -3,16 +3,28 @@ export type FunctionEvents = {
   /**
    * `beats` starts a stepped function as if it had already taken that many steps (a show seeking into a clip).
    * `sourceId` is the console control that starts it, whose level dims it; without one it plays at full level.
+   * `ownTempo` keeps its own timing while a tapped tempo is held (a show's clip); real taps still step it.
    */
-  'function.start': { functionPublicId: string; stepped?: boolean; beats?: number; sourceId?: string };
+  'function.start': {
+    functionPublicId: string;
+    stepped?: boolean;
+    beats?: number;
+    sourceId?: string;
+    ownTempo?: boolean;
+  };
   /** Another console control took over a function that keeps running. */
   'function.source': { functionPublicId: string; sourceId: string };
   /** Level (0 to 1) of every console control; a function whose source is missing here keeps its last level. */
   'function.sourceLevels': { levels: Record<string, number> };
   /** Plays the next step of a function started with `stepped`; `timing` (ms) replaces that step's own. */
   'function.step': { functionPublicId: string; timing?: { fadeIn: number; hold: number; fadeOut: number } };
-  /** One tap for every running function; `timing` (ms) replaces the tapped step's own, `gapMs` is the tap tempo. */
-  'function.tap': { timing?: { fadeIn: number; hold: number; fadeOut: number }; gapMs?: number };
+  /**
+   * One tap for every running function; `timing` (ms) replaces the tapped step's own. `gapMs` is the tap tempo, which
+   * keeps stepping them until `function.tapCleared`; `held` marks a gap from earlier taps, which this one did not measure.
+   */
+  'function.tap': { timing?: { fadeIn: number; hold: number; fadeOut: number }; gapMs?: number; held?: boolean };
+  /** Ends the held tap tempo: functions go back to their own timing from their next step. */
+  'function.tapCleared': undefined;
   /** Global crossfade time (ms) for every step without tempo timing of its own; 0 brings back each step's own. */
   'function.fadeTime': { ms: number };
   'function.stop': { functionPublicId: string };

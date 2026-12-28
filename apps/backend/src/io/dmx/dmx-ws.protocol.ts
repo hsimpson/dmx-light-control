@@ -57,6 +57,9 @@ export type DmxWsAudioLevelsMessage = {
   bpm: Record<string, number>;
 };
 
+/** The tempo every global tap shows; null without one. */
+export type DmxWsTapTempoMessage = { type: 'tapTempo'; bpm: number | null };
+
 export type DmxWsShowPlayMessage = { type: 'showPlay'; showPublicId: string; fromMs?: number };
 
 export type DmxWsShowTransportMessage = { type: 'showPause' | 'showStop' };
@@ -113,6 +116,10 @@ export function dmxWsAudioLevelsMessage(
   bpm: Record<string, number>,
 ): DmxWsAudioLevelsMessage {
   return { type: 'audioLevels', levels, bpm };
+}
+
+export function dmxWsTapTempoMessage(bpm: number | null): DmxWsTapTempoMessage {
+  return { type: 'tapTempo', bpm };
 }
 
 export function parseDmxWsClientMessage(raw: string): DmxWsClientMessage | undefined {

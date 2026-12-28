@@ -80,6 +80,24 @@ describe('DmxWebsocketClient', () => {
     client.disconnect();
   });
 
+  it.each([
+    [128, 128],
+    [null, null],
+    ['x', null],
+    [-1, null],
+  ])('GIVEN a tap tempo WHEN %s is received THEN %s is stored', (bpm, stored) => {
+    const store = createDmxStore();
+    store.getState().setTapBpm(90);
+    const client = new DmxWebsocketClient(store, 'ws://localhost/dmx', FakeWebSocket);
+    client.connect();
+    FakeWebSocket.instances[0]?.open();
+
+    FakeWebSocket.instances[0]?.receive({ type: 'tapTempo', bpm });
+
+    expect(store.getState().tapBpm).toBe(stored);
+    client.disconnect();
+  });
+
   it('GIVEN a stored tempo WHEN no audio levels come for 2.5 s THEN it is cleared, as the input may have stopped', () => {
     vi.useFakeTimers();
     const store = createDmxStore();

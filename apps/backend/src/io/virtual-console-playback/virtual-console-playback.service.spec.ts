@@ -1354,7 +1354,25 @@ describe('VirtualConsolePlaybackService global tap', () => {
     built.eventEmitter.on('function.tap', payload => {
       taps.push(payload);
     });
-    return { ...built, taps };
+    const tempos: (number | null)[] = [];
+    built.eventEmitter.on('virtualConsole.tapTempo', ({ bpm }) => {
+      tempos.push(bpm);
+    });
+    let cleared = 0;
+    built.eventEmitter.on('function.tapCleared', () => {
+      cleared += 1;
+    });
+    const press = (controlId = 'tap') => {
+      built.input(controlId, 1);
+      built.input(controlId, 0);
+    };
+    /** Two short presses 500 ms apart: 120 BPM. */
+    const tapTempo = () => {
+      press();
+      vi.advanceTimersByTime(500);
+      press();
+    };
+    return { ...built, taps, tempos, cleared: () => cleared, press, tapTempo };
   }
 
   it('GIVEN a first tap WHEN pressed THEN it taps without tempo and shows pressed until released', async () => {
@@ -1438,6 +1456,135 @@ describe('VirtualConsolePlaybackService global tap', () => {
     eventEmitter.emit('virtualConsole.inputsReleased', { controlIds: ['tap'] });
 
     expect(states.at(-1)).toEqual({ tap: 0 });
+  });
+
+  it('GIVEN a second tap WHEN the gap is known THEN the BPM is published', async () => {
+    const { tempos, tapTempo } = await buildTap();
+
+    tapTempo();
+
+    expect(tempos).toEqual([120]);
+  });
+
+  it('GIVEN a held tempo WHEN tapped again after a long pause THEN the tempo stays until the second tap', async () => {
+    const { taps, tempos, press, tapTempo } = await buildTap();
+    tapTempo();
+
+    vi.advanceTimersByTime(5000);
+    press();
+    expect(taps.at(-1)).toEqual({ gapMs: 500, held: true, timing: { fadeIn: 0, hold: 250, fadeOut: 250 } });
+    expect(tempos).toEqual([120]);
+
+    vi.advanceTimersByTime(400);
+    press();
+    expect(tempos).toEqual([120, 150]);
+  });
+
+  it.each([
+    ['on screen', 'input', 'tap'],
+    ['on a pad', 'midiInput', 'tap-pad'],
+  ] as const)('GIVEN a held tempo WHEN the tap is held %s for 1 s THEN it is cleared', async (_, source, id) => {
+    const built = await buildTap();
+    built.tapTempo();
+    vi.advanceTimersByTime(500);
+
+    built[source](id, 100);
+    vi.advanceTimersByTime(999);
+    expect(built.cleared()).toBe(0);
+    vi.advanceTimersByTime(1);
+
+    expect(built.cleared()).toBe(1);
+    expect(built.tempos.at(-1)).toBeNull();
+    built[source](id, 0);
+    vi.advanceTimersByTime(300);
+    built.press();
+    expect(built.taps.at(-1)).toEqual({});
+  });
+
+  it('GIVEN a bouncing pad WHEN presses come under 200 ms apart THEN they never set a tempo', async () => {
+    const { tempos, press } = await buildTap();
+
+    press();
+    vi.advanceTimersByTime(10);
+    press();
+    expect(tempos).toEqual([]);
+
+    vi.advanceTimersByTime(490);
+    press();
+    vi.advanceTimersByTime(199);
+    press();
+    expect(tempos).toEqual([120]);
+  });
+
+  it('GIVEN a press WHEN released before 1 s THEN the tempo stays', async () => {
+    const { cleared, input, tapTempo } = await buildTap();
+    tapTempo();
+
+    input('tap', 1);
+    vi.advanceTimersByTime(500);
+    input('tap', 0);
+    vi.advanceTimersByTime(1000);
+
+    expect(cleared()).toBe(0);
+  });
+
+  it('GIVEN a press WHEN its client disconnects THEN the tempo stays', async () => {
+    const { cleared, input, eventEmitter, tapTempo } = await buildTap();
+    tapTempo();
+    input('tap', 1);
+
+    eventEmitter.emit('virtualConsole.inputsReleased', { controlIds: ['tap'] });
+    vi.advanceTimersByTime(1000);
+
+    expect(cleared()).toBe(0);
+  });
+
+  it('GIVEN a press WHEN its control is deleted but another tap remains THEN the tempo stays', async () => {
+    const other = control('tap-2', 'globalTap');
+    const { cleared, input, service, projects, tapTempo } = await buildTap([tap, other]);
+    tapTempo();
+    input('tap', 1);
+
+    projects.findOneByPublicIdWithFixtures.mockResolvedValueOnce(loadedProject([other]));
+    await service.reload(PROJECT_ID);
+    vi.advanceTimersByTime(1000);
+
+    expect(cleared()).toBe(0);
+  });
+
+  it('GIVEN a held tempo WHEN the last tap control is deleted THEN it is cleared', async () => {
+    const { tempos, service, projects, tapTempo } = await buildTap();
+    tapTempo();
+
+    projects.findOneByPublicIdWithFixtures.mockResolvedValueOnce(loadedProject([flash]));
+    await service.reload(PROJECT_ID);
+
+    expect(tempos).toEqual([120, null]);
+  });
+
+  it('GIVEN a held tempo WHEN the project is saved THEN it stays, and switching the project clears it', async () => {
+    const { tempos, cleared, service, projects, tapTempo } = await buildTap();
+    tapTempo();
+
+    await service.reload(PROJECT_ID);
+    expect(cleared()).toBe(0);
+
+    projects.findOneByPublicIdWithFixtures.mockResolvedValueOnce({
+      ...loadedProject([tap]),
+      publicId: OTHER_PROJECT_ID,
+    });
+    await service.reload(OTHER_PROJECT_ID);
+    expect(cleared()).toBe(1);
+    expect(tempos).toEqual([120, null]);
+  });
+
+  it('GIVEN a held tempo WHEN a client asks for the state THEN the BPM is sent again', async () => {
+    const { tempos, eventEmitter, tapTempo } = await buildTap();
+    tapTempo();
+
+    eventEmitter.emit('virtualConsole.state.request');
+
+    expect(tempos).toEqual([120, 120]);
   });
 });
 

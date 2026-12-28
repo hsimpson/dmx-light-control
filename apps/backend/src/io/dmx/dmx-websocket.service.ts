@@ -12,6 +12,7 @@ import {
   dmxWsShowTracksMessage,
   dmxWsSnapshotMessage,
   dmxWsSoundLevelMessage,
+  dmxWsTapTempoMessage,
   parseDmxWsClientMessage,
 } from './dmx-ws.protocol';
 
@@ -47,6 +48,9 @@ export class DmxWebsocketService implements OnModuleInit, OnModuleDestroy {
     });
     this.eventEmitter.on('virtualConsole.audioLevels', ({ levels, bpm }) => {
       this.broadcast(JSON.stringify(dmxWsAudioLevelsMessage(levels, bpm)));
+    });
+    this.eventEmitter.on('virtualConsole.tapTempo', ({ bpm }) => {
+      this.broadcast(JSON.stringify(dmxWsTapTempoMessage(bpm)));
     });
     this.eventEmitter.on('show.state', state => {
       this.broadcast(JSON.stringify(dmxWsShowStateMessage(state)));

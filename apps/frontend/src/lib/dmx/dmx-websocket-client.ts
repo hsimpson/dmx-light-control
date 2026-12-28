@@ -133,6 +133,7 @@ export class DmxWebsocketClient {
       portName?: unknown;
       message?: unknown;
       levels?: unknown;
+      bpm?: unknown;
       solo?: unknown;
       muted?: unknown;
     };
@@ -155,7 +156,11 @@ export class DmxWebsocketClient {
     }
     if (message.type === 'audioLevels' && typeof message.levels === 'object' && message.levels !== null) {
       this.store.getState().setAudioLevels(parseAudioLevels(message.levels));
-      this.setAudioBpm('bpm' in message ? message.bpm : undefined);
+      this.setAudioBpm(message.bpm);
+      return;
+    }
+    if (message.type === 'tapTempo') {
+      this.store.getState().setTapBpm(isBpm(message.bpm) ? message.bpm : null);
       return;
     }
     if (message.type === 'soundLevel' && Array.isArray(message.levels)) {
@@ -229,13 +234,13 @@ function onlyStrings(values: unknown[]): string[] {
   return values.filter((value): value is string => typeof value === 'string');
 }
 
+function isBpm(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 function parseAudioBpm(bpm: unknown): Record<string, number> {
   if (typeof bpm !== 'object' || bpm === null) return {};
-  return Object.fromEntries(
-    Object.entries(bpm).filter(
-      (entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0,
-    ),
-  );
+  return Object.fromEntries(Object.entries(bpm).filter((entry): entry is [string, number] => isBpm(entry[1])));
 }
 
 function parseAudioLevels(levels: object): Record<string, number[]> {

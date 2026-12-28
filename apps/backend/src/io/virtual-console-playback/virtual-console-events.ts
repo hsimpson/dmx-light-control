@@ -27,6 +27,8 @@ export type VirtualConsoleEvents = {
   'virtualConsole.state': { values: Record<string, number> };
   /** Smoothed bar levels (0..1, volume first) per enabled audio triggers control, and its BPM while one is known. */
   'virtualConsole.audioLevels': { levels: Record<string, number[]>; bpm: Record<string, number> };
+  /** Tempo held after tapping a global tap, shared by all of them; null without one. */
+  'virtualConsole.tapTempo': { bpm: number | null };
   /** LED state of every control bound to a MIDI entry. */
   'virtualConsole.feedback': { entries: VirtualConsoleFeedback[] };
 };

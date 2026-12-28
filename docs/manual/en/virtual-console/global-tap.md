@@ -1,13 +1,14 @@
 # Global tap
 
-The **Global tap** control is a button you tap in time with the music. Each tap moves every running sequence on to its next step at once, and the time between your taps sets how long each step lasts. When you stop tapping, the sequences go back to their own speed.
+The **Global tap** control is a button you tap in time with the music. Each tap moves every running sequence on to its next step at once, and the time between your taps sets how long each step lasts. The button shows the tempo in BPM, and the sequences keep it when you stop tapping, until you clear it.
 
 ## Contents
 
 - [Add and configure the control](#add-and-configure-the-control)
 - [Tapping](#tapping)
   - [What a tap does](#what-a-tap-does)
-  - [When you stop tapping](#when-you-stop-tapping)
+  - [The tempo stays](#the-tempo-stays)
+  - [Clear the tempo](#clear-the-tempo)
 - [Timing](#timing)
 - [Example: drive a chase by hand](#example-drive-a-chase-by-hand)
 - [Limitations](#limitations)
@@ -24,24 +25,33 @@ The **Global tap** control is a button you tap in time with the music. Each tap 
 
 ## Tapping
 
-Press the button in the pop-out window (the **Pop out** icon in the **Console** panel) or the assigned MIDI pad. The button cannot be pressed in the editor. It lights up while you hold it. Only the press counts: holding the button or releasing it does nothing.
+Press the button in the pop-out window (the **Pop out** icon in the **Console** panel) or the assigned MIDI pad. The button cannot be pressed in the editor. It lights up while you hold it. The press counts as the tap, not the release. Holding it for 1 second [clears the tempo](#clear-the-tempo).
 
 ![A Global tap while it is pressed](images/global-tap-pressed.png)
 
 ### What a tap does
 
-- Every running sequence jumps to the step after the one it is playing and fades in from the current look. It does not matter which button or control started it.
+- Every running sequence jumps to the step after the one it is playing, unless [the tempo has just moved it on](#the-tempo-stays), and fades in from the current look. It does not matter which button or control started it.
 - A sequence that the **Beat** bar of an [Audio triggers](audio-trigger.md) control steps also moves on by one step and keeps following the beats.
 - The sequence's **Direction** and **Run order** apply. A **Single shot** sequence on its last step ignores the tap and plays that step to the end.
 - Sequences that are not running are not started.
 
-All Global tap controls in the project share one tempo, so you can tap on the screen and on a MIDI pad together.
+All Global tap controls in the project share one tempo, so you can tap on the screen and on a MIDI pad together, and every one shows the same BPM.
 
-### When you stop tapping
+### The tempo stays
 
-After a tap, the sequence waits for the next tap for 1.5 times the time between your last taps, so a slightly late tap still counts. If no tap comes, the sequence carries on from the next step with the timing set in the sequence.
+From the second tap on, the button shows the tempo, for example **128 BPM**, and the running sequences keep going at it when you stop tapping: one step per beat. Without a tempo it shows **– BPM**.
 
-After a single tap, when no time between taps is known yet, the sequence plays the tapped step with its own timing and then carries on.
+- Sequences you start later join the running beat.
+- To correct the tempo, tap again. After a pause of more than 2 seconds, the first tap only sets the beat again and the tempo stays; from the second tap on, the new tempo applies.
+- A tap in the first half of a beat, just after the tempo has moved the sequences on, does not move them again. It only shifts the beat to your tap.
+- Functions a show plays and sequences stepped by an [Audio triggers](audio-trigger.md) control follow your taps, but not the tempo that stays.
+
+### Clear the tempo
+
+Hold the button or its MIDI pad for 1 second. The button changes to **– BPM**, and the sequences go back to their own timing from the next step. The press itself still counts as a tap.
+
+The tempo is not saved. It is also cleared when you open another project, delete the last Global tap or restart the backend.
 
 ## Timing
 
@@ -50,10 +60,13 @@ After a single tap, when no time between taps is known yet, the sequence plays t
 - **Follow beat** (the default for new controls): each step's **Fade in (%)**, **Hold (%)** and **Fade out (%)** are a share of the time between your taps (default 0, 40 and 60). Together they can be at most 100 %. Tapping at 120 BPM, 500 ms apart, the defaults give a hold of 200 ms and a fade out of 300 ms.
 - **From sequence**: each step keeps the fade in, hold and fade out set in the sequence.
 
+With **From sequence**, a step whose fade in is longer than a beat is moved on before it reaches its values. A sequence with only one step keeps its own timing between taps.
+
 How the time between taps is measured:
 
+- Taps less than 200 ms apart (above 300 BPM) step the sequences but do not change the tempo.
 - It is the middle value of the last 4 gaps between taps, so one uneven tap does not change it.
-- The first tap, and the first tap after a pause of more than 2 seconds, uses the sequence's own timing.
+- The first tap, when no tempo is known yet, uses the sequence's own timing.
 - A changed timing applies from the next tap after you save.
 
 ## Example: drive a chase by hand
@@ -61,10 +74,11 @@ How the time between taps is measured:
 1. Create a sequence, for example a four-step chase, and a button that starts it.
 2. Add a **Global tap** with **Timing** set to **Follow beat**, and save.
 3. Open the pop-out window, start the chase with its button and tap along with the music. The chase steps with your taps.
-4. Stop tapping: the chase runs on at its own speed.
+4. Stop tapping: the chase runs on at the tapped tempo.
+5. Hold the button for 1 second: the chase goes back to its own speed.
 
 ## Limitations
 
 - Global tap moves every running sequence. It has no setting to limit it to some of them.
-- A step with no fade in, hold or fade out holds its look until the next tap is overdue instead of passing at once.
+- While a tempo is held, a step with no fade in, hold or fade out holds its look until the next beat instead of passing at once.
 - A sequence that is just starting when you tap may miss that tap.

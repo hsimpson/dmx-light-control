@@ -190,7 +190,7 @@ With **Fade out on stop** above 0, the lights do not drop to dark when the seque
 
 - **Virtual Console**: add a **Button** and choose the sequence as its **Function**. In **Toggle** mode the button starts and stops it, in **Flash** mode it runs while you hold the button. An [Audio triggers](../virtual-console/audio-trigger.md) control can start it too and step it on the beat. See [Virtual Console](../virtual-console/virtual-console.md).
 - **Several functions**: where running functions use the same channel, the highest value wins on intensity channels and the function started last wins on all others, see [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine).
-- [Global tap](../virtual-console/global-tap.md): each tap moves every running sequence on to its next step.
+- [Global tap](../virtual-console/global-tap.md): each tap moves every running sequence on to its next step, and the tapped tempo stays until you clear it.
 - [Global fade](../virtual-console/global-fade.md): sets one fade time for every running sequence, used instead of the fade times of the steps. **Fade out on stop** is not affected.
 - [Show manager](../show-manager/show-manager.md): put the sequence on a light track. With **Follow beat**, it starts dark and takes one step on every beat inside the clip. **Fade out on stop** applies after the clip ends.
 

@@ -47,6 +47,8 @@ export type DmxStoreState = {
   audioLevels: Record<string, number[]>;
   /** Beats per minute per enabled audio triggers control while the backend knows one. */
   audioBpm: Record<string, number>;
+  /** Tempo held after tapping a global tap, shared by all of them; null without one. */
+  tapBpm: number | null;
   showPlayback: ShowPlaybackState;
   showTracks: ShowTracksState;
   applySnapshot: (values: ArrayLike<number>) => void;
@@ -58,6 +60,7 @@ export type DmxStoreState = {
   setSoundLevels: (levels: number[]) => void;
   setAudioLevels: (levels: Record<string, number[]>) => void;
   setAudioBpm: (bpm: Record<string, number>) => void;
+  setTapBpm: (bpm: number | null) => void;
   setShowPlayback: (state: ShowPlaybackState) => void;
   setShowTracks: (state: ShowTracksState) => void;
 };
@@ -80,6 +83,7 @@ export function createDmxStore() {
     soundLevels: null,
     audioLevels: {},
     audioBpm: {},
+    tapBpm: null,
     showPlayback: STOPPED_SHOW,
     showTracks: NO_SHOW_TRACKS,
     applySnapshot: values => {
@@ -134,6 +138,9 @@ export function createDmxStore() {
     setAudioBpm: audioBpm => {
       set({ audioBpm });
     },
+    setTapBpm: tapBpm => {
+      set({ tapBpm });
+    },
     setShowPlayback: showPlayback => {
       set({ showPlayback });
     },
@@ -158,6 +165,7 @@ export function resetDmxStore(): void {
     soundLevels: null,
     audioLevels: {},
     audioBpm: {},
+    tapBpm: null,
     showPlayback: STOPPED_SHOW,
     showTracks: NO_SHOW_TRACKS,
     status: 'idle',

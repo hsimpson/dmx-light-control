@@ -190,7 +190,7 @@ Ist **Ausblenden beim Stopp** größer als 0, fallen die Lichter beim Stopp der 
 
 - **Virtuelle Konsole**: Fügen Sie einen **Taster** hinzu und wählen Sie die Sequenz als seine **Funktion**. Im Modus **Umschalten** startet und stoppt der Taster sie, im Modus **Flash** läuft sie, solange Sie den Taster halten. Auch ein [Audio-Trigger](../virtual-console/audio-trigger.md)-Steuerelement kann sie starten und im Beat weiterschalten. Siehe [Virtuelle Konsole](../virtual-console/virtual-console.md).
 - **Mehrere Funktionen**: Nutzen laufende Funktionen denselben Kanal, gewinnt auf Intensitätskanälen der höchste Wert und auf allen anderen die zuletzt gestartete Funktion, siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen).
-- [Globaler Tap](../virtual-console/global-tap.md): Jeder Tap schaltet jede laufende Sequenz zum nächsten Schritt weiter.
+- [Globaler Tap](../virtual-console/global-tap.md): Jeder Tap schaltet jede laufende Sequenz zum nächsten Schritt weiter, und das getappte Tempo bleibt, bis Sie es löschen.
 - [Globale Fade-Zeit](../virtual-console/global-fade.md): setzt für jede laufende Sequenz eine gemeinsame Fade-Zeit, die statt der Fade-Zeiten der Schritte gilt. **Ausblenden beim Stopp** bleibt unberührt.
 - [Show-Manager](../show-manager/show-manager.md): Legen Sie die Sequenz auf eine Lichtspur. Mit **Dem Beat folgen** startet sie dunkel und macht bei jedem Beat im Clip einen Schritt. **Ausblenden beim Stopp** gilt nach dem Ende des Clips.
 

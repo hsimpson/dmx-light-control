@@ -68,6 +68,7 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
       });
       await page.routeWebSocket(/\/dmx$/, ws => {
         ws.send(JSON.stringify({ type: 'controlState', values: { [TAP_ID]: 255 } }));
+        ws.send(JSON.stringify({ type: 'tapTempo', bpm: 128 }));
       });
     });
 

@@ -298,7 +298,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     session.started.add(id);
     // Seeking into a clip starts it on the step it would have reached; the beat count already covers this tick.
     const beats = active.stepped ? beatCount(session.beatsMs, active.beatsFromMs, positionMs) : 0;
-    this.eventEmitter.emit('function.start', { functionPublicId: id, stepped: active.stepped, beats });
+    this.eventEmitter.emit('function.start', { functionPublicId: id, stepped: active.stepped, beats, ownTempo: true });
     return true;
   }
 
