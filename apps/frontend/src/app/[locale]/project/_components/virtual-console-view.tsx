@@ -542,7 +542,10 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
       : undefined;
   const barKind = selectedBar?.mode === 'none' ? undefined : selectedBar?.mode;
   const channelControl =
-    selectedControl?.type === 'button' || selectedControl?.type === 'slider' ? selectedControl : undefined;
+    (selectedControl?.type === 'button' && selectedControl.buttonMode !== 'blackout') ||
+    selectedControl?.type === 'slider'
+      ? selectedControl
+      : undefined;
   const channelTarget = channelControl ?? selectedBeatBar ?? (barKind ? selectedBar : undefined);
   const showChannelSidebar = channelTarget !== undefined;
 

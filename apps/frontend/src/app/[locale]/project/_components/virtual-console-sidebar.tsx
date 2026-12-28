@@ -581,6 +581,10 @@ const ControlFields = ({
               value: 'stopAll',
               label: t({ id: 'ProjectDetail.virtualConsole.buttonStopAll', defaultMessage: 'Stop all' }),
             },
+            {
+              value: 'blackout',
+              label: t({ id: 'ProjectDetail.virtualConsole.buttonBlackout', defaultMessage: 'Blackout' }),
+            },
           ]}
           label={t({ id: 'ProjectDetail.virtualConsole.buttonMode', defaultMessage: 'Button mode' })}
           value={control.buttonMode ?? 'flash'}
@@ -589,11 +593,13 @@ const ControlFields = ({
               onPatch({ buttonMode: value });
             } else if (value === 'stopAll') {
               onPatch({ buttonMode: value, channelBindings: undefined });
+            } else if (value === 'blackout') {
+              onPatch({ buttonMode: value, channelBindings: undefined, functionPublicIds: undefined });
             }
           }}
         />
       ) : null}
-      {control.type === 'button' && control.buttonMode !== 'stopAll' ? (
+      {control.type === 'button' && control.buttonMode !== 'stopAll' && control.buttonMode !== 'blackout' ? (
         <NumberInput
           hideControls
           label={t({ id: 'ProjectDetail.virtualConsole.upperLimit', defaultMessage: 'Upper limit' })}

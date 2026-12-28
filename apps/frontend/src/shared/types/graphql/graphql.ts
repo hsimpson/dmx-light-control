@@ -792,8 +792,9 @@ export type VirtualConsoleBeatTimingInput = {
   hold: number;
 };
 
-/** How a virtual console button reacts to a press: runs while held, latches, or stops everything but its functions */
+/** How a virtual console button reacts to a press: runs while held, latches, stops everything but its functions, or switches the blackout of the whole rig */
 export const enum VirtualConsoleButtonMode {
+  Blackout = 'blackout',
   Flash = 'flash',
   StopAll = 'stopAll',
   Toggle = 'toggle',
@@ -823,7 +824,7 @@ export type VirtualConsoleControlInput = {
   borderColor?: string | null | undefined;
   /** Frame border width in pixels */
   borderWidth?: number | null | undefined;
-  /** Whether a button latches (toggle) or runs only while held (flash) */
+  /** Whether a button latches (toggle), runs only while held (flash), stops everything but its functions (stopAll) or switches the blackout of the whole rig (blackout) */
   buttonMode?: VirtualConsoleButtonMode | null | undefined;
   /** Fixture channels this slider or button controls */
   channelBindings?: Array<VirtualConsoleChannelBindingInput> | null | undefined;

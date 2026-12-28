@@ -155,7 +155,7 @@ describe('SequenceEditor', () => {
         onLeave={vi.fn()}
       />,
     );
-    const notice = 'Capture is off while a Grandmaster is below 100%.';
+    const notice = 'Capture is off while a Grandmaster is below 100% or a blackout is on.';
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
     act(() => {
       dmxStore.getState().applyDelta([{ channel: 1, value: 180 }]);
@@ -179,6 +179,39 @@ describe('SequenceEditor', () => {
     });
     expect(screen.getByText('1 channel captured')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Store as step' })).toBeEnabled();
+  });
+
+  it('GIVEN a blackout WHEN channels change THEN nothing is captured until it ends', () => {
+    renderWithProviders(
+      <SequenceEditor
+        fixtures={fixtures}
+        initial={initial()}
+        saving={false}
+        blackoutIds={['blackout']}
+        onSave={vi.fn()}
+        onLeave={vi.fn()}
+      />,
+    );
+    const notice = 'Capture is off while a Grandmaster is below 100% or a blackout is on.';
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+
+    act(() => {
+      dmxStore.getState().setControlValues({ blackout: 255 });
+    });
+    act(() => {
+      dmxStore.getState().applyDelta([{ channel: 1, value: 0 }]);
+    });
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(screen.getByText('0 channels captured')).toBeInTheDocument();
+
+    act(() => {
+      dmxStore.getState().setControlValues({});
+    });
+    act(() => {
+      dmxStore.getState().applyDelta([{ channel: 1, value: 200 }]);
+    });
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    expect(screen.getByText('1 channel captured')).toBeInTheDocument();
   });
 
   it('shows only the selected fixtures and adds more from the picker', async () => {

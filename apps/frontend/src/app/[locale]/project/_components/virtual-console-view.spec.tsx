@@ -396,6 +396,11 @@ describe('VirtualConsoleView', () => {
     await user.click(screen.getByTestId(`virtual-console-control-${sliderId}`));
     expect(screen.getByTestId('virtual-console-channel-sidebar')).toBeInTheDocument();
     expect(screen.getByText('No patched fixtures')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId(`virtual-console-control-${buttonId}`));
+    await user.click(screen.getByRole('combobox', { name: 'Button mode' }));
+    await user.click(await screen.findByRole('option', { name: 'Blackout', hidden: true }));
+    expect(screen.queryByTestId('virtual-console-channel-sidebar')).not.toBeInTheDocument();
   });
 
   it('GIVEN an audio triggers control WHEN a driving bar is selected THEN the channel panel edits that bar', async () => {

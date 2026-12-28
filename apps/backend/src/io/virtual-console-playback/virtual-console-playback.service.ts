@@ -91,6 +91,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   /** The submasters each control is under. */
   private submasters = new Map<string, string[]>();
   private grandMaster = 1;
+  /** Keeps the rig dark, whatever the grandmasters say; all blackout buttons share it. */
+  private blackout = false;
   private lastSourceLevels = '{}';
   private lastSpectrumAt = 0;
   private lastLevels = '';
@@ -181,6 +183,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       this.clearTapTempo();
     }
     this.output.setIntensityChannels(intensityChannelsOf(project?.projectFixtures ?? []));
+    // Without a blackout button nothing could bring the light back any more.
+    this.blackout &&= sameProject && [...controls.values()].some(isBlackout);
     this.openNewMasters();
     this.applyMasters();
     this.applyInitialLevels();
@@ -198,7 +202,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
 
   /** Sends out what the master positions change: the whole output, running functions and the console's own channels. */
   private applyMasters(): void {
-    const grandMaster = grandMasterLevel(this.controls.values(), this.values);
+    const grandMaster = this.blackout ? 0 : grandMasterLevel(this.controls.values(), this.values);
     if (grandMaster !== this.grandMaster) {
       this.grandMaster = grandMaster;
       this.eventEmitter.emit('dmx.grandMaster', { level: grandMaster });
@@ -221,7 +225,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     this.stopFunctions(this.functionsStartedBy(previous).filter(id => !kept.includes(id)));
     // Without its channels the control could never switch them off again.
     const losesChannels = !!previous.channelBindings?.length && !next.channelBindings?.length;
-    if ((kept.length > 0 || losesChannels) && this.values.has(previous.id)) {
+    if ((kept.length > 0 || losesChannels || isBlackout(next)) && this.values.has(previous.id)) {
       this.release(previous);
     }
   }
@@ -267,6 +271,10 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
       this.applyStopAllButton(control, pressed);
       return;
     }
+    if (isBlackout(control)) {
+      if (pressed) this.toggleBlackout();
+      return;
+    }
     const switchesOn = pressed && (control.buttonMode !== 'toggle' || this.ledState(control) === 'off');
     if (control.functionPublicIds?.length) {
       this.applyFunctionButton(control, control.functionPublicIds, pressed);
@@ -275,6 +283,12 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     }
     // Last, so function playback keeps the old output until the new function has loaded.
     if (switchesOn) this.switchOffOthers(control);
+  }
+
+  private toggleBlackout(): void {
+    this.blackout = !this.blackout;
+    this.applyMasters();
+    this.emitState();
   }
 
   private applyStopAllButton(control: VirtualConsoleControl, pressed: boolean): void {
@@ -372,12 +386,16 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   }
 
   private applyMidiInput(entryPublicId: string, value: number, deviceSerial: string | null): void {
-    for (const control of this.controls.values()) {
-      if (control.midiEntryPublicId === entryPublicId && listensToDevice(control.midiDeviceSerials, deviceSerial)) {
-        const ratio = clamp(value, 0, MIDI_MAX) / MIDI_MAX;
-        const min = sliderMin(control);
-        this.applyInput(control.id, isFader(control) ? Math.round(min + ratio * (sliderMax(control) - min)) : value);
-      }
+    const bound = [...this.controls.values()].filter(
+      control =>
+        control.midiEntryPublicId === entryPublicId && listensToDevice(control.midiDeviceSerials, deviceSerial),
+    );
+    // Blackout buttons share one state: a second one on the same pad would switch it straight back.
+    const blackout = bound.find(isBlackout);
+    for (const control of bound.filter(candidate => !isBlackout(candidate) || candidate === blackout)) {
+      const ratio = clamp(value, 0, MIDI_MAX) / MIDI_MAX;
+      const min = sliderMin(control);
+      this.applyInput(control.id, isFader(control) ? Math.round(min + ratio * (sliderMax(control) - min)) : value);
     }
   }
 
@@ -772,16 +790,19 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
 
   private emitState(): void {
     this.eventEmitter.emit('virtualConsole.state', {
-      values: { ...Object.fromEntries(this.values), ...this.functionButtonValues() },
+      values: { ...Object.fromEntries(this.values), ...this.derivedButtonValues() },
     });
     this.emitFeedback();
   }
 
-  /** Function buttons that are on; clients cannot tell that from the running functions, only this service knows who started them. */
-  private functionButtonValues(): Record<string, number> {
+  /**
+   * Function and blackout buttons that are on. Clients cannot tell that from the running functions, only this service
+   * knows who started them.
+   */
+  private derivedButtonValues(): Record<string, number> {
     return Object.fromEntries(
       [...this.controls.values()]
-        .filter(({ type, functionPublicIds }) => type === 'button' && functionPublicIds?.length)
+        .filter(control => control.type === 'button' && (!!control.functionPublicIds?.length || isBlackout(control)))
         .filter(control => this.ledState(control) !== 'off')
         .map(control => [control.id, DMX_MAX]),
     );
@@ -805,6 +826,9 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private ledState(control: VirtualConsoleControl): VirtualConsoleLedState {
     if (control.type === 'show') {
       return control.showPublicId && this.loadedShow === control.showPublicId ? 'on' : 'off';
+    }
+    if (isBlackout(control)) {
+      return this.blackout ? 'on' : 'off';
     }
     if (control.type === 'button' && control.functionPublicIds?.length) {
       return this.functionsState(control, control.functionPublicIds);
@@ -889,6 +913,7 @@ function boundFixtures(fixtures: LoadedProject['projectFixtures'] | undefined): 
   );
 }
 
+const isBlackout = ({ buttonMode }: VirtualConsoleControl) => buttonMode === 'blackout';
 const isFader = ({ type }: VirtualConsoleControl) =>
   type === 'slider' || type === 'globalFade' || type === 'masterDimmer';
 const isPercentage = ({ type, valueType }: VirtualConsoleControl) =>

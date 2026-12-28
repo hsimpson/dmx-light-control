@@ -623,6 +623,40 @@ describe('assertValidVirtualConsole', () => {
     }).toThrow('A stop-all button cannot bind channels.');
   });
 
+  it('GIVEN a blackout button without bindings WHEN validated THEN it is accepted', () => {
+    const document = validDocument();
+    const button = document.pages[0]?.controls[1];
+    if (!button) throw new Error('missing button');
+    Object.assign(button, { buttonMode: 'blackout', functionPublicIds: undefined, channelBindings: undefined });
+
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).not.toThrow();
+  });
+
+  it.each([
+    {
+      case: 'channels',
+      bindings: {
+        channelBindings: [{ projectFixturePublicId: FIXTURE_ID, channelAssignmentPublicId: ASSIGNMENT_ID }],
+        functionPublicIds: undefined,
+      },
+    },
+    {
+      case: 'functions',
+      bindings: { channelBindings: undefined, functionPublicIds: ['88888888-8888-4888-8888-888888888888'] },
+    },
+  ])('GIVEN a blackout button with $case WHEN validated THEN it is rejected', ({ bindings }) => {
+    const document = validDocument();
+    const button = document.pages[0]?.controls[1];
+    if (!button) throw new Error('missing button');
+    Object.assign(button, { buttonMode: 'blackout', ...bindings });
+
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).toThrow('A blackout button cannot bind channels or functions.');
+  });
+
   it('accepts null function fields on a frame from an export', () => {
     const document = validDocument();
     const frame = document.pages[0]?.controls[0];

@@ -286,7 +286,7 @@ describe('virtual console sidebar', () => {
     expect(onControlPatch).toHaveBeenLastCalledWith({ masterMode: 'submaster' });
   });
 
-  describe('Stop all', () => {
+  describe('Stop all and Blackout', () => {
     const renderButton = (buttonMode: VirtualConsoleControl['buttonMode']) => {
       const control = { ...createControl('button', 0, 0), buttonMode };
       const document = createDefaultVirtualConsoleDocument();
@@ -315,6 +315,11 @@ describe('virtual console sidebar', () => {
     it.each([
       { from: 'flash', option: 'Stop all', patch: { buttonMode: 'stopAll', channelBindings: undefined } },
       { from: 'stopAll', option: 'Toggle', patch: { buttonMode: 'toggle' } },
+      {
+        from: 'toggle',
+        option: 'Blackout',
+        patch: { buttonMode: 'blackout', channelBindings: undefined, functionPublicIds: undefined },
+      },
     ] as const)(
       'GIVEN a $from button WHEN $option is picked THEN $patch is patched',
       async ({ from, option, patch }) => {
@@ -327,10 +332,13 @@ describe('virtual console sidebar', () => {
       },
     );
 
-    it('GIVEN a stop-all button WHEN selected THEN it has no upper limit', () => {
-      renderButton('stopAll');
+    it.each([
+      { mode: 'stopAll', label: 'Stop all' },
+      { mode: 'blackout', label: 'Blackout' },
+    ] as const)('GIVEN a $label button WHEN selected THEN it has no upper limit', ({ mode, label }) => {
+      renderButton(mode);
 
-      expect(screen.getByRole('combobox', { name: 'Button mode' })).toHaveValue('Stop all');
+      expect(screen.getByRole('combobox', { name: 'Button mode' })).toHaveValue(label);
       expect(screen.queryByLabelText('Upper limit')).not.toBeInTheDocument();
     });
   });

@@ -3462,9 +3462,10 @@ input VirtualConsoleBeatTimingInput {
 }
 
 """
-How a virtual console button reacts to a press: runs while held, latches, or stops everything but its functions
+How a virtual console button reacts to a press: runs while held, latches, stops everything but its functions, or switches the blackout of the whole rig
 """
 enum VirtualConsoleButtonMode {
+  blackout
   flash
   stopAll
   toggle
@@ -3546,7 +3547,7 @@ type VirtualConsoleControlDto {
   borderWidth: Float
 
   """
-  Whether a button latches (toggle) or runs only while held (flash)
+  Whether a button latches (toggle), runs only while held (flash), stops everything but its functions (stopAll) or switches the blackout of the whole rig (blackout)
   """
   buttonMode: VirtualConsoleButtonMode
 
@@ -3723,7 +3724,7 @@ input VirtualConsoleControlInput {
   borderWidth: Float
 
   """
-  Whether a button latches (toggle) or runs only while held (flash)
+  Whether a button latches (toggle), runs only while held (flash), stops everything but its functions (stopAll) or switches the blackout of the whole rig (blackout)
   """
   buttonMode: VirtualConsoleButtonMode
 

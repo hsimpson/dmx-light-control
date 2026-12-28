@@ -14,6 +14,8 @@ const FRAME_ID = '33333333-3333-4333-8333-333333333303';
 const SLIDER_ID = '33333333-3333-4333-8333-333333333304';
 const BUTTON_ID = '33333333-3333-4333-8333-333333333305';
 const OUTSIDE_ID = '33333333-3333-4333-8333-333333333306';
+const BLACKOUT_ID = '33333333-3333-4333-8333-333333333307';
+const UNPATCHED_CHANNEL = 100;
 
 const layout = { x: 0, y: 0, width: 80, height: 80, backgroundColor: '#000000' };
 const fader = { ...layout, foregroundColor: '#ffffff', orientation: 'vertical' };
@@ -94,11 +96,19 @@ describe('Master dimmer', () => {
     await app.close();
   });
 
-  it('GIVEN a saved console WHEN its masters move THEN a submaster dims its frame and a grandmaster everything', async () => {
+  it('GIVEN a saved console WHEN its masters move THEN a submaster dims its frame, a grandmaster everything and a blackout hides it', async () => {
     const { bindingOf, functionPublicId } = await patchProject();
     const slider = { ...fader, type: 'slider', label: 'Level', valueType: 'dmx' };
     const controls = [
       { ...fader, id: GRAND_ID, type: 'masterDimmer', label: 'Grand', masterMode: 'grandmaster' },
+      {
+        ...layout,
+        id: BLACKOUT_ID,
+        type: 'button',
+        label: 'Blackout',
+        foregroundColor: '#ffffff',
+        buttonMode: 'blackout',
+      },
       { ...slider, id: OUTSIDE_ID, channelBindings: [bindingOf(3)] },
       {
         ...layout,
@@ -158,5 +168,14 @@ describe('Master dimmer', () => {
     input(SUB_ID, 100);
     input(GRAND_ID, 100);
     expect([level(1), level(2), level(3)]).toEqual([200, 200, 200]);
+
+    app.get(AppEventEmitter).emit('dmx.manualValues', [{ channel: UNPATCHED_CHANNEL, value: 90 }]);
+    input(BLACKOUT_ID, 1);
+    input(BLACKOUT_ID, 0);
+    input(OUTSIDE_ID, 150);
+    expect([level(1), level(2), level(3), level(UNPATCHED_CHANNEL)]).toEqual([0, 0, 0, 90]);
+
+    input(BLACKOUT_ID, 1);
+    expect([level(1), level(2), level(3)]).toEqual([200, 200, 150]);
   });
 });
