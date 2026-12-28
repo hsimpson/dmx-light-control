@@ -43,7 +43,7 @@ Click **Add function** and choose **Sequence** or **RGB Matrix** to create a fun
 ### Delete a function
 
 1. Click the trash icon of the function.
-2. If virtual console controls use the function, the dialog lists them under "This function is bound to virtual console controls:", each as `page name / control label`. Audio trigger bars and beat bars count as well.
+2. If virtual console controls use the function, the dialog lists them under "This function is bound to virtual console controls:", each as `page name / control label`. Audio trigger bars, beat bars and the **Start when switched off** list count as well.
 3. Click **Delete function** to confirm, or **Cancel**.
 
 Deleting a function stops it if it is running, removes it from the controls that use it (the controls stay, without a function) and removes its clips from the project's shows. The dialog does not warn about show clips.

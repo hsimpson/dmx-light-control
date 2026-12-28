@@ -314,7 +314,8 @@ export class VirtualConsoleControlDto {
 
   @Field(() => [GraphQLUUID], {
     nullable: true,
-    description: 'Project functions this button starts and stops together',
+    description:
+      'Project functions a button starts and stops together, or an audio triggers control starts when switched off',
   })
   public functionPublicIds?: string[];
 
@@ -347,6 +348,12 @@ export class VirtualConsoleControlDto {
   })
   @Type(() => VirtualConsoleBeatBarDto)
   public beatBar?: VirtualConsoleBeatBarDto;
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description: 'Whether switching an audio triggers control on stops every running function first',
+  })
+  public stopRunningFunctions?: boolean | null;
 
   @Field(() => VirtualConsoleBeatTimingDto, {
     nullable: true,
@@ -540,7 +547,8 @@ export class VirtualConsoleControlInput {
 
   @Field(() => [GraphQLUUID], {
     nullable: true,
-    description: 'Project functions this button starts and stops together',
+    description:
+      'Project functions a button starts and stops together, or an audio triggers control starts when switched off',
   })
   @IsOptional()
   @IsArray()
@@ -597,6 +605,14 @@ export class VirtualConsoleControlInput {
   @ValidateNested()
   @Type(() => VirtualConsoleBeatBarInput)
   public beatBar?: VirtualConsoleBeatBarInput;
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description: 'Whether switching an audio triggers control on stops every running function first',
+  })
+  @IsOptional()
+  @IsBoolean()
+  public stopRunningFunctions?: boolean | null;
 
   @Field(() => VirtualConsoleBeatTimingInput, {
     nullable: true,

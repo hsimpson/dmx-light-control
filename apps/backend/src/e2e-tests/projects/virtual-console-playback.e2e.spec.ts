@@ -543,6 +543,44 @@ describe('Virtual console playback of the active project', () => {
       ]);
     });
 
+    it('GIVEN an audio trigger that stops running functions WHEN saved THEN the option is returned', async () => {
+      const body = await graphqlQuery<{
+        updateProjectVirtualConsole: { virtualConsole: { pages: { controls: unknown[] }[] } };
+      }>(
+        server,
+        `mutation ($input: UpdateProjectVirtualConsoleInput!) {
+          updateProjectVirtualConsole(input: $input) {
+            virtualConsole { pages { controls { stopRunningFunctions } } }
+          }
+        }`,
+        {
+          variables: {
+            input: {
+              publicId: await createProject('VC Audio Stop Running'),
+              virtualConsole: consoleWith([
+                {
+                  ...button,
+                  buttonMode: undefined,
+                  type: 'audioTriggers',
+                  bandCount: 1,
+                  audioBars: [
+                    { mode: 'none', minThreshold: 20, maxThreshold: 80 },
+                    { mode: 'none', minThreshold: 20, maxThreshold: 80 },
+                  ],
+                  stopRunningFunctions: true,
+                },
+              ]),
+            },
+          },
+        },
+      );
+
+      expect(body.errors).toBeUndefined();
+      expect(body.data?.updateProjectVirtualConsole.virtualConsole.pages[0]?.controls).toEqual([
+        { stopRunningFunctions: true },
+      ]);
+    });
+
     it('GIVEN a beat bar with beat timing WHEN saved THEN it is returned', async () => {
       const timing = { fadeIn: 0, hold: 40, fadeOut: 60 };
 

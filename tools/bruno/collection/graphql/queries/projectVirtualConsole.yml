@@ -67,6 +67,7 @@ graphql:
                 showHeader
                 showPublicId
                 solo
+                stopRunningFunctions
                 tapTiming
                 type
                 upperLimit
@@ -97,6 +98,7 @@ graphql:
               showHeader
               showPublicId
               solo
+              stopRunningFunctions
               tapTiming {
                 fadeIn
                 fadeOut

@@ -3591,7 +3591,7 @@ type VirtualConsoleControlDto {
   foregroundColor: String
 
   """
-  Project functions this button starts and stops together
+  Project functions a button starts and stops together, or an audio triggers control starts when switched off
   """
   functionPublicIds: [UUID!]
 
@@ -3649,6 +3649,11 @@ type VirtualConsoleControlDto {
   Whether only one button of this frame can be on at a time
   """
   solo: Boolean
+
+  """
+  Whether switching an audio triggers control on stops every running function first
+  """
+  stopRunningFunctions: Boolean
 
   """
   Step timing of a global tap control, in percent of the time between taps. Null: sequence timing.
@@ -3763,7 +3768,7 @@ input VirtualConsoleControlInput {
   foregroundColor: String
 
   """
-  Project functions this button starts and stops together
+  Project functions a button starts and stops together, or an audio triggers control starts when switched off
   """
   functionPublicIds: [UUID!]
 
@@ -3821,6 +3826,11 @@ input VirtualConsoleControlInput {
   Whether only one button of this frame can be on at a time
   """
   solo: Boolean
+
+  """
+  Whether switching an audio triggers control on stops every running function first
+  """
+  stopRunningFunctions: Boolean
 
   """
   Step timing of a global tap control, in percent of the time between taps. Null: sequence timing.

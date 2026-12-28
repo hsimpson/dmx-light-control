@@ -530,6 +530,7 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
     window.open(`/${locale}/project/${projectPublicId}/console/popout`, 'virtual-console', 'noopener,noreferrer');
   };
 
+  const functions = (data?.project?.projectFunctions ?? []).map(({ publicId, name }) => ({ publicId, name }));
   const audioBars = selectedControl?.type === 'audioTriggers' ? (selectedControl.audioBars ?? []) : [];
   const audioBarIndex = audioBarSelection.controlId === selectedControl?.id ? audioBarSelection.index : 0;
   // The index right after the band bars selects the beat bar.
@@ -814,10 +815,7 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
               control={channelTarget}
               fixedKind={channelControl ? undefined : selectedBeatBar ? 'function' : barKind}
               fixtures={data?.project?.projectFixtures ?? []}
-              functions={(data?.project?.projectFunctions ?? []).map(fn => ({
-                publicId: fn.publicId,
-                name: fn.name,
-              }))}
+              functions={functions}
               onPatch={patchChannelTarget}
             />
           ) : null}
@@ -837,6 +835,7 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
             onPointerUp={handleSplitterPointerUp}
           />
           <VirtualConsoleSidebar
+            functions={functions}
             projectPublicId={projectPublicId}
             dirty={dirty}
             document={draft}

@@ -14,6 +14,7 @@ Die Klanganalyse läuft auf dem Server. Das Licht reagiert also weiter, wenn Sie
 - [Bevor Sie beginnen](#bevor-sie-beginnen)
 - [Steuerelement hinzufügen und einrichten](#steuerelement-hinzufügen-und-einrichten)
 - [Einschalten](#einschalten)
+  - [Funktionen beim Ein- und Ausschalten](#funktionen-beim-ein--und-ausschalten)
   - [Die Anzeige lesen](#die-anzeige-lesen)
 - [So funktionieren die Schwellen](#so-funktionieren-die-schwellen)
   - [Kanäle](#kanäle)
@@ -70,6 +71,23 @@ Zum Schalten haben Sie zwei Möglichkeiten:
 - **MIDI:** Wählen Sie unter **MIDI-Eingang** einen Eintrag aus. Dem Controller muss vorher im Tab **Ein-/Ausgabe** ein MIDI-Mapping zugewiesen sein. Hat der Eintrag LED-Feedback, zeigt seine LED an, ob das Steuerelement eingeschaltet ist. Nutzen mehrere Controller dasselbe Mapping, wählen Sie unter **MIDI-Controller** aus, auf welche das Steuerelement reagiert und wo seine LED leuchtet; ohne Auswahl gilt es für alle.
 
 Jeder Druck schaltet zwischen ein und aus um. Beim Ausschalten stoppt alles, was das Steuerelement gestartet hat.
+
+### Funktionen beim Ein- und Ausschalten
+
+Unter den Balken-Einstellungen legen Sie fest, was mit anderen Funktionen passiert. Klicken Sie danach auf **Speichern**.
+
+![Das Häkchen für laufende Funktionen und die Liste der Funktionen, die beim Ausschalten starten](images/audio-trigger-functions.png)
+
+- **Laufende Funktionen beim Einschalten stoppen** (bei neuen Steuerelementen aus) stoppt alle laufenden Funktionen, egal wer sie gestartet hat. So mischt sich nichts in das Licht zur Musik.
+  - Bis der Ton etwas startet, kann es dunkel sein, zum Beispiel bis zum ersten Beat.
+  - Andere Audio-Trigger gehen mit aus. Ihre Liste **Beim Ausschalten starten** startet dabei nicht.
+  - Regler und Kanal-Taster bleiben, wie sie sind. Auch Shutter, Strobe und andere Werte, die weder Dimmer noch Farbe sind, bleiben stehen, bis eine Funktion den Kanal setzt.
+- **Beim Ausschalten starten** (bei neuen Steuerelementen leer) enthält bis zu 32 Funktionen, die starten, wenn Sie das Steuerelement ausschalten, zum Beispiel ein Grundlicht. Tippen Sie, um zu suchen.
+  - Sie starten, bevor die Funktionen des Steuerelements stoppen; dazwischen wird es also nicht dunkel. Was schon läuft, läuft ohne Neustart weiter, außer ein Audio-Trigger hat es gestartet.
+  - Zum Ausschalten stoppen Sie sie selbst, etwa mit einer Konsolentaste. Ein Submaster des Steuerelements dimmt sie nicht.
+  - Sie starten nicht, wenn etwas anderes das Steuerelement ausschaltet: ein Taster **Alles stoppen**, ein anderer Audio-Trigger, ein Projektwechsel oder das Löschen des Steuerelements.
+
+Solange eine Show läuft oder pausiert ist, gilt beides nicht: Die Show behält ihre Funktionen, und nichts mischt sich hinein.
 
 ### Die Anzeige lesen
 
@@ -139,7 +157,7 @@ Wenn Sie das Steuerelement einschalten, ist die Sequenz scharfgeschaltet und ble
 - In der Stille gibt es keine Beats. Das Licht wird also dunkel oder hält seinen letzten Zustand, wie oben beschrieben.
 - Beim Ausschalten des Steuerelements stoppt die Sequenz.
 
-Lief die Sequenz beim Einschalten bereits, zum Beispiel über einen Button, behält sie ihr eigenes Tempo und ignoriert die Beats.
+Lief die Sequenz beim Einschalten bereits, zum Beispiel über einen Button, behält sie ihr eigenes Tempo und ignoriert die Beats. Mit [**Laufende Funktionen beim Einschalten stoppen**](#funktionen-beim-ein--und-ausschalten) startet sie stattdessen neu und folgt den Beats.
 
 > **Verwenden Sie für Beat eine eigene Sequenz.** Nutzen ein Pegelbalken und der Balken Beat dieselbe Sequenz, entscheidet der, der sie zuerst startet, wie sie läuft: Ein Pegelbalken startet sie in ihrem eigenen Tempo, und die Beats werden ignoriert.
 

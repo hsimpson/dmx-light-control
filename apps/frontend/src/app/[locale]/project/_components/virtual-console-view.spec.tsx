@@ -7,7 +7,7 @@ import {
 } from '@/shared/types/graphql/graphql';
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { notifications } from '@mantine/notifications';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { print } from 'graphql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { frameHeaderHeight, VIRTUAL_CONSOLE_PALETTE_MIME } from './virtual-console-document';
@@ -519,7 +519,8 @@ describe('VirtualConsoleView', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     await user.click(screen.getByRole('combobox', { name: 'Function' }));
-    await user.click(await screen.findByRole('option', { name: 'Chase', hidden: true }));
+    const functionList = await screen.findByRole('listbox', { name: 'Function', hidden: true });
+    await user.click(within(functionList).getByRole('option', { name: 'Chase', hidden: true }));
 
     expect(screen.getByRole('combobox', { name: 'Function' })).toHaveValue('Chase');
     expect(screen.getByRole('combobox', { name: 'Bar' })).toHaveValue('Beat');
@@ -640,7 +641,8 @@ describe('VirtualConsoleView', () => {
       await pickBar(user, 'Beat');
       await user.click(screen.getByRole('button', { name: 'Clear function' }));
       await user.click(screen.getByRole('combobox', { name: 'Function' }));
-      await user.click(await screen.findByRole('option', { name: 'Chase', hidden: true }));
+      const functionList = await screen.findByRole('listbox', { name: 'Function', hidden: true });
+      await user.click(within(functionList).getByRole('option', { name: 'Chase', hidden: true }));
 
       expect(screen.getByRole('combobox', { name: 'Timing' })).toHaveValue('Follow beat');
       expect(screen.getByRole('textbox', { name: 'Hold (%)' })).toHaveValue('30');

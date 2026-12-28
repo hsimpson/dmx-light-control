@@ -123,7 +123,10 @@ export type VirtualConsoleControl = {
   upperLimit?: number;
   channelBindings?: VirtualConsoleChannelBinding[];
   buttonMode?: VirtualConsoleButtonMode;
-  /** Functions a button starts and stops together; an empty list is a function button without a function yet. */
+  /**
+   * Functions a button starts and stops together (an empty list is a function button without a function yet), or an
+   * audio triggers control starts when it is switched off.
+   */
   functionPublicIds?: string[];
   midiEntryPublicId?: string;
   midiDeviceSerials?: string[];
@@ -131,6 +134,8 @@ export type VirtualConsoleControl = {
   bandCount?: number;
   audioBars?: VirtualConsoleAudioBar[];
   beatBar?: VirtualConsoleBeatBar;
+  /** Whether switching an audio triggers control on stops every running function first. */
+  stopRunningFunctions?: boolean;
   /** Step timing of a global tap; absent: each tapped step keeps the sequence's own timing. */
   tapTiming?: VirtualConsoleBeatTiming;
   /** Top of a global fade, one of `VIRTUAL_CONSOLE_FADE_MAX_OPTIONS_MS`; absent: 5 s. */

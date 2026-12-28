@@ -128,7 +128,7 @@ describe('Beat bar with real function playback', () => {
       await settle();
     };
     const output = () => universe.getFrame()[CHANNEL];
-    return { playback, click, press, beat, play, save, settle, output, functions, service, projects };
+    return { playback, click, press, beat, play, save, settle, output, functions, service, projects, emitter };
   }
 
   it('GIVEN an enabled beat bar WHEN beats arrive THEN the sequence is dark first and advances per beat', async () => {
@@ -142,6 +142,199 @@ describe('Beat bar with real function playback', () => {
     expect(output()).toBe(FIRST_STEP);
     beat();
     expect(output()).toBe(SECOND_STEP);
+  });
+
+  describe('functions around switching', () => {
+    const [LOOK, OTHER] = ['aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b'];
+    const PAD = 'cccccccc-0000-4000-8000-00000000000c';
+    const trigger = (overrides: Partial<VirtualConsoleControl> = {}): VirtualConsoleControl => ({
+      ...beatControl('beat'),
+      stopRunningFunctions: true,
+      functionPublicIds: [LOOK],
+      midiEntryPublicId: PAD,
+      ...overrides,
+    });
+    const lookButton: VirtualConsoleControl = { ...button('look', 'toggle'), functionPublicIds: [OTHER] };
+
+    async function switchingRig(controls: VirtualConsoleControl[]) {
+      const built = await rig(controls);
+      let latest: Record<string, number> = {};
+      built.emitter.on('virtualConsole.state', state => {
+        latest = state.values;
+      });
+      const values = () => latest;
+      const show = (status: 'playing' | 'paused' | 'stopped') => {
+        built.emitter.emit('show.state', { showPublicId: PROJECT_ID, status, positionMs: 0, durationMs: 0 });
+      };
+      const running = () => built.playback.runningIds().toSorted();
+      return { ...built, values, show, running };
+    }
+
+    it('GIVEN functions run WHEN switched on THEN they stop and only the beat function runs', async () => {
+      const { click, running } = await switchingRig([lookButton, trigger()]);
+      await click('look');
+
+      await click('beat');
+
+      expect(running()).toEqual([FUNCTION_ID]);
+    });
+
+    it('GIVEN the option is off WHEN switched on THEN running functions carry on', async () => {
+      const { click, running } = await switchingRig([lookButton, trigger({ stopRunningFunctions: false })]);
+      await click('look');
+
+      await click('beat');
+
+      expect(running()).toEqual([FUNCTION_ID, OTHER].toSorted());
+    });
+
+    it('GIVEN a button already runs the beat function WHEN switched on THEN it follows the beats', async () => {
+      const { click, beat, output } = await switchingRig([button('same', 'toggle'), trigger()]);
+      await click('same');
+
+      await click('beat');
+      beat();
+      beat();
+
+      expect(output()).toBe(SECOND_STEP);
+    });
+
+    it('GIVEN it is on WHEN switched off THEN its list runs without a dark gap', async () => {
+      const { click, beat, settle, output, running, emitter } = await switchingRig([trigger()]);
+      await click('beat');
+      beat();
+      const levels: number[] = [];
+      emitter.on('function.state', () => {
+        levels.push(output() ?? 0);
+      });
+
+      await click('beat');
+      await settle();
+
+      expect(running()).toEqual([LOOK]);
+      expect(Math.min(...levels, output() ?? 0)).toBeGreaterThan(0);
+    });
+
+    it('GIVEN a list function already runs WHEN switched off THEN it is not started again', async () => {
+      const { click, running, emitter } = await switchingRig([
+        { ...lookButton, functionPublicIds: [LOOK] },
+        trigger({ stopRunningFunctions: false }),
+      ]);
+      await click('look');
+      await click('beat');
+      const starts = vi.fn();
+      emitter.on('function.start', starts);
+
+      await click('beat');
+
+      expect(starts).not.toHaveBeenCalled();
+      expect(running()).toEqual([LOOK]);
+    });
+
+    it('GIVEN the list holds the beat function WHEN switched off THEN it runs on in its own time', async () => {
+      const { click, running, output } = await switchingRig([trigger({ functionPublicIds: [FUNCTION_ID] })]);
+      await click('beat');
+
+      await click('beat');
+      await vi.advanceTimersByTimeAsync(1500);
+
+      expect(running()).toEqual([FUNCTION_ID]);
+      expect(output()).toBe(SECOND_STEP);
+    });
+
+    it('GIVEN a list stored as null WHEN switched off THEN it only stops', async () => {
+      const stored = Object.assign(trigger(), { functionPublicIds: null });
+      const { click, running, values } = await switchingRig([stored]);
+      await click('beat');
+
+      await click('beat');
+
+      expect(running()).toEqual([]);
+      expect(values()).toEqual({ beat: 0 });
+    });
+
+    it('GIVEN another trigger is on WHEN one is switched on THEN the other goes off without its list', async () => {
+      const second = trigger({ id: 'second', functionPublicIds: [] });
+      second.beatBar = { minThreshold: 20, functionPublicId: OTHER };
+      const { click, running, values } = await switchingRig([trigger(), second]);
+      await click('beat');
+
+      await click('second');
+
+      expect(running()).toEqual([OTHER]);
+      expect(values()).toMatchObject({ beat: 0, second: 255 });
+    });
+
+    it('GIVEN a stop-all button WHEN pressed THEN the list does not start', async () => {
+      const stop: VirtualConsoleControl = { ...base('stop', 'button'), buttonMode: 'stopAll' };
+      const { click, running, values } = await switchingRig([trigger(), stop]);
+      await click('beat');
+
+      await click('stop');
+
+      expect(running()).toEqual([]);
+      expect(values()).toMatchObject({ beat: 0 });
+    });
+
+    it('GIVEN it is on WHEN it is deleted THEN the list does not start', async () => {
+      const { click, save, running } = await switchingRig([trigger()]);
+      await click('beat');
+
+      await save([]);
+
+      expect(running()).toEqual([]);
+    });
+
+    it('GIVEN its list runs WHEN it is deleted THEN the list runs on', async () => {
+      const { click, save, running } = await switchingRig([trigger()]);
+      await click('beat');
+      await click('beat');
+
+      await save([]);
+
+      expect(running()).toEqual([LOOK]);
+    });
+
+    it.each(['playing', 'paused'] as const)(
+      'GIVEN a show is %s WHEN switched on and off THEN nothing stops and the list does not start',
+      async status => {
+        const { click, running, show } = await switchingRig([lookButton, trigger()]);
+        await click('look');
+        show(status);
+
+        await click('beat');
+        const whileOn = running();
+        await click('beat');
+
+        expect(whileOn).toEqual([FUNCTION_ID, OTHER].toSorted());
+        expect(running()).toEqual([OTHER]);
+      },
+    );
+
+    it('GIVEN it is on WHEN the console is saved THEN it stays on', async () => {
+      const { click, save, running, values } = await switchingRig([trigger()]);
+      await click('beat');
+
+      await save([trigger({ label: 'renamed' })]);
+
+      expect(running()).toEqual([FUNCTION_ID]);
+      expect(values()).toEqual({ beat: 255 });
+    });
+
+    it('GIVEN its list runs WHEN it is off THEN its switch and LED are off', async () => {
+      const { click, values, emitter } = await switchingRig([trigger()]);
+      const led = vi.fn();
+      emitter.on('virtualConsole.feedback', ({ entries }) => {
+        led(entries[0]?.state);
+      });
+
+      await click('beat');
+      expect(led).toHaveBeenLastCalledWith('on');
+      await click('beat');
+
+      expect(led).toHaveBeenLastCalledWith('off');
+      expect(values()).toEqual({ beat: 0 });
+    });
   });
 
   describe('beat timing', () => {

@@ -215,6 +215,8 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
 
   /** What a button no longer binds could not be switched off with it any more. */
   private releaseChangedBinding(previous: VirtualConsoleControl, next: VirtualConsoleControl): void {
+    // Its functions only start once it is off: saving must not switch it off.
+    if (next.type === 'audioTriggers') return;
     const kept = next.functionPublicIds ?? [];
     this.stopFunctions(this.functionsStartedBy(previous).filter(id => !kept.includes(id)));
     // Without its channels the control could never switch them off again.
@@ -565,13 +567,37 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   }
 
   private toggleAudio(control: VirtualConsoleControl): void {
+    // A show keeps its clips, and nothing mixes into it.
+    const changesFunctions = this.loadedShow === null;
     if (this.audio.has(control.id)) {
+      // First, so function playback keeps the old output until they have loaded.
+      if (changesFunctions) this.startEndFunctions(control);
       this.disableAudio(control);
       return;
     }
+    if (changesFunctions && control.stopRunningFunctions) this.stopRunningFunctions();
     this.audio.set(control.id, emptyAudioState());
     this.armBeat(control);
     this.setValue(control, DMX_MAX);
+  }
+
+  /** Other audio triggers go off too: without their functions they would stay on but dark. */
+  private stopRunningFunctions(): void {
+    for (const other of this.controls.values()) {
+      if (this.audio.has(other.id)) this.disableAudio(other);
+    }
+    // A start cancelled while loading never reports running → stopped, which would end the ownership.
+    this.startedBy.clear();
+    this.eventEmitter.emit('function.stopAll', { except: [] });
+  }
+
+  /** Started without an owner, like a show's end functions; one audio started restarts, as its beats end now. */
+  private startEndFunctions(control: VirtualConsoleControl): void {
+    for (const functionPublicId of control.functionPublicIds ?? []) {
+      if (this.running.has(functionPublicId) && !this.audioStarted.has(functionPublicId)) continue;
+      this.audioStarted.delete(functionPublicId);
+      this.eventEmitter.emit('function.start', { functionPublicId });
+    }
   }
 
   private disableAudio(control: VirtualConsoleControl): void {
@@ -755,7 +781,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private functionButtonValues(): Record<string, number> {
     return Object.fromEntries(
       [...this.controls.values()]
-        .filter(({ functionPublicIds }) => functionPublicIds?.length)
+        .filter(({ type, functionPublicIds }) => type === 'button' && functionPublicIds?.length)
         .filter(control => this.ledState(control) !== 'off')
         .map(control => [control.id, DMX_MAX]),
     );
@@ -780,7 +806,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     if (control.type === 'show') {
       return control.showPublicId && this.loadedShow === control.showPublicId ? 'on' : 'off';
     }
-    if (control.functionPublicIds?.length) {
+    if (control.type === 'button' && control.functionPublicIds?.length) {
       return this.functionsState(control, control.functionPublicIds);
     }
     return (this.values.get(control.id) ?? 0) > 0 ? 'on' : 'off';
