@@ -738,6 +738,24 @@ describe('Show playback', () => {
     const addBase = async () => addFunction(`Start base ${Date.now()} ${Math.random()}`, 0, [BASE]);
     const startsOf = (id: string) => ofKind('function.start').filter(entry => entry.functionPublicId === id);
 
+    /** The function loads only once the returned callback runs. */
+    function holdLoading(slow: string): () => void {
+      const functions = app.get(ProjectFunctionRepository);
+      const load = functions.findOneByPublicId.bind(functions);
+      let release = (): void => undefined;
+      const gate = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      const spy = vi.spyOn(functions, 'findOneByPublicId').mockImplementation(async id => {
+        if (id === slow) await gate;
+        return load(id);
+      });
+      return () => {
+        release();
+        spy.mockRestore();
+      };
+    }
+
     afterEach(() => {
       events.emit('function.stopAll', { except: [] });
     });
@@ -868,24 +886,30 @@ describe('Show playback', () => {
       const { showPublicId: second } = await addShow([]);
       await configureShow(first, { startFunctionPublicIds: [slow] });
       await configureShow(second, { startFunctionPublicIds: [base], stopRunningFunctions: true });
-      const functions = app.get(ProjectFunctionRepository);
-      const load = functions.findOneByPublicId.bind(functions);
-      let release = (): void => undefined;
-      const gate = new Promise<void>(resolve => {
-        release = resolve;
-      });
-      const spy = vi.spyOn(functions, 'findOneByPublicId').mockImplementation(async id => {
-        if (id === slow) await gate;
-        return load(id);
-      });
+      const release = holdLoading(slow);
 
       await play(first);
       await play(second);
       release();
       await run(100);
-      spy.mockRestore();
 
       expect(runningIds()).toEqual([base]);
+    });
+
+    it('GIVEN a start function cancelled while it loads WHEN the next show has a clip on it THEN the clip plays', async () => {
+      const slow = await addBase();
+      const { showPublicId: first } = await addShow([]);
+      const { showPublicId: second } = await addShow([{ functionPublicId: slow, startMs: 0, durationMs: 3000 }]);
+      await configureShow(first, { startFunctionPublicIds: [slow] });
+      await configureShow(second, { stopRunningFunctions: true });
+      const release = holdLoading(slow);
+
+      await play(first);
+      await play(second);
+      release();
+      await run(100);
+
+      expect(runningIds()).toEqual([slow]);
     });
 
     it('GIVEN a running start function WHEN stop all aborts the show THEN it stops too', async () => {

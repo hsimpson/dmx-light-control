@@ -125,6 +125,8 @@ Use **Play**, **Pause** and **Stop** at the top right. The times show the elapse
 - **Start when the show starts** (empty for new shows) lists up to 32 functions that start with the show, for example one that keeps the strobe off. Pick them above the timeline and click **Save**.
   - They start when you start the show or change to it from another show, not when you continue after **Pause**, move the marker or jump to a cue. One you turn off during the show stays off.
   - On shutter, strobe and other channels that are not dimmer or colour, every clip wins over them. After the clip the channel goes back to their value.
+  - On dimmer and colour channels the highest value wins, so their light stays visible through the whole show, also in dark passages.
+  - A console button set to toggle is on while they run, also when the show started them. On a MIDI controller its LED then shows [**Monitor**](../virtual-console/virtual-console.md#led-feedback), or **On** if no Monitor look is set.
   - A function that already runs carries on without starting over, also with **Stop running functions on start** ticked.
   - They keep running on **Pause** and after the show. To turn them off, stop them yourself, for example with a console button. The next show stops them only if it has **Stop running functions on start** ticked and does not list them itself.
 - **Start when the show ends** (empty for new shows) lists up to 32 functions that start when the show plays to its end or you click **Stop**, for example a base light. Pick them above the timeline and click **Save**.

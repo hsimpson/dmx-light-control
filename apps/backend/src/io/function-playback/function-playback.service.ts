@@ -342,9 +342,11 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
    */
   public stop(functionPublicId: string, fade = true): void {
     this.resume([functionPublicId]);
-    this.pendingStarts.delete(functionPublicId);
+    const cancelled = this.pendingStarts.delete(functionPublicId);
     this.pendingSteps.delete(functionPublicId);
     const runner = this.runners.get(functionPublicId);
+    // A show already counts its loading start functions as running and must learn that this one never will.
+    if (cancelled && !runner) this.emitState();
     if (runner) {
       this.runners.delete(functionPublicId);
       const release = fade ? releaseOf(runner, Date.now()) : undefined;
