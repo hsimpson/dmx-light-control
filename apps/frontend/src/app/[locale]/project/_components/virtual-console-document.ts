@@ -67,7 +67,7 @@ export const formatFadeTime = (ms: number): string => {
 };
 export type VirtualConsoleSliderOrientation = 'vertical' | 'horizontal';
 export type VirtualConsoleSliderValueType = 'dmx' | 'percentage';
-export type VirtualConsoleButtonMode = 'flash' | 'toggle' | 'stopAll';
+export type VirtualConsoleButtonMode = 'flash' | 'toggle' | 'stopAll' | 'blackout';
 export type VirtualConsoleAudioBarMode = 'none' | 'channels' | 'function';
 
 export type VirtualConsoleChannelBinding = {
@@ -482,6 +482,7 @@ const BUTTON_MODE_INPUT: Record<VirtualConsoleButtonMode, GqlVirtualConsoleButto
   flash: GqlVirtualConsoleButtonMode.Flash,
   toggle: GqlVirtualConsoleButtonMode.Toggle,
   stopAll: GqlVirtualConsoleButtonMode.StopAll,
+  blackout: GqlVirtualConsoleButtonMode.Blackout,
 };
 
 const masterModeToInput = (masterMode: VirtualConsoleMasterMode): GqlVirtualConsoleMasterMode =>

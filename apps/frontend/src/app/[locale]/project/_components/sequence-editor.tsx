@@ -32,6 +32,7 @@ import { UnsavedChangesModal, useBeforeUnloadWarning } from './unsaved-changes';
 import { useSequenceLivePreview } from './use-sequence-live-preview';
 
 const noChannels: readonly number[] = [];
+const noIds: readonly string[] = [];
 /** Same cap as the backend's `SequencePropertiesInput.stopFadeOut`. */
 const MAX_STOP_FADE_OUT_MS = 60_000;
 const MASTER_OPEN = 100;
@@ -44,6 +45,7 @@ type SequenceEditorProperties = {
   saving: boolean;
   consoleChannels?: readonly number[];
   grandMasterIds?: readonly string[];
+  blackoutIds?: readonly string[];
   onSave: (draft: ProjectFunctionDraft) => Promise<boolean>;
   onLeave: () => void;
 };
@@ -53,7 +55,8 @@ const SequenceEditor = ({
   initial,
   saving,
   consoleChannels = noChannels,
-  grandMasterIds = [],
+  grandMasterIds = noIds,
+  blackoutIds = noIds,
   onSave,
   onLeave,
 }: SequenceEditorProperties) => {
@@ -92,8 +95,10 @@ const SequenceEditor = ({
   });
   const patchedChannels = useMemo(() => new Set(selectedFixtures.flatMap(fixtureAbsoluteChannels)), [selectedFixtures]);
   // Dimmed values must not get into a step: the grandmaster would dim them again when the sequence plays.
-  const dimmed = useDmxStore(state =>
-    grandMasterIds.some(id => (state.controlValues[id] ?? MASTER_OPEN) < MASTER_OPEN),
+  const dimmed = useDmxStore(
+    state =>
+      grandMasterIds.some(id => (state.controlValues[id] ?? MASTER_OPEN) < MASTER_OPEN) ||
+      blackoutIds.some(id => (state.controlValues[id] ?? 0) > 0),
   );
   const capture = useSequenceCapture(patchedChannels, livePreview.sentValues, dimmed);
   const canStore = capture.touchedCount > 0 && !dimmed;
@@ -272,7 +277,7 @@ const SequenceEditor = ({
             <Text size="xs" c="orange">
               {t({
                 id: 'ProjectFunction.capture.dimmedWarning',
-                defaultMessage: 'Capture is off while a Grandmaster is below 100%.',
+                defaultMessage: 'Capture is off while a Grandmaster is below 100% or a blackout is on.',
               })}
             </Text>
           ) : null}

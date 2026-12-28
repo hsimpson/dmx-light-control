@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createControl } from './virtual-console-document';
 import {
+  blackoutIds,
   grandMasterIds,
   virtualConsoleBoundChannels,
   type VirtualConsoleBoundFixture,
@@ -61,5 +62,14 @@ describe('virtual console channel output', () => {
     const frame = { ...createControl('frame', 0, 0), children: [nested, submaster, createControl('slider', 0, 0)] };
     expect(grandMasterIds([{ controls: [master, frame] }])).toEqual([master.id, nested.id]);
     expect(grandMasterIds(undefined)).toEqual([]);
+  });
+
+  it('lists the blackout buttons on the console, including nested ones, but no other buttons', () => {
+    const blackout = { ...createControl('button', 0, 0), buttonMode: 'blackout' as const };
+    const nested = { ...createControl('button', 0, 0), buttonMode: 'blackout' as const };
+    const toggle = { ...createControl('button', 0, 0), buttonMode: 'toggle' as const };
+    const frame = { ...createControl('frame', 0, 0), children: [nested, toggle] };
+    expect(blackoutIds([{ controls: [blackout, frame] }])).toEqual([blackout.id, nested.id]);
+    expect(blackoutIds(undefined)).toEqual([]);
   });
 });

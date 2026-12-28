@@ -304,6 +304,7 @@ const LABELS = {
     buttonMode: 'Button mode',
     toggle: 'Toggle',
     stopAll: 'Stop all',
+    blackout: 'Blackout',
     stopAllFunctions: 'Start after stopping',
     upperLimit: 'Upper limit',
     borderWidth: 'Border width',
@@ -322,6 +323,7 @@ const LABELS = {
     buttonMode: 'Tastenmodus',
     toggle: 'Umschalten',
     stopAll: 'Alles stoppen',
+    blackout: 'Blackout',
     stopAllFunctions: 'Nach dem Stopp starten',
     upperLimit: 'Obergrenze',
     borderWidth: 'Rahmenbreite',
@@ -498,6 +500,24 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         sidebar.getByText(labels.stopAllFunctions, { exact: true }),
         sidebar.getByText('Rainbow chase'),
         sidebar.getByRole('combobox', { name: labels.stopAllFunctions, exact: true }),
+      ]);
+    });
+
+    test('blackout button', async ({ page }) => {
+      await page.setViewportSize({ width: 1500, height: 1200 });
+      await page.goto(`/${locale}/project/${demoProject.publicId}/console`);
+      await page.getByTestId(`virtual-console-control-${CHASE_ID}`).click();
+      const properties = page.getByTestId('virtual-console-split').locator(':scope > :last-child');
+      const mode = properties.getByRole('combobox', { name: labels.buttonMode, exact: true });
+      await mode.click();
+      await page.getByRole('option', { name: labels.blackout, exact: true }).click();
+      await expect(mode).toHaveValue(labels.blackout);
+      await expect(page.getByTestId('virtual-console-channel-sidebar')).toHaveCount(0);
+      await settle(page);
+
+      await shoot(page, imagePath(locale, 'console-blackout.png'), [
+        properties.getByText(labels.buttonMode, { exact: true }),
+        mode,
       ]);
     });
 

@@ -35,19 +35,23 @@ type ConsoleMasterTree = {
   id: string;
   type: string;
   masterMode?: string | null;
+  buttonMode?: string | null;
   children?: readonly ConsoleMasterTree[] | null;
 };
 
-export const grandMasterIds = (
-  pages: readonly { controls: readonly ConsoleMasterTree[] }[] | null | undefined,
-): string[] => {
+type ConsoleMasterPages = readonly { controls: readonly ConsoleMasterTree[] }[] | null | undefined;
+
+const controlIds = (pages: ConsoleMasterPages, matches: (control: ConsoleMasterTree) => boolean): string[] => {
   const idsOf = (controls: readonly ConsoleMasterTree[]): string[] =>
-    controls.flatMap(({ id, type, masterMode, children }) => [
-      ...(type === 'masterDimmer' && masterMode !== 'submaster' ? [id] : []),
-      ...idsOf(children ?? []),
-    ]);
+    controls.flatMap(control => [...(matches(control) ? [control.id] : []), ...idsOf(control.children ?? [])]);
   return (pages ?? []).flatMap(page => idsOf(page.controls));
 };
+
+export const grandMasterIds = (pages: ConsoleMasterPages): string[] =>
+  controlIds(pages, ({ type, masterMode }) => type === 'masterDimmer' && masterMode !== 'submaster');
+
+export const blackoutIds = (pages: ConsoleMasterPages): string[] =>
+  controlIds(pages, ({ buttonMode }) => buttonMode === 'blackout');
 
 export const virtualConsoleBoundChannels = (
   pages: readonly { controls: readonly ConsoleControlTree[] }[] | null | undefined,

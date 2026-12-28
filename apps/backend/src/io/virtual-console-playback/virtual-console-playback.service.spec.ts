@@ -2163,3 +2163,165 @@ describe('VirtualConsolePlaybackService master dimmer', () => {
     expect(states.at(-1)).toEqual({ grand: 100 });
   });
 });
+
+describe('VirtualConsolePlaybackService blackout button', () => {
+  const blackout = control('blackout', 'button', { buttonMode: 'blackout', midiEntryPublicId: 'pad-1' });
+  const second = control('second', 'button', { buttonMode: 'blackout', midiEntryPublicId: 'pad-2' });
+  const grand = control('grand', 'masterDimmer', { orientation: 'vertical' });
+
+  async function buildBlackout(controls: VirtualConsoleControl[]) {
+    const built = await build(controls);
+    const grandLevels: number[] = [];
+    built.eventEmitter.on('dmx.grandMaster', ({ level }) => {
+      grandLevels.push(level);
+    });
+    const press = (controlId: string) => {
+      built.input(controlId, 1);
+      built.input(controlId, 0);
+    };
+    const leds = () => built.feedback.at(-1)?.map(({ state }) => state);
+    const reload = async (next: VirtualConsoleControl[], publicId = PROJECT_ID) => {
+      built.projects.findOneByPublicIdWithFixtures.mockResolvedValue({ ...loadedProject(next), publicId });
+      await built.service.reload(publicId);
+    };
+    return { ...built, grandLevels, press, leds, reload };
+  }
+
+  it('WHEN pressed twice THEN the rig goes dark and comes back, and releases do nothing', async () => {
+    const { grandLevels, press } = await buildBlackout([blackout]);
+
+    press('blackout');
+    expect(grandLevels).toEqual([0]);
+
+    press('blackout');
+    expect(grandLevels).toEqual([0, 1]);
+  });
+
+  it('GIVEN two blackout buttons WHEN either is pressed THEN both show the same state', async () => {
+    const { states, press, leds } = await buildBlackout([blackout, second]);
+
+    press('blackout');
+    expect(states.at(-1)).toEqual({ blackout: 255, second: 255 });
+    expect(leds()).toEqual(['on', 'on']);
+
+    press('second');
+    expect(states.at(-1)).toEqual({});
+    expect(leds()).toEqual(['off', 'off']);
+  });
+
+  it('GIVEN a blackout pad WHEN pressed over MIDI THEN it switches the blackout', async () => {
+    const { grandLevels, midiInput } = await buildBlackout([blackout]);
+
+    midiInput('pad-1', 127);
+    midiInput('pad-1', 0);
+
+    expect(grandLevels).toEqual([0]);
+  });
+
+  it('GIVEN two blackout buttons on one pad WHEN it is pressed THEN the blackout switches only once', async () => {
+    const samePad = { ...second, midiEntryPublicId: 'pad-1' };
+    const { grandLevels, midiInput } = await buildBlackout([blackout, samePad]);
+
+    midiInput('pad-1', 127);
+    midiInput('pad-1', 0);
+    expect(grandLevels).toEqual([0]);
+
+    midiInput('pad-1', 127);
+    expect(grandLevels).toEqual([0, 1]);
+  });
+
+  it('GIVEN a held flash button WHEN saved as blackout THEN its light goes off and the late release does nothing', async () => {
+    const { dmx, grandLevels, input, reload } = await buildBlackout([flash]);
+    input('flash', 1);
+
+    await reload([control('flash', 'button', { buttonMode: 'blackout' })]);
+    input('flash', 0);
+
+    expect(dmx.at(-1)).toEqual([{ channel: 10, value: 0 }]);
+    expect(grandLevels).toEqual([]);
+  });
+
+  it('GIVEN a blackout WHEN the grandmaster moves THEN it stays dark and the new level applies afterwards', async () => {
+    const { grandLevels, input, press } = await buildBlackout([blackout, grand]);
+    press('blackout');
+
+    input('grand', 50);
+    expect(grandLevels).toEqual([0]);
+
+    press('blackout');
+    expect(grandLevels).toEqual([0, 0.5]);
+  });
+
+  it('GIVEN a blackout WHEN stop all is pressed or a client disconnects THEN it stays dark', async () => {
+    const stop = control('stop', 'button', { buttonMode: 'stopAll' });
+    const { eventEmitter, grandLevels, states, press } = await buildBlackout([blackout, stop]);
+    press('blackout');
+
+    press('stop');
+    eventEmitter.emit('virtualConsole.inputsReleased', { controlIds: ['blackout'] });
+
+    expect(grandLevels).toEqual([0]);
+    expect(states.at(-1)).toMatchObject({ blackout: 255 });
+  });
+
+  it('GIVEN a solo frame WHEN blackout and another button are pressed THEN neither switches the other off', async () => {
+    const solo = control('solo', 'frame', { solo: true, children: [blackout, toggle] });
+    const { grandLevels, states, press } = await buildBlackout([solo]);
+    press('toggle');
+
+    press('blackout');
+    expect(states.at(-1)).toEqual({ toggle: 255, blackout: 255 });
+
+    press('toggle');
+    press('toggle');
+    expect(states.at(-1)).toEqual({ toggle: 255, blackout: 255 });
+    expect(grandLevels).toEqual([0]);
+  });
+
+  it.each([
+    { case: 'the same controls', next: [blackout, second], levels: [0] },
+    { case: 'one blackout button less', next: [second], levels: [0] },
+    { case: 'no blackout button', next: [], levels: [0, 1] },
+    { case: 'only a toggle button left', next: [{ ...blackout, buttonMode: 'toggle' as const }], levels: [0, 1] },
+  ])('GIVEN a blackout WHEN the console is saved with $case THEN the levels are $levels', async ({ next, levels }) => {
+    const { grandLevels, press, reload } = await buildBlackout([blackout, second]);
+    press('blackout');
+
+    await reload(next);
+
+    expect(grandLevels).toEqual(levels);
+  });
+
+  it('GIVEN a blackout WHEN a second blackout button is saved THEN it shows on at once', async () => {
+    const { states, press, reload } = await buildBlackout([blackout]);
+    press('blackout');
+
+    await reload([blackout, second]);
+
+    expect(states.at(-1)).toEqual({ blackout: 255, second: 255 });
+  });
+
+  it('GIVEN a blackout WHEN the project changes THEN it ends', async () => {
+    const { grandLevels, states, press, reload } = await buildBlackout([blackout]);
+    press('blackout');
+
+    await reload([blackout], OTHER_PROJECT_ID);
+
+    expect(grandLevels).toEqual([0, 1]);
+    expect(states.at(-1)).toEqual({});
+  });
+
+  it.each([
+    { case: 'with channels', button: toggle, dmx: [{ channel: 10, value: 0 }] },
+    { case: 'without bindings', button: control('toggle', 'button', { buttonMode: 'toggle' }), dmx: undefined },
+  ])('GIVEN a lit toggle button $case WHEN saved as blackout THEN it goes off, without a blackout', async test => {
+    const { dmx, grandLevels, states, press, reload } = await buildBlackout([test.button]);
+    press('toggle');
+
+    await reload([control('toggle', 'button', { buttonMode: 'blackout' })]);
+
+    expect(dmx.at(-1)).toEqual(test.dmx);
+    expect(grandLevels).toEqual([]);
+    expect(states.at(-1)).toEqual({});
+  });
+});

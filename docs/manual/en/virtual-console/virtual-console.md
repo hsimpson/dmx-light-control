@@ -22,6 +22,7 @@ The **Virtual Console** tab is the control surface of your show. You place butto
 - [Buttons](#buttons)
   - [Function buttons](#function-buttons)
   - [Stop-all button](#stop-all-button)
+  - [Blackout button](#blackout-button)
   - [Channel buttons](#channel-buttons)
 - [Sliders](#sliders)
 - [Choose the channels of a control](#choose-the-channels-of-a-control)
@@ -158,12 +159,12 @@ A solo frame always has a red border, while you edit and while you play, even wi
 - A function with **Fade out on stop** fades out while the new one starts.
 - A button also counts as on while something else runs all its functions, for example a [show](show-control.md). Pressing another button of the frame stops those functions too, also during the show.
 - Buttons in a normal frame inside the solo frame belong to it. A solo frame inside a solo frame is a group of its own.
-- Sliders, shows, audio triggers, Global tap and Global fade in the frame are not affected.
+- Sliders, shows, audio triggers, Global tap, Global fade and **Blackout** buttons in the frame are not affected.
 - If several buttons are on when you save **Solo**, they stay on until you switch the next one on.
 
 ## Buttons
 
-A button starts one or more functions, sets channels, or [stops everything](#stop-all-button). For the first two, select the button, then choose under **Binding** in the panel next to the **Console** panel:
+A button starts one or more functions, sets channels, [stops everything](#stop-all-button) or [makes the rig dark](#blackout-button). For the first two, select the button, then choose under **Binding** in the panel next to the **Console** panel:
 
 - **Function**: a function button.
 - **Channels**: a channel button.
@@ -175,6 +176,7 @@ A button binds either channels or functions, never both. Switching **Binding** r
 - **Flash** (the default): the button is active while you hold it.
 - **Toggle**: each press switches the button on or off.
 - **Stop all**: a press ends everything that runs, see [Stop-all button](#stop-all-button). This mode has no **Binding** and no **Upper limit**.
+- **Blackout**: a press makes the rig dark, the next one brings the light back, see [Blackout button](#blackout-button). This mode has no **Binding** and no **Upper limit** either.
 
 A button looks pressed while it is active. A **Flash** or **Toggle** button without channels and without functions does nothing.
 
@@ -209,7 +211,7 @@ A press stops:
 - All channel buttons; their channels go to 0. With a [global fade](global-fade.md) time above **Off**, a **Flash** button that is held fades out over that time.
 - All [audio triggers](audio-trigger.md). They stay off until you switch them on again.
 
-Sliders, master dimmers, the **Global fade** time and a tapped tempo stay as they are, and so do the values that **Live** in the sequence editor sends. A slider above 0 therefore keeps its channels lit, and a master dimmer at 0 keeps the lights dark, also for the functions that start after stopping.
+Sliders, master dimmers, the **Global fade** time and a tapped tempo stay as they are, and so do the values that **Live** in the sequence editor sends. A slider above 0 therefore keeps its channels lit, and a master dimmer at 0 keeps the lights dark, also for the functions that start after stopping. A [blackout](#blackout-button) stays on too.
 
 - The functions under **Start after stopping** take over from the light of the show and the running functions without a dark moment. Light from channel buttons and audio triggers goes off at once.
 - One of them that already runs carries on without a restart, unless the show or an audio trigger started it: then it starts again from its first step.
@@ -218,6 +220,22 @@ Sliders, master dimmers, the **Global fade** time and a tapped tempo stay as the
 - Shutter and strobe channels can keep the last value of a function that was stopped, see [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine). If a strobe goes on, add a function that sets the channel to its resting value.
 
 Switching a button to **Stop all** removes its channels. Its functions stay and become the ones that start after stopping.
+
+### Blackout button
+
+Set **Button mode** to **Blackout** for a button that makes the whole rig dark at once and brings the same light back with the next press.
+
+![Button mode set to Blackout](images/console-blackout.png)
+
+- During a blackout, all intensity channels (dimmer, colours, white, UV and the like) of the patched fixtures are at 0. Other channels, such as shutter or movement, keep their values, and so do channels without a patched fixture.
+- Shows, music, functions and audio triggers carry on in the dark, and you can move sliders and start functions. After the blackout you see the light as it is by then.
+- A [Grandmaster](master-dimmer.md) you move during a blackout takes effect when it ends.
+- There is one blackout for the whole rig. All blackout buttons look pressed and their pads light up while it is on, and each of them ends it.
+- Letting go does nothing. The light goes and comes back at once, also with a [global fade](global-fade.md) time above **Off**.
+- A [stop-all button](#stop-all-button) does not end a blackout.
+- A blackout ends when you switch to another project, restart the server, or save the console without any blackout button.
+
+Switching a button to **Blackout** removes its channels and functions.
 
 ### Channel buttons
 
@@ -308,6 +326,7 @@ By default the control uses the LED colours of the mapping entry. Switch on **Ow
 | Buttons and sliders do not react                 | You are in the editor. Open the pop-out window with the **Pop out** icon.                                                              |
 | A change has no effect                           | Did you click **Save**? Only the saved console plays.                                                                                  |
 | The slider moves but the fixture stays dark      | The fixture may also need a colour or its master dimmer. Open the [DMX View](../projects/dmx-view.md) to see the values that are sent. |
+| Everything is dark, but functions run            | Is a [blackout](#blackout-button) on, or a [master dimmer](master-dimmer.md) at 0?                                                     |
 | A slider does not darken a channel               | A running function holds the channel. Stop the function.                                                                               |
 | A function button stays pressed                  | A function it started still runs, or all its functions run from elsewhere. Press a **Toggle** button again to stop them.               |
 | A pad does nothing                               | Is the controller used and assigned a mapping on the **Input/Output** tab? Is an entry chosen and the console saved?                   |

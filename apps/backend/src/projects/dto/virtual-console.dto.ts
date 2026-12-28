@@ -308,7 +308,9 @@ export class VirtualConsoleControlDto {
 
   @Field(() => VirtualConsoleButtonMode, {
     nullable: true,
-    description: 'Whether a button latches (toggle) or runs only while held (flash)',
+    description:
+      'Whether a button latches (toggle), runs only while held (flash), stops everything but its functions (stopAll) ' +
+      'or switches the blackout of the whole rig (blackout)',
   })
   public buttonMode?: VirtualConsoleButtonMode;
 
@@ -539,7 +541,9 @@ export class VirtualConsoleControlInput {
 
   @Field(() => VirtualConsoleButtonMode, {
     nullable: true,
-    description: 'Whether a button latches (toggle) or runs only while held (flash)',
+    description:
+      'Whether a button latches (toggle), runs only while held (flash), stops everything but its functions (stopAll) ' +
+      'or switches the blackout of the whole rig (blackout)',
   })
   @IsOptional()
   @IsEnum(VirtualConsoleButtonMode)

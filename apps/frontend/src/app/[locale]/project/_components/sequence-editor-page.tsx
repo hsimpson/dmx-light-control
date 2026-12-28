@@ -21,7 +21,7 @@ import {
   type ProjectFunctionDraft,
 } from './project-function-mapping';
 import SequenceEditor from './sequence-editor';
-import { grandMasterIds, virtualConsoleBoundChannels } from './virtual-console-channel-output';
+import { blackoutIds, grandMasterIds, virtualConsoleBoundChannels } from './virtual-console-channel-output';
 
 type SequenceEditorPageProperties = {
   projectPublicId: string;
@@ -42,6 +42,7 @@ const SequenceEditorPage = ({ projectPublicId, functionPublicId }: SequenceEdito
   );
 
   const grandMasters = useMemo(() => grandMasterIds(project?.virtualConsole.pages), [project]);
+  const blackouts = useMemo(() => blackoutIds(project?.virtualConsole.pages), [project]);
 
   if (loading && !data) {
     return <Loading />;
@@ -96,6 +97,7 @@ const SequenceEditorPage = ({ projectPublicId, functionPublicId }: SequenceEdito
       saving={adding || updating}
       consoleChannels={consoleChannels}
       grandMasterIds={grandMasters}
+      blackoutIds={blackouts}
       onSave={save}
       onLeave={() => {
         router.push(`/project/${projectPublicId}/functions`);

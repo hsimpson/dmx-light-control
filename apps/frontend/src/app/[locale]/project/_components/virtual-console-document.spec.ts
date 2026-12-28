@@ -647,7 +647,7 @@ describe('master dimmer', () => {
 });
 
 describe('button mode', () => {
-  it.each(['flash', 'toggle', 'stopAll'] as const)(
+  it.each(['flash', 'toggle', 'stopAll', 'blackout'] as const)(
     'GIVEN a button with mode %s WHEN turned into input THEN the mode is kept',
     buttonMode => {
       const document = createDefaultVirtualConsoleDocument();

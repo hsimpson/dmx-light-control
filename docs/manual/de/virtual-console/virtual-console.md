@@ -22,6 +22,7 @@ Der Tab **Virtuelle Konsole** ist die Bedienoberfläche Ihrer Show. Sie platzier
 - [Taster](#taster)
   - [Funktions-Taster](#funktions-taster)
   - [Alles-stoppen-Taster](#alles-stoppen-taster)
+  - [Blackout-Taster](#blackout-taster)
   - [Kanal-Taster](#kanal-taster)
 - [Regler](#regler)
 - [Kanäle eines Steuerelements wählen](#kanäle-eines-steuerelements-wählen)
@@ -158,12 +159,12 @@ Ein Solo-Rahmen hat immer einen roten Rand, beim Bearbeiten und beim Spielen, au
 - Eine Funktion mit **Ausblenden beim Stopp** blendet aus, während die neue startet.
 - Ein Taster gilt auch dann als an, wenn etwas anderes alle seine Funktionen laufen lässt, zum Beispiel eine [Show](show-control.md). Ein Druck auf einen anderen Taster des Rahmens stoppt auch diese Funktionen, selbst während der Show.
 - Taster in einem normalen Rahmen innerhalb des Solo-Rahmens gehören dazu. Ein Solo-Rahmen in einem Solo-Rahmen ist eine eigene Gruppe.
-- Regler, Shows, Audio-Trigger, Globaler Tap und Globale Fade-Zeit in dem Rahmen sind nicht betroffen.
+- Regler, Shows, Audio-Trigger, Globaler Tap, Globale Fade-Zeit und **Blackout**-Taster in dem Rahmen sind nicht betroffen.
 - Sind beim Speichern von **Solo** mehrere Taster an, bleiben sie an, bis Sie den nächsten einschalten.
 
 ## Taster
 
-Ein Taster startet eine oder mehrere Funktionen, setzt Kanäle oder [stoppt alles](#alles-stoppen-taster). Für die ersten beiden wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
+Ein Taster startet eine oder mehrere Funktionen, setzt Kanäle, [stoppt alles](#alles-stoppen-taster) oder [macht das Licht dunkel](#blackout-taster). Für die ersten beiden wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
 
 - **Funktion**: ein Funktions-Taster.
 - **Kanäle**: ein Kanal-Taster.
@@ -175,6 +176,7 @@ Der **Tastenmodus** legt fest, wie ein Druck wirkt:
 - **Flash** (Standard): Der Taster ist aktiv, solange Sie ihn halten.
 - **Umschalten**: Jeder Druck schaltet den Taster ein oder aus.
 - **Alles stoppen**: Ein Druck beendet alles, was läuft, siehe [Alles-stoppen-Taster](#alles-stoppen-taster). Dieser Modus hat keine **Bindung** und keine **Obergrenze**.
+- **Blackout**: Ein Druck macht das ganze Licht dunkel, der nächste holt es zurück, siehe [Blackout-Taster](#blackout-taster). Auch dieser Modus hat keine **Bindung** und keine **Obergrenze**.
 
 Ein Taster sieht gedrückt aus, solange er aktiv ist. Ein Taster im Modus **Flash** oder **Umschalten** ohne Kanäle und ohne Funktionen tut nichts.
 
@@ -209,7 +211,7 @@ Ein Druck stoppt:
 - Alle Kanal-Taster; ihre Kanäle gehen auf 0. Steht die Zeit einer [Globalen Fade-Zeit](global-fade.md) über **Aus**, blendet ein gehaltener **Flash**-Taster in dieser Zeit aus.
 - Alle [Audio-Trigger](audio-trigger.md). Sie bleiben aus, bis Sie sie wieder einschalten.
 
-Regler, Master-Dimmer, die **Globale Fade-Zeit** und ein getapptes Tempo bleiben, wie sie sind, ebenso die Werte, die **Live** im Sequenz-Editor sendet. Ein Regler über 0 hält seine Kanäle also weiter an, und ein Master-Dimmer auf 0 hält das Licht dunkel, auch für die Funktionen, die nach dem Stopp starten.
+Regler, Master-Dimmer, die **Globale Fade-Zeit** und ein getapptes Tempo bleiben, wie sie sind, ebenso die Werte, die **Live** im Sequenz-Editor sendet. Ein Regler über 0 hält seine Kanäle also weiter an, und ein Master-Dimmer auf 0 hält das Licht dunkel, auch für die Funktionen, die nach dem Stopp starten. Auch ein [Blackout](#blackout-taster) bleibt an.
 
 - Die Funktionen unter **Nach dem Stopp starten** übernehmen vom Licht der Show und der laufenden Funktionen, ohne dass es dazwischen dunkel wird. Licht von Kanal-Tastern und Audio-Triggern geht sofort aus.
 - Läuft eine davon schon, läuft sie ohne Neustart weiter, außer die Show oder ein Audio-Trigger hat sie gestartet: Dann beginnt sie wieder bei ihrem ersten Schritt.
@@ -218,6 +220,22 @@ Regler, Master-Dimmer, die **Globale Fade-Zeit** und ein getapptes Tempo bleiben
 - Shutter- und Strobe-Kanäle können den letzten Wert einer gestoppten Funktion behalten, siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen). Läuft ein Strobe weiter, fügen Sie eine Funktion hinzu, die den Kanal auf seinen Ruhewert setzt.
 
 Stellen Sie einen Taster auf **Alles stoppen** um, werden seine Kanäle entfernt. Seine Funktionen bleiben und starten dann nach dem Stopp.
+
+### Blackout-Taster
+
+Stellen Sie den **Tastenmodus** auf **Blackout**, wenn ein Taster das ganze Licht sofort dunkel machen und mit dem nächsten Druck zurückholen soll.
+
+![Tastenmodus auf Blackout](images/console-blackout.png)
+
+- Während eines Blackouts stehen alle Intensitätskanäle (Dimmer, Farben, Weiß, UV und Ähnliches) der gepatchten Fixtures auf 0. Andere Kanäle, zum Beispiel Shutter oder Bewegung, behalten ihre Werte, ebenso Kanäle ohne gepatchtes Fixture.
+- Shows, Musik, Funktionen und Audio-Trigger laufen im Dunkeln weiter, und Sie können Regler bewegen und Funktionen starten. Nach dem Blackout sehen Sie das Licht so, wie es dann ist.
+- Ein [Grandmaster](master-dimmer.md), den Sie während eines Blackouts bewegen, wirkt, sobald der Blackout endet.
+- Es gibt einen Blackout für das ganze Licht. Solange er an ist, sehen alle Blackout-Taster gedrückt aus und ihre Pads leuchten, und jeder von ihnen beendet ihn.
+- Loslassen bewirkt nichts. Das Licht geht sofort aus und sofort wieder an, auch wenn die Zeit einer [Globalen Fade-Zeit](global-fade.md) über **Aus** steht.
+- Ein [Alles-stoppen-Taster](#alles-stoppen-taster) beendet einen Blackout nicht.
+- Ein Blackout endet, wenn Sie in ein anderes Projekt wechseln, den Server neu starten oder die Konsole ohne Blackout-Taster speichern.
+
+Stellen Sie einen Taster auf **Blackout** um, werden seine Kanäle und Funktionen entfernt.
 
 ### Kanal-Taster
 
@@ -308,6 +326,7 @@ Standardmäßig nutzt das Steuerelement die LED-Farben des Mapping-Eintrags. Sch
 | Taster und Regler reagieren nicht                       | Sie sind im Editor. Öffnen Sie das ausgekoppelte Fenster mit dem Symbol **Auskoppeln**.                                                                                      |
 | Eine Änderung hat keine Wirkung                         | Haben Sie auf **Speichern** geklickt? Nur die gespeicherte Konsole spielt.                                                                                                   |
 | Der Regler bewegt sich, aber das Fixture bleibt dunkel  | Das Fixture braucht vielleicht auch eine Farbe oder seinen Master-Dimmer. Öffnen Sie die [DMX-Ansicht](../projects/dmx-view.md), um die gesendeten Werte zu sehen.           |
+| Alles ist dunkel, obwohl Funktionen laufen              | Ist ein [Blackout](#blackout-taster) an oder steht ein [Master-Dimmer](master-dimmer.md) auf 0?                                                                              |
 | Ein Regler dunkelt einen Kanal nicht ab                 | Eine laufende Funktion hält den Kanal. Stoppen Sie die Funktion.                                                                                                             |
 | Ein Funktions-Taster bleibt gedrückt                    | Eine Funktion, die er gestartet hat, läuft noch, oder alle seine Funktionen laufen von woanders. Drücken Sie einen Taster im Modus **Umschalten** erneut, um sie zu stoppen. |
 | Ein Pad tut nichts                                      | Wird der Controller verwendet und ist ihm im Tab **Ein-/Ausgabe** ein Mapping zugewiesen? Ist ein Eintrag gewählt und die Konsole gespeichert?                               |

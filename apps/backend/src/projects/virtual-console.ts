@@ -83,12 +83,14 @@ export enum VirtualConsoleButtonMode {
   flash = 'flash',
   toggle = 'toggle',
   stopAll = 'stopAll',
+  blackout = 'blackout',
 }
 
 registerEnumType(VirtualConsoleButtonMode, {
   name: 'VirtualConsoleButtonMode',
   description:
-    'How a virtual console button reacts to a press: runs while held, latches, or stops everything but its functions',
+    'How a virtual console button reacts to a press: runs while held, latches, stops everything but its functions, or ' +
+    'switches the blackout of the whole rig',
 });
 
 export enum VirtualConsoleMasterMode {

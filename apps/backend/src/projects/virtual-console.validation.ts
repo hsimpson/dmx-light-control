@@ -343,6 +343,9 @@ function assertButton(control: VirtualConsoleControl): void {
   if (control.buttonMode === 'stopAll' && (control.channelBindings?.length ?? 0) > 0) {
     throw new InvalidVirtualConsoleException('A stop-all button cannot bind channels.');
   }
+  if (control.buttonMode === 'blackout' && (control.channelBindings?.length || control.functionPublicIds?.length)) {
+    throw new InvalidVirtualConsoleException('A blackout button cannot bind channels or functions.');
+  }
 }
 
 function assertGlobalTap(control: VirtualConsoleControl): void {

@@ -144,7 +144,7 @@ Das Erfassen baut Schritte aus Lichtern, die Sie anderswo einstellen, zum Beispi
 
 Die drei Buttons sind gesperrt, solange nichts erfasst ist, und **Schritt aktualisieren** braucht zusätzlich einen gewählten Schritt. **Als Schritt speichern** und **Schritt aktualisieren** leeren danach die erfassten Kanäle. Läuft irgendeine Funktion, zeigt der Editor „Laufende Funktionen verändern ebenfalls erfasste Kanäle.“: Ihre Ausgabe zählt ebenfalls als erfasst, stoppen Sie sie also zuerst.
 
-Solange ein [Grandmaster](../virtual-console/master-dimmer.md) unter 100 % steht, ist das Erfassen aus, und der Editor zeigt „Das Erfassen ist aus, solange ein Grandmaster unter 100 % steht.“: Die Lichter zeigen gedimmte Werte, die beim Abspielen der Sequenz noch einmal gedimmt würden. Ziehen Sie den Grandmaster zuerst auf 100 %.
+Solange ein [Grandmaster](../virtual-console/master-dimmer.md) unter 100 % steht oder ein [Blackout](../virtual-console/virtual-console.md#blackout-taster) an ist, ist das Erfassen aus, und der Editor zeigt „Das Erfassen ist aus, solange ein Grandmaster unter 100 % steht oder ein Blackout an ist.“: Die Lichter zeigen gedimmte Werte, die beim Abspielen der Sequenz noch einmal gedimmt würden. Ziehen Sie den Grandmaster zuerst auf 100 % und beenden Sie den Blackout.
 
 ## Speichern und verlassen
 

@@ -144,7 +144,7 @@ Capture builds steps from lights you set somewhere else, for example with a MIDI
 
 The three buttons are disabled while nothing is captured, and **Update step** also needs a selected step. **Store as step** and **Update step** clear the captured channels afterwards. While any function is running, the editor shows "Running functions also change captured channels.": their output counts as captured too, so stop them first.
 
-While a [Grandmaster](../virtual-console/master-dimmer.md) is below 100%, capture is off and the editor shows "Capture is off while a Grandmaster is below 100%.": the lights show dimmed values, which would be dimmed again when the sequence plays. Raise the Grandmaster to 100% first.
+While a [Grandmaster](../virtual-console/master-dimmer.md) is below 100% or a [blackout](../virtual-console/virtual-console.md#blackout-button) is on, capture is off and the editor shows "Capture is off while a Grandmaster is below 100% or a blackout is on.": the lights show dimmed values, which would be dimmed again when the sequence plays. Raise the Grandmaster to 100% and end the blackout first.
 
 ## Save and leave
 
