@@ -3631,6 +3631,11 @@ type VirtualConsoleControlDto {
   orientation: VirtualConsoleSliderOrientation
 
   """
+  Whether a frame shows its header; null: shown
+  """
+  showHeader: Boolean
+
+  """
   The show a show control plays
   """
   showPublicId: UUID
@@ -3796,6 +3801,11 @@ input VirtualConsoleControlInput {
   Slider orientation
   """
   orientation: VirtualConsoleSliderOrientation
+
+  """
+  Whether a frame shows its header; null: shown
+  """
+  showHeader: Boolean
 
   """
   The show a show control plays

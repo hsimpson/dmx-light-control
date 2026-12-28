@@ -1,10 +1,15 @@
 'use client';
 
-import { useTranslation } from '@/lib/i18n/use-translation';
-import { frameHeaderHeight } from '../virtual-console-document';
+import { frameHeaderHeight, type VirtualConsoleControl } from '../virtual-console-document';
 import { controlFontStyle } from '../virtual-console-fonts';
 import classes from './frame-control.module.css';
 import type { VirtualConsoleControlProperties } from './virtual-console-control-properties';
+
+const SOLO_BORDER_COLOR = '#ff0000';
+
+/** A solo frame always has a red border, whatever border it is set to. */
+const frameBorder = ({ solo, borderWidth = 0, borderColor = '#000000' }: VirtualConsoleControl) =>
+  solo ? `${Math.max(borderWidth, 1)}px solid ${SOLO_BORDER_COLOR}` : `${borderWidth}px solid ${borderColor}`;
 
 const FrameControl = ({
   control,
@@ -13,7 +18,6 @@ const FrameControl = ({
   liftOverflow = false,
   children,
 }: VirtualConsoleControlProperties) => {
-  const { t } = useTranslation();
   return (
     <div
       className={`${classes.frame}${selected ? ` ${classes.selected}` : ''}${dropTarget ? ` ${classes.dropTarget}` : ''}${liftOverflow ? ` ${classes.liftOverflow}` : ''}`}
@@ -21,21 +25,18 @@ const FrameControl = ({
       data-testid="virtual-console-frame"
       style={{
         backgroundColor: control.backgroundColor,
-        border: `${control.borderWidth ?? 0}px solid ${control.borderColor ?? '#000000'}`,
+        border: frameBorder(control),
       }}
     >
-      <div
-        className={classes.header}
-        data-testid="virtual-console-frame-header"
-        style={{ height: frameHeaderHeight(control), ...controlFontStyle(control) }}
-      >
-        <span className={classes.label}>{control.label}</span>
-        {control.solo ? (
-          <span className={classes.soloBadge}>
-            {t({ id: 'ProjectDetail.virtualConsole.solo', defaultMessage: 'Solo' })}
-          </span>
-        ) : null}
-      </div>
+      {control.showHeader === false ? null : (
+        <div
+          className={classes.header}
+          data-testid="virtual-console-frame-header"
+          style={{ height: frameHeaderHeight(control), ...controlFontStyle(control) }}
+        >
+          <span className={classes.label}>{control.label}</span>
+        </div>
+      )}
       <div className={classes.body} data-testid="virtual-console-frame-client">
         {children}
       </div>

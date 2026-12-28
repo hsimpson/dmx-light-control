@@ -156,6 +156,7 @@ graphql:
                 midiDeviceSerials
                 midiEntryPublicId
                 orientation
+                showHeader
                 showPublicId
                 solo
                 tapTiming

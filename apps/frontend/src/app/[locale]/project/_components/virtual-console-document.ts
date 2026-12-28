@@ -110,6 +110,8 @@ export type VirtualConsoleControl = {
   borderColor?: string;
   /** Whether only one button of this frame can be on at a time. */
   solo?: boolean;
+  /** Whether a frame shows its header; absent: shown. */
+  showHeader?: boolean;
   children?: VirtualConsoleControl[];
   orientation?: VirtualConsoleSliderOrientation;
   foregroundColor?: string;
@@ -153,8 +155,11 @@ export type VirtualConsoleDocument = {
   pages: VirtualConsolePage[];
 };
 
-export const frameHeaderHeight = (control: Pick<VirtualConsoleControl, 'fontSize'>) =>
-  (control.fontSize ?? VIRTUAL_CONSOLE_DEFAULT_FONT_SIZE) + VIRTUAL_CONSOLE_FRAME_HEADER_PADDING_Y * 2;
+/** 0 when the frame hides its header. */
+export const frameHeaderHeight = (control: Pick<VirtualConsoleControl, 'fontSize' | 'showHeader'>) =>
+  control.showHeader === false
+    ? 0
+    : (control.fontSize ?? VIRTUAL_CONSOLE_DEFAULT_FONT_SIZE) + VIRTUAL_CONSOLE_FRAME_HEADER_PADDING_Y * 2;
 
 export const createDefaultVirtualConsoleDocument = (): VirtualConsoleDocument => ({
   schemaVersion: VIRTUAL_CONSOLE_SCHEMA_VERSION,

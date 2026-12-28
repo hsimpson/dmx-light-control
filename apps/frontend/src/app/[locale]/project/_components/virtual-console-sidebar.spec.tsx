@@ -68,7 +68,7 @@ describe('virtual console sidebar', () => {
     expect(screen.getByRole('textbox', { name: 'Font' })).toBeInTheDocument();
   });
 
-  describe('Solo', () => {
+  describe('Frame switches', () => {
     const renderSidebar = (control: VirtualConsoleControl) => {
       const document = createDefaultVirtualConsoleDocument();
       const onControlPatch = vi.fn();
@@ -102,6 +102,26 @@ describe('virtual console sidebar', () => {
       await user.click(screen.getByRole('switch', { name: /^Solo/ }));
 
       expect(onControlPatch).toHaveBeenCalledWith({ solo: patched });
+    });
+
+    it.each([
+      { state: 'a frame', showHeader: undefined, patched: false },
+      { state: 'a frame without title bar', showHeader: false, patched: true },
+    ])(
+      'GIVEN $state WHEN Show title bar is clicked THEN it is patched to $patched',
+      async ({ showHeader, patched }) => {
+        const { user, onControlPatch } = renderSidebar({ ...createControl('frame', 0, 0), showHeader });
+
+        await user.click(screen.getByRole('switch', { name: 'Show title bar' }));
+
+        expect(onControlPatch).toHaveBeenCalledWith({ showHeader: patched });
+      },
+    );
+
+    it.each([true, false])('GIVEN a frame with solo %s WHEN selected THEN solo locks its border color', solo => {
+      renderSidebar({ ...createControl('frame', 0, 0), solo });
+
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Border color' }).disabled).toBe(solo);
     });
 
     it('GIVEN a button WHEN selected THEN it has no Solo switch', () => {

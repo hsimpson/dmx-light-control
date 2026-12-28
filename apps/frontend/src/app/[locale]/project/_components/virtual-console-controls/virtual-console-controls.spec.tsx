@@ -34,17 +34,29 @@ describe('virtual console controls', () => {
   });
 
   it.each(['edit', 'play'] as const)(
-    'GIVEN a solo and a normal frame WHEN shown in %s mode THEN only the solo frame is marked',
+    'GIVEN a frame with its own border color WHEN shown in %s mode THEN solo overrides it with red until switched off',
     mode => {
-      const control = { ...createControl('frame', 0, 0), label: 'Group' };
+      const control = { ...createControl('frame', 0, 0), borderWidth: 3, borderColor: '#00ff00' };
       const { rerender } = renderWithProviders(<FrameControl control={{ ...control, solo: true }} mode={mode} />);
-      expect(screen.getByTestId('virtual-console-frame-header')).toHaveTextContent('Group');
-      expect(screen.getByText('Solo')).toBeInTheDocument();
+      expect(screen.getByTestId('virtual-console-frame')).toHaveStyle({ border: '3px solid #ff0000' });
 
       rerender(<FrameControl control={{ ...control, solo: false }} mode={mode} />);
-      expect(screen.queryByText('Solo')).not.toBeInTheDocument();
+      expect(screen.getByTestId('virtual-console-frame')).toHaveStyle({ border: '3px solid #00ff00' });
     },
   );
+
+  it('GIVEN a solo frame without a border width WHEN shown THEN it still has a red border', () => {
+    const control = { ...createControl('frame', 0, 0), borderWidth: 0, solo: true };
+    renderWithProviders(<FrameControl control={control} mode="play" />);
+    expect(screen.getByTestId('virtual-console-frame')).toHaveStyle({ border: '1px solid #ff0000' });
+  });
+
+  it('GIVEN a frame with a hidden header WHEN shown THEN only its content area is there', () => {
+    const control = { ...createControl('frame', 0, 0), label: 'Group', showHeader: false };
+    renderWithProviders(<FrameControl control={control} mode="play" />);
+    expect(screen.queryByText('Group')).not.toBeInTheDocument();
+    expect(screen.getByTestId('virtual-console-frame-client')).toBeInTheDocument();
+  });
 
   it('renders a button label and disables the button in edit mode', () => {
     const control = { ...createControl('button', 0, 0), label: 'Go' };

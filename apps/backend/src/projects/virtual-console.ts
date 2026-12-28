@@ -164,6 +164,8 @@ export type VirtualConsoleControl = {
   children?: VirtualConsoleControl[];
   /** Whether only one button of this frame can be on at a time. */
   solo?: boolean | null;
+  /** Whether a frame shows its header; absent: shown. */
+  showHeader?: boolean | null;
   orientation?: `${VirtualConsoleSliderOrientation}`;
   foregroundColor?: string;
   fontFamily?: string;

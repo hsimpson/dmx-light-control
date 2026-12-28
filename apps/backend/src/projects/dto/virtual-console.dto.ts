@@ -272,6 +272,9 @@ export class VirtualConsoleControlDto {
   @Field(() => Boolean, { nullable: true, description: 'Whether only one button of this frame can be on at a time' })
   public solo?: boolean | null;
 
+  @Field(() => Boolean, { nullable: true, description: 'Whether a frame shows its header; null: shown' })
+  public showHeader?: boolean | null;
+
   @Field(() => VirtualConsoleSliderOrientation, { nullable: true, description: 'Slider orientation' })
   public orientation?: VirtualConsoleSliderOrientation;
 
@@ -462,6 +465,11 @@ export class VirtualConsoleControlInput {
   @IsOptional()
   @IsBoolean()
   public solo?: boolean | null;
+
+  @Field(() => Boolean, { nullable: true, description: 'Whether a frame shows its header; null: shown' })
+  @IsOptional()
+  @IsBoolean()
+  public showHeader?: boolean | null;
 
   @Field(() => VirtualConsoleSliderOrientation, { nullable: true, description: 'Slider orientation' })
   @IsOptional()

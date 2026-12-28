@@ -113,6 +113,7 @@ Select a control to change its properties in the **Console** panel. Which fields
 - **X**, **Y**, **Width** and **Height**: position and size in pixels. Inside a frame, the position counts from the top left corner of the area below the frame's title.
 - **Background** and **Foreground**: see [Colours](#colours). A frame has no **Foreground**.
 - **Border width** (0 to 32) and **Border color**: frames only.
+- **Show title bar**: frames only, see [Frames](#frames).
 - **Solo**: frames only, see [Solo frames](#solo-frames).
 - The settings of the control type, described in the sections below.
 - **MIDI input** and its fields, on every control except frames, see [MIDI](#midi). A Show control shows the fields too, but does not react to MIDI, see [Show](show-control.md).
@@ -139,6 +140,7 @@ A **Frame** groups controls so that they stay together on the page. A frame has 
 - Moving a frame moves everything in it. Resizing a frame does not resize its controls.
 - Frames can contain frames, up to eight levels deep.
 - **Label** is the title, **Background** the fill, and **Border width** and **Border color** draw the border.
+- Switch off **Show title bar** to hide the title, while you edit and while you play. The content then starts at the top edge of the frame, so the controls in it move up by the height of the title bar.
 
 ### Solo frames
 
@@ -146,9 +148,9 @@ Switch on **Solo** to allow only one active button in the frame, for example for
 
 ![The settings of a frame with Solo switched on](images/console-frame-settings.png)
 
-An orange **Solo** badge in the title bar marks a solo frame, while you edit and while you play.
+A solo frame always has a red border, while you edit and while you play, even with **Border width** 0. The **Border color** you set cannot be changed meanwhile and applies again when you switch **Solo** off.
 
-![A solo frame with the Solo badge in its title bar](images/console-solo-frame.png)
+![A solo frame with a red border](images/console-solo-frame.png)
 
 - Pressing the active button switches it off. Then no button is on.
 - A **Flash** button switches the others off too. They do not come back when you let go.
