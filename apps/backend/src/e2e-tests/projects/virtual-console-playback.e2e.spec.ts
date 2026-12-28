@@ -395,6 +395,7 @@ describe('Virtual console playback of the active project', () => {
                 borderWidth: 2,
                 borderColor: '#868e96',
                 solo: true,
+                showHeader: false,
                 children: [BUTTON_ID, SECOND_BUTTON_ID].map((id, index) => ({
                   ...button,
                   id,
@@ -407,26 +408,29 @@ describe('Virtual console playback of the active project', () => {
         ],
       });
 
-    it('GIVEN a solo frame WHEN imported, exported and read over GraphQL THEN it stays solo', async () => {
+    it('GIVEN a solo frame WHEN imported, exported and read over GraphQL THEN it stays solo with a hidden header', async () => {
       const publicId = await createProject('VC Solo Export');
 
       const imported = await importSoloFrame(publicId, 'VC Solo Export', [crypto.randomUUID(), crypto.randomUUID()]);
       const exported = await exportedDocument<{
-        projects: { publicId: string; virtualConsole: { pages: { controls: { solo?: boolean }[] }[] } }[];
+        projects: {
+          publicId: string;
+          virtualConsole: { pages: { controls: { solo?: boolean; showHeader?: boolean }[] }[] };
+        }[];
       }>(app);
       const read = await graphqlQuery<{
-        project: { virtualConsole: { pages: { controls: { solo: boolean | null }[] }[] } };
+        project: { virtualConsole: { pages: { controls: { solo: boolean | null; showHeader: boolean | null }[] }[] } };
       }>(
         server,
-        `query ($publicId: UUID!) { project(publicId: $publicId) { virtualConsole { pages { controls { solo } } } } }`,
+        `query ($publicId: UUID!) { project(publicId: $publicId) { virtualConsole { pages { controls { solo showHeader } } } } }`,
         { variables: { publicId } },
       );
 
       expect(imported.statusCode).toBe(201);
       expect(
-        exported.projects.find(project => project.publicId === publicId)?.virtualConsole.pages[0]?.controls[0]?.solo,
-      ).toBe(true);
-      expect(read.data?.project.virtualConsole.pages[0]?.controls).toEqual([{ solo: true }]);
+        exported.projects.find(project => project.publicId === publicId)?.virtualConsole.pages[0]?.controls[0],
+      ).toMatchObject({ solo: true, showHeader: false });
+      expect(read.data?.project.virtualConsole.pages[0]?.controls).toEqual([{ solo: true, showHeader: false }]);
     });
 
     it('GIVEN a solo frame WHEN its second button is pressed THEN only the second function really runs', async () => {

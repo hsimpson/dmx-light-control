@@ -113,6 +113,7 @@ Wählen Sie ein Steuerelement aus, um seine Eigenschaften im Bereich **Konsole**
 - **X**, **Y**, **Breite** und **Höhe**: Position und Größe in Pixeln. In einem Rahmen zählt die Position von der oberen linken Ecke des Bereichs unter dem Titel des Rahmens.
 - **Hintergrund** und **Vordergrund**: siehe [Farben](#farben). Ein Rahmen hat keinen **Vordergrund**.
 - **Rahmenbreite** (0 bis 32) und **Rahmenfarbe**: nur bei Rahmen.
+- **Titelleiste anzeigen**: nur bei Rahmen, siehe [Rahmen](#rahmen).
 - **Solo**: nur bei Rahmen, siehe [Solo-Rahmen](#solo-rahmen).
 - Die Einstellungen der jeweiligen Art von Steuerelement, beschrieben in den folgenden Abschnitten.
 - **MIDI-Eingang** und seine Felder bei jedem Steuerelement außer Rahmen, siehe [MIDI](#midi). Ein Show-Steuerelement zeigt die Felder ebenfalls, reagiert aber nicht auf MIDI, siehe [Show](show-control.md).
@@ -139,6 +140,7 @@ Ein **Rahmen** gruppiert Steuerelemente, damit sie auf der Seite zusammenbleiben
 - Verschieben Sie einen Rahmen, verschieben Sie alles darin mit. Skalieren Sie einen Rahmen, werden seine Steuerelemente nicht mitskaliert.
 - Rahmen können Rahmen enthalten, bis zu acht Ebenen tief.
 - **Beschriftung** ist der Titel, **Hintergrund** die Füllung, und **Rahmenbreite** und **Rahmenfarbe** zeichnen den Rand.
+- Schalten Sie **Titelleiste anzeigen** aus, um den Titel auszublenden, beim Bearbeiten und beim Spielen. Der Inhalt beginnt dann am oberen Rand des Rahmens, die Steuerelemente darin rücken also um die Höhe der Titelleiste nach oben.
 
 ### Solo-Rahmen
 
@@ -146,9 +148,9 @@ Schalten Sie **Solo** ein, damit in dem Rahmen nur ein Taster aktiv sein kann, z
 
 ![Die Einstellungen eines Rahmens mit eingeschaltetem Solo](images/console-frame-settings.png)
 
-Ein orangefarbenes Kennzeichen **Solo** in der Titelleiste markiert einen Solo-Rahmen, beim Bearbeiten und beim Spielen.
+Ein Solo-Rahmen hat immer einen roten Rand, beim Bearbeiten und beim Spielen, auch bei **Rahmenbreite** 0. Die eingestellte **Rahmenfarbe** lässt sich währenddessen nicht ändern und gilt wieder, wenn Sie **Solo** ausschalten.
 
-![Ein Solo-Rahmen mit dem Kennzeichen Solo in der Titelleiste](images/console-solo-frame.png)
+![Ein Solo-Rahmen mit rotem Rand](images/console-solo-frame.png)
 
 - Ein Druck auf den aktiven Taster schaltet ihn aus. Dann ist kein Taster an.
 - Auch ein Taster im Modus **Flash** schaltet die anderen aus. Sie gehen nicht wieder an, wenn Sie loslassen.

@@ -18,6 +18,7 @@ const masterControl = {
   borderWidth: null,
   borderColor: null,
   solo: null,
+  showHeader: null,
   orientation: 'vertical',
   foregroundColor: '#ffd43b',
   fontFamily: null,

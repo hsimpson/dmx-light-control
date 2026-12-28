@@ -192,6 +192,15 @@ describe('virtual-console-document', () => {
     expect(findFrameOrigin([frame], 'frame-1')).toEqual({ x: 10, y: 20 + frameHeaderHeight(frame) });
   });
 
+  it('GIVEN a frame with a hidden header WHEN placing and dropping controls THEN its content starts at its top edge', () => {
+    const nested = { ...createControl('button', 8, 12), id: 'btn-1' };
+    const frame = { ...createControl('frame', 10, 20), id: 'frame-1', showHeader: false, children: [nested] };
+
+    expect(findControlAbsolutePosition([frame], 'btn-1')).toEqual({ x: 18, y: 32 });
+    expect(findFrameOrigin([frame], 'frame-1')).toEqual({ x: 10, y: 20 });
+    expect(findDropTarget([frame], 40, 21)).toEqual({ parentId: 'frame-1', localX: 30, localY: 1 });
+  });
+
   it('reparents a control into another frame and keeps canvas position', () => {
     const button = { ...createControl('button', 30, 40), id: 'btn-1', width: 40, height: 20 };
     const frame = { ...createControl('frame', 10, 10), id: 'frame-1', width: 200, height: 200, children: [] };

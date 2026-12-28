@@ -66,6 +66,7 @@ const audioControl = {
   borderWidth: null,
   borderColor: null,
   solo: null,
+  showHeader: null,
   orientation: null,
   foregroundColor: '#38bdf8',
   fontFamily: null,

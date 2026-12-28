@@ -17,6 +17,7 @@ const tapControl = {
   borderWidth: null,
   borderColor: null,
   solo: null,
+  showHeader: null,
   orientation: null,
   foregroundColor: '#ffffff',
   fontFamily: null,

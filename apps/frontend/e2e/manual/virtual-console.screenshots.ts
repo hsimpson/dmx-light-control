@@ -75,6 +75,7 @@ const control = (fields: Record<string, unknown>) => ({
   borderWidth: null,
   borderColor: null,
   solo: null,
+  showHeader: null,
   orientation: null,
   foregroundColor: null,
   fontFamily: 'system-ui, sans-serif',
@@ -306,7 +307,7 @@ const LABELS = {
     upperLimit: 'Upper limit',
     borderWidth: 'Border width',
     borderColor: 'Border color',
-    soloDescription: 'Only one button in this frame can be on',
+    soloDescription: 'Only one button in this frame can be on; its border is red',
     midiInput: 'MIDI input',
     learn: 'Learn',
     monitorColor: 'Monitor: Color (velocity 0-127)',
@@ -324,7 +325,7 @@ const LABELS = {
     upperLimit: 'Obergrenze',
     borderWidth: 'Rahmenbreite',
     borderColor: 'Rahmenfarbe',
-    soloDescription: 'Nur ein Taster im Rahmen kann an sein',
+    soloDescription: 'Nur ein Taster im Rahmen kann an sein; der Rand ist rot',
     midiInput: 'MIDI-Eingang',
     learn: 'Anlernen',
     monitorColor: 'Monitor: Farbe (Velocity 0-127)',
@@ -427,7 +428,7 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
       ]);
 
       const soloFrame = page.getByTestId(`virtual-console-control-${FRAME_ID}`);
-      await expect(soloFrame.getByText('Solo', { exact: true })).toBeVisible();
+      await expect(soloFrame.getByTestId('virtual-console-frame')).toHaveCSS('border-color', 'rgb(255, 0, 0)');
       await shoot(page, imagePath(locale, 'console-solo-frame.png'), [soloFrame]);
     });
 

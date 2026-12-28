@@ -402,16 +402,24 @@ const ControlFields = ({
           <ColorInput
             {...COLOR_INPUT_SWATCHES}
             label={t({ id: 'ProjectDetail.virtualConsole.borderColor', defaultMessage: 'Border color' })}
+            disabled={control.solo ?? false}
             value={control.borderColor ?? '#000000'}
             onChange={value => {
               onPatch({ borderColor: value });
             }}
           />
           <Switch
+            label={t({ id: 'ProjectDetail.virtualConsole.showHeader', defaultMessage: 'Show title bar' })}
+            checked={control.showHeader ?? true}
+            onChange={event => {
+              onPatch({ showHeader: event.currentTarget.checked });
+            }}
+          />
+          <Switch
             label={t({ id: 'ProjectDetail.virtualConsole.solo', defaultMessage: 'Solo' })}
             description={t({
               id: 'ProjectDetail.virtualConsole.soloDescription',
-              defaultMessage: 'Only one button in this frame can be on',
+              defaultMessage: 'Only one button in this frame can be on; its border is red',
             })}
             checked={control.solo ?? false}
             onChange={event => {
