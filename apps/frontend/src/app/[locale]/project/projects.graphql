@@ -202,6 +202,12 @@ query GetProjects {
   }
 }
 
+query GetProjectVirtualConsole($publicId: UUID!) {
+  projectVirtualConsole(publicId: $publicId) {
+    ...VirtualConsoleFields
+  }
+}
+
 query GetProject($publicId: UUID!) {
   project(publicId: $publicId) {
     ...ProjectFields

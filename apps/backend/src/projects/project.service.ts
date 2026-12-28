@@ -268,6 +268,12 @@ export class ProjectService {
     return mapProjectToDto(project ?? undefined);
   }
 
+  /** Without the rest of the project: loading a large one blocks the event loop, and with it the DMX output. */
+  public async getVirtualConsole(publicId: string): Promise<VirtualConsoleDocument | null> {
+    const project = await this.projectRepository.findOneByPublicId(publicId);
+    return project ? normalizeVirtualConsole(project.virtualConsole) : null;
+  }
+
   public async activateProject(publicId: string) {
     const project = await this.projectRepository.findOneByPublicIdWithFixtures(publicId);
     if (!project) {

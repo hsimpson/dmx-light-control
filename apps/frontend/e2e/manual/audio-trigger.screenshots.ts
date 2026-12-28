@@ -164,6 +164,10 @@ const stage = async (page: Page) => {
   await mockGraphql(page);
   await page.route('**/graphql', async route => {
     const body = route.request().postDataJSON() as { operationName?: string } | null;
+    if (body?.operationName === 'GetProjectVirtualConsole') {
+      await route.fulfill({ json: { data: { projectVirtualConsole: demoProject.virtualConsole } } });
+      return;
+    }
     if (body?.operationName !== 'GetProject') {
       await route.fallback();
       return;

@@ -4,7 +4,11 @@ import { Loading } from '@/components/loading';
 import { getDmxWebsocketClient } from '@/lib/dmx/dmx-socket-connector';
 import { globalMessages } from '@/lib/i18n/global-messages';
 import { useTranslation } from '@/lib/i18n/use-translation';
-import { GetProjectDocument, UpdateProjectVirtualConsoleDocument } from '@/shared/types/graphql/graphql';
+import {
+  GetProjectDocument,
+  GetProjectVirtualConsoleDocument,
+  UpdateProjectVirtualConsoleDocument,
+} from '@/shared/types/graphql/graphql';
 import { skipToken, useMutation, useQuery } from '@apollo/client/react';
 import { ActionIcon, Box, Group, Tabs } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -83,18 +87,25 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
   const splitDraggingRef = useRef<VirtualConsoleSplitPane | null>(null);
   const [channelWidth, setChannelWidth] = useState(DEFAULT_SIDEBAR_PX);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_PX);
-  const { data, loading, refetch } = useQuery(
+  const { data, loading: projectLoading } = useQuery(
     GetProjectDocument,
-    projectPublicId ? { variables: { publicId: projectPublicId } } : skipToken,
+    projectPublicId && mode === 'edit' ? { variables: { publicId: projectPublicId } } : skipToken,
   );
+  // Not the whole project: the backend stalls its DMX output while it loads a large one, also during a show.
+  const {
+    data: playData,
+    loading: playLoading,
+    refetch,
+  } = useQuery(
+    GetProjectVirtualConsoleDocument,
+    projectPublicId && mode === 'play' ? { variables: { publicId: projectPublicId } } : skipToken,
+  );
+  const savedConsole = mode === 'play' ? playData?.projectVirtualConsole : data?.project?.virtualConsole;
   const [updateVirtualConsole] = useMutation(UpdateProjectVirtualConsoleDocument, {
     refetchQueries: [{ query: GetProjectDocument, variables: { publicId: projectPublicId } }],
   });
 
-  const saved = useMemo(
-    () => toDocument(data?.project?.virtualConsole as VirtualConsoleDocument | null | undefined),
-    [data?.project?.virtualConsole],
-  );
+  const saved = useMemo(() => toDocument(savedConsole as VirtualConsoleDocument | null | undefined), [savedConsole]);
   // Play mode runs the saved console only: the backend plays what is stored, not unsaved edits.
   const [edits, setEdits] = useState<VirtualConsoleDocument | null>(null);
   const draft = edits ?? saved;
@@ -596,7 +607,7 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
     applyPaneWidth(pane, currentX + delta);
   };
 
-  if (loading && !data) {
+  if ((projectLoading && !data) || (playLoading && !playData)) {
     return <Loading />;
   }
 

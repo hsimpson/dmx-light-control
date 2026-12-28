@@ -170,4 +170,62 @@ describe('Project queries', () => {
 
     expect(body.data?.project).toBeNull();
   });
+
+  it('GIVEN a project WHEN its console is queried THEN it is the saved one, and null for an unknown project', async () => {
+    const server = app.getHttpAdapter().getInstance().server;
+    const created = await graphqlQuery<CreateProjectMutation>(
+      server,
+      gql`
+        mutation ($input: CreateProjectInput!) {
+          createProject(input: $input) {
+            name
+            publicId
+          }
+        }
+      `,
+      { variables: { input: { name: 'Console Query Project' } } },
+    );
+    const publicId = created.data?.createProject.publicId;
+    const saved = await graphqlQuery(
+      server,
+      gql`
+        mutation ($input: UpdateProjectVirtualConsoleInput!) {
+          updateProjectVirtualConsole(input: $input) {
+            publicId
+          }
+        }
+      `,
+      {
+        variables: {
+          input: {
+            publicId,
+            virtualConsole: {
+              schemaVersion: 1,
+              width: 1024,
+              height: 600,
+              pages: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Live', controls: [] }],
+            },
+          },
+        },
+      },
+    );
+    expect(saved.errors).toBeUndefined();
+
+    const query = gql`
+      query ($publicId: UUID!) {
+        projectVirtualConsole(publicId: $publicId) {
+          width
+          pages {
+            name
+          }
+        }
+      }
+    `;
+    const found = await graphqlQuery(server, query, { variables: { publicId } });
+    const missing = await graphqlQuery(server, query, { variables: { publicId: UNKNOWN_PROJECT_PUBLIC_ID } });
+
+    expect(found.data).toEqual({ projectVirtualConsole: { width: 1024, pages: [{ name: 'Live' }] } });
+    expect(missing.errors).toBeUndefined();
+    expect(missing.data).toEqual({ projectVirtualConsole: null });
+  });
 });

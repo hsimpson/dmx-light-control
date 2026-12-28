@@ -465,6 +465,9 @@ export const mockGraphql = async (page: Page) => {
       body = { data: { sceneObjectTypes: [] } };
     } else if (postData.operationName === 'GetProjects' || postData.query?.includes('projects {')) {
       body = { data: { projects: [...projects] } };
+    } else if (postData.operationName === 'GetProjectVirtualConsole') {
+      const project = projects.find(entry => entry.publicId === postData.variables?.publicId);
+      body = { data: { projectVirtualConsole: project?.virtualConsole ?? null } };
     } else if (postData.operationName === 'GetProject' || postData.query?.includes('project(publicId')) {
       const publicId = postData.variables?.publicId ?? mockedProject.publicId;
       const project = projects.find(entry => entry.publicId === publicId);

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUDIO_OUTPUT_FRAMES, AudioOutputService } from './audio-output.service';
+import { AUDIO_OUTPUT_FRAMES, AUDIO_OUTPUT_QUEUED_BUFFERS, AudioOutputService } from './audio-output.service';
 
 const { audio } = vi.hoisted(() => {
   const state = {
     devices: [] as { id: number; name: string; inputChannels: number; outputChannels: number }[],
-    written: [] as Buffer[],
+    /** Buffers the device has not played yet. */
+    queue: [] as Buffer[],
     stream: null as {
       output: { deviceId: number; nChannels: number };
       sampleRate: number;
@@ -35,7 +36,10 @@ const { audio } = vi.hoisted(() => {
       state.stream = { output, sampleRate, onFrame, onError };
     }
     public write(pcm: Buffer): void {
-      state.written.push(pcm);
+      state.queue.push(pcm);
+    }
+    public clearOutputQueue(): void {
+      state.queue = [];
     }
     public isStreamOpen(): boolean {
       return state.stream !== null;
@@ -58,6 +62,14 @@ vi.mock('audify', () => ({
 
 const FRAME_BYTES = AUDIO_OUTPUT_FRAMES * 4;
 
+const SILENCE = Buffer.alloc(FRAME_BYTES);
+
+const playBuffer = (): Buffer | undefined => {
+  const played = audio.state.queue.shift();
+  audio.state.stream?.onFrame();
+  return played;
+};
+
 describe('AudioOutputService', () => {
   let service: AudioOutputService;
 
@@ -66,7 +78,7 @@ describe('AudioOutputService', () => {
       { id: 1, name: 'Mic', inputChannels: 1, outputChannels: 0 },
       { id: 2, name: 'Speakers', inputChannels: 0, outputChannels: 2 },
     ];
-    audio.state.written = [];
+    audio.state.queue = [];
     audio.state.stream = null;
     service = new AudioOutputService();
   });
@@ -85,20 +97,54 @@ describe('AudioOutputService', () => {
     expect(service.openHandle()).toBe('Speakers');
     expect(audio.state.stream?.output).toEqual({ deviceId: 2, nChannels: 2 });
     expect(audio.state.stream?.sampleRate).toBe(48000);
-    expect(audio.state.written).toHaveLength(2);
-    expect(audio.state.written.every(pcm => pcm.length === FRAME_BYTES && pcm.every(byte => byte === 0))).toBe(true);
+    expect(audio.state.queue).toEqual(Array.from({ length: AUDIO_OUTPUT_QUEUED_BUFFERS }, () => SILENCE));
   });
 
   it('GIVEN a source WHEN a buffer finished playing THEN the next one is pulled from it, silence without it', () => {
     service.sync('Speakers');
     const music = Buffer.alloc(FRAME_BYTES, 7);
-    service.setSource(() => music);
+    let pulled = 0;
+    service.setSource(() => {
+      pulled++;
+      return music;
+    });
 
-    audio.state.stream?.onFrame();
+    playBuffer();
+    expect(pulled).toBe(AUDIO_OUTPUT_QUEUED_BUFFERS + 1);
+
     service.setSource(null);
-    audio.state.stream?.onFrame();
+    playBuffer();
+    expect(pulled).toBe(AUDIO_OUTPUT_QUEUED_BUFFERS + 1);
+    expect(audio.state.queue).toHaveLength(AUDIO_OUTPUT_QUEUED_BUFFERS);
+  });
 
-    expect(audio.state.written.slice(2)).toEqual([music, Buffer.alloc(FRAME_BYTES)]);
+  it('GIVEN a full queue WHEN the source changes THEN the next buffer already comes from the new one', () => {
+    service.sync('Speakers');
+    const music = Buffer.alloc(FRAME_BYTES, 7);
+
+    service.setSource(() => music);
+    expect(playBuffer()).toEqual(music);
+
+    service.setSource(null);
+    expect(playBuffer()).toEqual(SILENCE);
+  });
+
+  it('GIVEN music WHEN the event loop is blocked for half a second THEN the device does not run dry', () => {
+    service.sync('Speakers');
+    service.setSource(() => Buffer.alloc(FRAME_BYTES, 7));
+
+    const blockedBuffers = Math.ceil((0.5 * 48000) / AUDIO_OUTPUT_FRAMES);
+
+    expect(audio.state.queue.length).toBeGreaterThan(blockedBuffers);
+  });
+
+  it('GIVEN no open output WHEN a source is set THEN nothing is pulled from it', () => {
+    const source = vi.fn(() => SILENCE);
+
+    service.setSource(source);
+
+    expect(source).not.toHaveBeenCalled();
+    expect(audio.state.queue).toHaveLength(0);
   });
 
   it('GIVEN an unknown name WHEN synced THEN nothing opens', () => {

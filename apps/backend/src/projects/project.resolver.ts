@@ -18,7 +18,7 @@ import { UpdateProject3dObjectInput } from './dto/update-project-3d-object.dto';
 import { UpdateProjectFixtureInput } from './dto/update-project-fixture.dto';
 import { UpdateProjectInput } from './dto/update-project.dto';
 import { UpdateProjectIoDevicesInput } from './dto/update-project-io-devices.dto';
-import { UpdateProjectVirtualConsoleInput } from './dto/virtual-console.dto';
+import { UpdateProjectVirtualConsoleInput, VirtualConsoleDto } from './dto/virtual-console.dto';
 import { ProjectService } from './project.service';
 
 @Resolver()
@@ -47,6 +47,17 @@ export class ProjectResolver {
       return null;
     }
     return plainToInstance(ProjectDto, project);
+  }
+
+  @Query(() => VirtualConsoleDto, {
+    name: 'projectVirtualConsole',
+    description: 'get only the virtual console of a project; much cheaper than loading the whole project',
+    nullable: true,
+  })
+  public async getVirtualConsole(
+    @Args('publicId', { type: () => GraphQLUUID }) publicId: string,
+  ): Promise<VirtualConsoleDto | null> {
+    return plainToInstance(VirtualConsoleDto, await this.projectService.getVirtualConsole(publicId));
   }
 
   @Query(() => [SceneObjectTypeDto], {

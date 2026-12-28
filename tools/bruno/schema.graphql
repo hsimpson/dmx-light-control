@@ -2309,6 +2309,11 @@ type Query {
   project(publicId: UUID!): ProjectDto
 
   """
+  get only the virtual console of a project; much cheaper than loading the whole project
+  """
+  projectVirtualConsole(publicId: UUID!): VirtualConsoleDto
+
+  """
   get all projects
   """
   projects: [ProjectDto!]!

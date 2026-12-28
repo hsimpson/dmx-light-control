@@ -162,6 +162,8 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         const body = route.request().postDataJSON() as { operationName?: string } | null;
         if (body?.operationName === 'GetProject') {
           await route.fulfill({ json: { data: { project: demoProject } } });
+        } else if (body?.operationName === 'GetProjectVirtualConsole') {
+          await route.fulfill({ json: { data: { projectVirtualConsole: demoProject.virtualConsole } } });
         } else if (body?.operationName === 'GetShows') {
           await route.fulfill({ json: { data: { shows: [demoShow] } } });
         } else {

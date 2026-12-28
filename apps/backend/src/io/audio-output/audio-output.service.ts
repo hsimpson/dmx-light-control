@@ -5,8 +5,11 @@ import { RtAudio, RtAudioErrorType, RtAudioFormat, RtAudioStreamFlags } from 'au
 
 /** Sample frames per device buffer: ~21 ms at 48 kHz, the granularity of the playback clock. */
 export const AUDIO_OUTPUT_FRAMES = 1024;
-/** Buffers queued ahead of the device at open: a pulled buffer is heard this many buffers later. */
-export const AUDIO_OUTPUT_QUEUED_BUFFERS = 2;
+/**
+ * Buffers queued ahead of the device (~680 ms). Buffers are pulled on the event loop, which loading a large project
+ * blocks for over 200 ms; the queue must outlast that or the music drops out.
+ */
+export const AUDIO_OUTPUT_QUEUED_BUFFERS = 32;
 const SILENCE = Buffer.alloc(AUDIO_OUTPUT_FRAMES * AUDIO_BYTES_PER_FRAME);
 
 /** Returns the next `AUDIO_OUTPUT_FRAMES` frames of 48 kHz stereo s16le PCM; called once per played buffer. */
@@ -40,8 +43,12 @@ export class AudioOutputService implements OnModuleDestroy {
     return this.current;
   }
 
+  /** Replaces what is queued, so a new source is heard at once and null silences at once. */
   public setSource(source: AudioOutputSource | null): void {
     this.source = source;
+    if (!this.current || !this.rtAudio) return;
+    this.rtAudio.clearOutputQueue();
+    this.fillQueue(this.rtAudio, source);
   }
 
   /** Opens the device named `handle`, or closes the stream for null. */
@@ -82,8 +89,7 @@ export class AudioOutputService implements OnModuleDestroy {
           this.onStreamError(type, message);
         },
       );
-      // A small queue lets the device play while the next buffer is pulled.
-      for (let index = 0; index < AUDIO_OUTPUT_QUEUED_BUFFERS; index++) rtAudio.write(SILENCE);
+      this.fillQueue(rtAudio, null);
       rtAudio.start();
     } catch (err) {
       this.logger.error(`Failed to open audio output ${JSON.stringify(handle)}: ${errorMessage(err)}`);
@@ -92,6 +98,10 @@ export class AudioOutputService implements OnModuleDestroy {
     }
     this.current = handle;
     this.logger.log(`Opened audio output ${JSON.stringify(handle)}`);
+  }
+
+  private fillQueue(rtAudio: RtAudio, source: AudioOutputSource | null): void {
+    for (let index = 0; index < AUDIO_OUTPUT_QUEUED_BUFFERS; index++) rtAudio.write(source?.() ?? SILENCE);
   }
 
   private close(): void {
