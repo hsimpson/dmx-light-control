@@ -3,8 +3,9 @@
 import { FixturePresetIcon } from '@/lib/fixtures/fixture-preset-icon';
 import { useTranslation } from '@/lib/i18n/use-translation';
 import { FixtureChannelPreset } from '@/shared/types/graphql/graphql';
-import { Accordion, Badge, Button, Checkbox, Group, MultiSelect, Paper, Select, Stack, Text } from '@mantine/core';
+import { Accordion, Badge, Button, Checkbox, Group, Paper, Select, Stack, Text } from '@mantine/core';
 import { useRef } from 'react';
+import FunctionListSelect from './function-list-select';
 import type {
   VirtualConsoleAudioBar,
   VirtualConsoleChannelBinding,
@@ -26,7 +27,7 @@ export type VirtualConsoleAssignableFixture = {
   };
 };
 
-type VirtualConsoleFunctionOption = {
+export type VirtualConsoleFunctionOption = {
   publicId: string;
   name: string;
 };
@@ -47,9 +48,6 @@ type VirtualConsoleChannelSidebarProperties = {
   onPatch: (patch: BindingPatch) => void;
 };
 
-/** Same limit as the backend's `functionPublicIds` input. */
-const MAX_BUTTON_FUNCTIONS = 32;
-
 const emptyFunctions: VirtualConsoleFunctionOption[] = [];
 
 const bindingKey = (binding: VirtualConsoleChannelBinding) =>
@@ -64,7 +62,6 @@ const VirtualConsoleChannelSidebar = ({
 }: VirtualConsoleChannelSidebarProperties) => {
   const { t } = useTranslation();
   const functionSelectRef = useRef<HTMLInputElement>(null);
-  const functionsRef = useRef<HTMLInputElement>(null);
   const isButton = fixedKind === undefined && control.type === 'button';
   const stopsAll = isButton && control.buttonMode === 'stopAll';
   const bindsFunctions = stopsAll || (isButton && control.functionPublicIds !== undefined);
@@ -122,20 +119,13 @@ const VirtualConsoleChannelSidebar = ({
           />
         ) : null}
         {bindsFunctions ? (
-          <MultiSelect
+          <FunctionListSelect
             label={
               stopsAll
                 ? t({ id: 'ProjectDetail.virtualConsole.stopAllFunctions', defaultMessage: 'Start after stopping' })
                 : t({ id: 'ProjectDetail.virtualConsole.functions', defaultMessage: 'Functions' })
             }
-            data={functions.map(fn => ({ value: fn.publicId, label: fn.name }))}
-            maxValues={MAX_BUTTON_FUNCTIONS}
-            ref={functionsRef}
-            onRemove={() => {
-              // A pill's cross takes no focus; without it, the next Delete would remove the control.
-              functionsRef.current?.focus();
-            }}
-            searchable
+            options={functions.map(fn => ({ value: fn.publicId, label: fn.name }))}
             value={control.functionPublicIds ?? []}
             onChange={functionPublicIds => {
               onPatch({ functionPublicIds });
@@ -158,6 +148,7 @@ const VirtualConsoleChannelSidebar = ({
               },
             }}
             ref={functionSelectRef}
+            searchable
             onClear={() => {
               // The clear button unmounts; without focus, the next Delete would remove the control.
               functionSelectRef.current?.focus();

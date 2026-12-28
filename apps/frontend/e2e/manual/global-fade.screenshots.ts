@@ -20,6 +20,7 @@ const fadeControl = {
   borderColor: null,
   solo: null,
   showHeader: null,
+  stopRunningFunctions: null,
   orientation: 'vertical',
   foregroundColor: '#fab005',
   fontFamily: null,

@@ -32,7 +32,8 @@ import {
   type VirtualConsoleDocument,
   type VirtualConsolePage,
 } from './virtual-console-document';
-import VirtualConsoleAudioFields, { BeatTimingFields } from './virtual-console-audio-fields';
+import VirtualConsoleAudioFields, { AudioFunctionFields, BeatTimingFields } from './virtual-console-audio-fields';
+import type { VirtualConsoleFunctionOption } from './virtual-console-channel-sidebar';
 import VirtualConsoleFontModal from './virtual-console-font-modal';
 import VirtualConsoleMidiFields from './virtual-console-midi-fields';
 import VirtualConsoleShowField from './virtual-console-show-field';
@@ -59,6 +60,7 @@ export type VirtualConsoleSelection =
 
 type VirtualConsoleSidebarProperties = {
   projectPublicId: string;
+  functions: VirtualConsoleFunctionOption[];
   document: VirtualConsoleDocument;
   selection: VirtualConsoleSelection;
   selectedPage: VirtualConsolePage | undefined;
@@ -103,6 +105,7 @@ const PaletteItem = ({ type, label }: { type: VirtualConsoleControlType; label: 
 
 const VirtualConsoleSidebar = ({
   projectPublicId,
+  functions,
   document,
   selection,
   selectedPage,
@@ -237,6 +240,7 @@ const VirtualConsoleSidebar = ({
         {selectedControl ? (
           <ControlFields
             projectPublicId={projectPublicId}
+            functions={functions}
             control={selectedControl}
             audioBarIndex={audioBarIndex}
             onAudioBarIndexChange={onAudioBarIndexChange}
@@ -255,6 +259,7 @@ const VirtualConsoleSidebar = ({
 
 type ControlFieldsProperties = {
   projectPublicId: string;
+  functions: VirtualConsoleFunctionOption[];
   control: VirtualConsoleControl;
   audioBarIndex: number;
   onAudioBarIndexChange: (index: number) => void;
@@ -274,6 +279,7 @@ const DEFAULT_FOREGROUND: Partial<Record<VirtualConsoleControl['type'], string>>
 
 const ControlFields = ({
   projectPublicId,
+  functions,
   control,
   audioBarIndex,
   onAudioBarIndexChange,
@@ -603,12 +609,15 @@ const ControlFields = ({
         />
       ) : null}
       {control.type === 'audioTriggers' ? (
-        <VirtualConsoleAudioFields
-          control={control}
-          barIndex={audioBarIndex}
-          onBarIndexChange={onAudioBarIndexChange}
-          onPatch={onPatch}
-        />
+        <>
+          <VirtualConsoleAudioFields
+            control={control}
+            barIndex={audioBarIndex}
+            onBarIndexChange={onAudioBarIndexChange}
+            onPatch={onPatch}
+          />
+          <AudioFunctionFields control={control} functions={functions} onPatch={onPatch} />
+        </>
       ) : null}
       {control.type === 'globalTap' ? (
         <BeatTimingFields

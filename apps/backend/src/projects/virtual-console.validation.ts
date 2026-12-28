@@ -188,6 +188,7 @@ function assertControl(control: VirtualConsoleControl, ids: Set<string>, depth: 
   assertMidiBinding(control);
   assertAudioFieldsAllowed(control);
   assertSoloAllowed(control);
+  assertStopRunningAllowed(control);
   assertMasterModeAllowed(control);
 
   switch (control.type) {
@@ -388,6 +389,12 @@ function assertSoloAllowed(control: VirtualConsoleControl): void {
   }
 }
 
+function assertStopRunningAllowed(control: VirtualConsoleControl): void {
+  if (control.stopRunningFunctions && control.type !== VIRTUAL_CONSOLE_CONTROL_TYPE.AudioTriggers) {
+    throw new InvalidVirtualConsoleException(`Control type ${control.type} cannot stop running functions.`);
+  }
+}
+
 function assertAudioFieldsAllowed(control: VirtualConsoleControl): void {
   if ((control.showPublicId ?? undefined) !== undefined && control.type !== VIRTUAL_CONSOLE_CONTROL_TYPE.Show) {
     throw new InvalidVirtualConsoleException(`Control type ${control.type} cannot play a show.`);
@@ -490,14 +497,15 @@ function assertFunctionBinding(control: VirtualConsoleControl): void {
   if (functionPublicIds.length === 0 && buttonMode === undefined) {
     return;
   }
-  if (control.type !== VIRTUAL_CONSOLE_CONTROL_TYPE.Button) {
+  const startsFunctions = control.type === VIRTUAL_CONSOLE_CONTROL_TYPE.AudioTriggers && buttonMode === undefined;
+  if (control.type !== VIRTUAL_CONSOLE_CONTROL_TYPE.Button && !startsFunctions) {
     throw new InvalidVirtualConsoleException(`Control type ${control.type} cannot have a function binding.`);
   }
   if (!functionPublicIds.every(functionPublicId => UUID_PATTERN.test(functionPublicId))) {
-    throw new InvalidVirtualConsoleException('Button functionPublicIds must be UUIDs.');
+    throw new InvalidVirtualConsoleException('Control functionPublicIds must be UUIDs.');
   }
   if (functionPublicIds.length > 0 && (control.channelBindings?.length ?? 0) > 0) {
-    throw new InvalidVirtualConsoleException('A button cannot bind both channels and functions.');
+    throw new InvalidVirtualConsoleException('A control cannot bind both channels and functions.');
   }
 }
 

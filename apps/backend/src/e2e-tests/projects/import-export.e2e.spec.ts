@@ -272,6 +272,8 @@ describe('Project import/export', () => {
                       functionName: 'Chase',
                       timing: { fadeIn: 0, hold: 40, fadeOut: 60 },
                     },
+                    stopRunningFunctions: true,
+                    functionPublicIds: [functionPublicId],
                   },
                 ],
               },
@@ -292,6 +294,8 @@ describe('Project import/export', () => {
             virtualConsole {
               pages {
                 controls {
+                  stopRunningFunctions
+                  functionPublicIds
                   beatBar {
                     minThreshold
                     functionPublicId
@@ -310,6 +314,10 @@ describe('Project import/export', () => {
       `,
       { variables: { publicId } },
     );
+    expect(body.data?.project?.virtualConsole.pages[0]?.controls[0]).toMatchObject({
+      stopRunningFunctions: true,
+      functionPublicIds: [functionPublicId],
+    });
     expect(body.data?.project?.virtualConsole.pages[0]?.controls[0]?.beatBar).toEqual({
       minThreshold: 35,
       functionPublicId,

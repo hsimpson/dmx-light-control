@@ -484,6 +484,20 @@ describe('virtual-console-document', () => {
     expect(input?.beatBar).toEqual({ minThreshold: 35, functionPublicId: 'fn-1' });
   });
 
+  it('GIVEN an audio control with functions around switching WHEN saved THEN both fields are sent', () => {
+    const document = createDefaultVirtualConsoleDocument();
+    document.pages[0]?.controls.push({
+      ...createControl('audioTriggers', 0, 0),
+      stopRunningFunctions: true,
+      functionPublicIds: ['fn-1'],
+    });
+
+    expect(virtualConsoleDocumentToInput(document).pages[0]?.controls[0]).toMatchObject({
+      stopRunningFunctions: true,
+      functionPublicIds: ['fn-1'],
+    });
+  });
+
   it('GIVEN an audio control with a beat bar WHEN pasted THEN the copy keeps it', () => {
     const beatBar = { minThreshold: 35, functionPublicId: 'fn-1' };
 

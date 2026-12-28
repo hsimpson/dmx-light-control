@@ -76,6 +76,7 @@ const control = (fields: Record<string, unknown>) => ({
   borderColor: null,
   solo: null,
   showHeader: null,
+  stopRunningFunctions: null,
   orientation: null,
   foregroundColor: null,
   fontFamily: 'system-ui, sans-serif',

@@ -114,6 +114,30 @@ describe('virtual console channel sidebar', () => {
     expect(onPatch).toHaveBeenCalledWith({ functionPublicId: 'fn-1', channelBindings: undefined });
   });
 
+  it('GIVEN an audio bar in function mode WHEN typing in the function select THEN only matching functions are listed', async () => {
+    const onPatch = vi.fn();
+    const { user } = renderWithProviders(
+      <VirtualConsoleChannelSidebar
+        control={{ functionPublicId: 'fn-1' }}
+        fixedKind="function"
+        fixtures={[]}
+        functions={[
+          { publicId: 'fn-1', name: 'Chase' },
+          { publicId: 'fn-2', name: 'Strobe' },
+        ]}
+        onPatch={onPatch}
+      />,
+    );
+
+    const select = screen.getByRole('combobox', { name: 'Function' });
+    await user.clear(select);
+    await user.type(select, 'stro');
+
+    expect(screen.queryByRole('option', { name: 'Chase', hidden: true })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Strobe', hidden: true }));
+    expect(onPatch).toHaveBeenLastCalledWith({ functionPublicId: 'fn-2', channelBindings: undefined });
+  });
+
   it('GIVEN an audio bar with a function WHEN the function is cleared THEN the binding is removed', async () => {
     const onPatch = vi.fn();
     const { user } = renderWithProviders(

@@ -4,6 +4,7 @@ import { imagePath, shoot } from './manual-shots';
 
 const AUDIO_ID = '33333333-3333-4333-8333-333333333333';
 const FUNCTION_ID = '44444444-4444-4444-8444-444444444444';
+const BASE_LIGHT_ID = '66666666-6666-4666-8666-666666666666';
 const PAR_ID = '55555555-5555-4555-8555-555555555555';
 const now = '2026-01-01T00:00:00.000Z';
 
@@ -67,6 +68,7 @@ const audioControl = {
   borderColor: null,
   solo: null,
   showHeader: null,
+  stopRunningFunctions: true,
   orientation: null,
   foregroundColor: '#38bdf8',
   fontFamily: null,
@@ -77,7 +79,7 @@ const audioControl = {
   upperLimit: null,
   channelBindings: null,
   buttonMode: null,
-  functionPublicIds: null,
+  functionPublicIds: [BASE_LIGHT_ID],
   midiEntryPublicId: null,
   feedback: null,
   bandCount: 8,
@@ -110,6 +112,21 @@ const audioControl = {
   children: [],
 };
 
+const sequence = (publicId: string, name: string) => ({
+  __typename: 'ProjectFunctionDto',
+  publicId,
+  name,
+  type: 'Sequence',
+  sequence: {
+    __typename: 'SequencePropertiesDto',
+    direction: 'Forward',
+    runOrder: 'Loop',
+    fixturePublicIds: [PAR_ID],
+    steps: [],
+  },
+  rgbMatrix: null,
+});
+
 const demoProject = {
   ...mockedProject,
   virtualConsole: {
@@ -118,22 +135,7 @@ const demoProject = {
   },
   projectFixtures: [par],
   project3dObjects: [],
-  projectFunctions: [
-    {
-      __typename: 'ProjectFunctionDto',
-      publicId: FUNCTION_ID,
-      name: 'Sound2Light (T-Bars)',
-      type: 'Sequence',
-      sequence: {
-        __typename: 'SequencePropertiesDto',
-        direction: 'Forward',
-        runOrder: 'Loop',
-        fixturePublicIds: [PAR_ID],
-        steps: [],
-      },
-      rgbMatrix: null,
-    },
-  ],
+  projectFunctions: [sequence(FUNCTION_ID, 'Sound2Light (T-Bars)'), sequence(BASE_LIGHT_ID, 'Warm white (T-Bars)')],
 };
 
 /** Volume, 8 bands, then the beat pulse: a plausible frame of a song with a strong kick. */
@@ -147,6 +149,8 @@ const LABELS = {
     maxThreshold: 'Max threshold (%)',
     channels: 'Channels',
     clearAssignments: 'Clear assignments',
+    stopRunning: 'Stop running functions when switched on',
+    endFunctions: 'Start when switched off',
   },
   de: {
     bar: 'Balken',
@@ -155,6 +159,8 @@ const LABELS = {
     maxThreshold: 'Max. Schwelle (%)',
     channels: 'Kanäle',
     clearAssignments: 'Zuweisungen löschen',
+    stopRunning: 'Laufende Funktionen beim Einschalten stoppen',
+    endFunctions: 'Beim Ausschalten starten',
   },
 } as const;
 
@@ -237,6 +243,19 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         sidebar.getByRole('combobox'),
         bandsLabel,
         field(labels.fadeOut),
+      ]);
+
+      const stopRunning = properties.getByText(labels.stopRunning, { exact: true });
+      await stopRunning.evaluate(element => {
+        element.scrollIntoView({ block: 'center' });
+      });
+      await expect(properties.getByRole('checkbox', { name: labels.stopRunning })).toBeChecked();
+      await shoot(page, imagePath(locale, 'audio-trigger-functions.png'), [
+        properties.getByRole('checkbox', { name: labels.stopRunning }),
+        stopRunning,
+        properties.getByText(labels.endFunctions, { exact: true }),
+        properties.getByText('Warm white (T-Bars)').first(),
+        properties.getByRole('combobox', { name: labels.endFunctions }),
       ]);
 
       await barSelect.click();

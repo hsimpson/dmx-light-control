@@ -14,6 +14,7 @@ The sound analysis runs on the server, so the lights keep reacting when you clos
 - [Before you start](#before-you-start)
 - [Add and configure the control](#add-and-configure-the-control)
 - [Turn it on](#turn-it-on)
+  - [Functions when switching on and off](#functions-when-switching-on-and-off)
   - [Reading the display](#reading-the-display)
 - [How the thresholds work](#how-the-thresholds-work)
   - [Channels](#channels)
@@ -50,7 +51,7 @@ The control needs a sound input in the project:
 5. Choose what the bar controls under **Drives**:
    - **Nothing:** the bar only displays its level.
    - **Channels:** select the fixture channels in the panel that opens next to the console.
-   - **Function:** select the function in the same panel.
+   - **Function:** select the function in the same panel; type to search.
 6. Set **Min threshold (%)** and **Max threshold (%)** for that bar (default 20 and 80).
 7. Repeat steps 4 to 6 for each bar you want to use, then click **Save**.
 
@@ -70,6 +71,23 @@ To switch it, use one of these:
 - **MIDI:** choose an entry under **MIDI input**. The controller's mapping must first be assigned on the **Input/Output** tab. If the entry has LED feedback, its LED shows whether the control is on. If several controllers use the same mapping, choose under **MIDI controllers** which ones the control responds to and lights up on; with none selected it uses all of them.
 
 Each press switches between on and off. Turning it off stops everything the control started.
+
+### Functions when switching on and off
+
+Below the bar settings you choose what happens to other functions. Click **Save** afterwards.
+
+![The box for running functions and the list of functions that start when switched off](images/audio-trigger-functions.png)
+
+- **Stop running functions when switched on** (off for new controls) stops every running function, no matter who started it, so nothing mixes into the light that follows the music.
+  - It can be dark until sound starts something, for example until the first beat.
+  - Other audio triggers go off as well. Their **Start when switched off** list does not start then.
+  - Sliders and channel buttons stay as they are. Shutter, strobe and other values that are not dimmer or colour also stay until a function sets the channel.
+- **Start when switched off** (empty for new controls) holds up to 32 functions that start when you switch the control off, for example a base light. Type to search.
+  - They start before the control's own functions stop, so there is no dark moment in between. One that already runs carries on without a restart, unless an audio trigger started it.
+  - To turn them off, stop them yourself, for example with a console button. A submaster of the control does not dim them.
+  - They do not start when something else switches the control off: a **Stop all** button, another audio trigger, a change of project or deleting the control.
+
+While a show plays or is paused, neither applies: the show keeps its functions, and nothing mixes into it.
 
 ### Reading the display
 
@@ -117,7 +135,7 @@ A single band holds only part of the signal, so it often reads lower than **Volu
 
 ## Beat
 
-The **Beat** bar steps a sequence by one step on each beat. Select **Beat** under **Bar**, then select the sequence in the panel next to the console. It has no **Drives** or **Max threshold (%)**, only **Min threshold (%)** (default 20) and **Timing**. To unbind the sequence, click **Clear function**.
+The **Beat** bar steps a sequence by one step on each beat. Select **Beat** under **Bar**, then select the sequence in the panel next to the console; type to search. It has no **Drives** or **Max threshold (%)**, only **Min threshold (%)** (default 20) and **Timing**. To unbind the sequence, click **Clear function**.
 
 ![The Beat bar with its sequence, threshold and timing](images/audio-trigger-beat-settings.png)
 
@@ -139,7 +157,7 @@ When you turn the control on, the sequence is armed and stays dark until the fir
 - In silence there are no beats, so the lights go dark or hold their last look, as above.
 - Turning the control off stops the sequence.
 
-If the sequence was already running when you turned the control on, for example from a button, it keeps its own speed and ignores the beats.
+If the sequence was already running when you turned the control on, for example from a button, it keeps its own speed and ignores the beats. With [**Stop running functions when switched on**](#functions-when-switching-on-and-off) it restarts instead and follows the beats.
 
 > **Use a separate sequence for Beat.** If a level bar and the Beat bar use the same sequence, whichever starts it first decides how it plays: a level bar starts it at its own speed, so beats are ignored.
 

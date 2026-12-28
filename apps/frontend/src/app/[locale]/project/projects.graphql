@@ -68,6 +68,7 @@ fragment VirtualConsoleControlFields on VirtualConsoleControlDto {
     functionPublicId
     functionName
   }
+  stopRunningFunctions
   beatBar {
     minThreshold
     functionPublicId

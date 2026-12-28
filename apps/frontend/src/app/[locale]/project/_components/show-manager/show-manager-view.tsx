@@ -21,7 +21,6 @@ import {
   FileButton,
   Group,
   Modal,
-  MultiSelect,
   Paper,
   Select,
   Stack,
@@ -44,6 +43,7 @@ import {
 } from '@phosphor-icons/react';
 import { useParams } from 'next/navigation';
 import { useRef, useState } from 'react';
+import FunctionListSelect from '../function-list-select';
 import {
   addCue,
   addLightClip,
@@ -54,7 +54,6 @@ import {
   removeLightClip,
   removeLightTrack,
   showBeatsMs,
-  SHOW_MAX_FUNCTIONS,
   SHOW_MIN_CLIP_MS,
   showDurationMs,
   snapToBeat,
@@ -78,33 +77,6 @@ const CUE_SNAP_PX = 8;
 const AUDIO_ACCEPT = '.mp3,.wav,.flac,.ogg,.opus,audio/*';
 
 type ShowManagerViewProperties = { projectPublicId: string };
-
-type FunctionListSelectProperties = {
-  label: string;
-  options: { value: string; label: string }[];
-  value: string[];
-  onChange: (functionPublicIds: string[]) => void;
-};
-
-const FunctionListSelect = ({ label, options, value, onChange }: FunctionListSelectProperties) => {
-  const inputRef = useRef<HTMLInputElement>(null);
-  return (
-    <MultiSelect
-      flex={1}
-      label={label}
-      data={options}
-      maxValues={SHOW_MAX_FUNCTIONS}
-      ref={inputRef}
-      onRemove={() => {
-        // A pill's cross takes no focus; without it, the next Delete would remove the selected clip.
-        inputRef.current?.focus();
-      }}
-      searchable
-      value={value}
-      onChange={onChange}
-    />
-  );
-};
 
 type NameDialog = { mode: 'add' | 'rename'; name: string } | null;
 
@@ -464,6 +436,7 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
           }}
         />
         <FunctionListSelect
+          flex={1}
           label={t({ id: 'ShowManager.startFunctions', defaultMessage: 'Start when the show starts' })}
           options={functionOptions}
           value={draft.startFunctionPublicIds}
@@ -472,6 +445,7 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
           }}
         />
         <FunctionListSelect
+          flex={1}
           label={t({ id: 'ShowManager.endFunctions', defaultMessage: 'Start when the show ends' })}
           options={functionOptions}
           value={draft.endFunctionPublicIds}

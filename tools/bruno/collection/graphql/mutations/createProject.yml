@@ -159,6 +159,7 @@ graphql:
                 showHeader
                 showPublicId
                 solo
+                stopRunningFunctions
                 tapTiming
                 type
                 upperLimit

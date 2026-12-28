@@ -690,7 +690,7 @@ describe('assertValidVirtualConsole', () => {
     it('GIVEN one id that is no UUID WHEN validated THEN the document is rejected', () => {
       expect(() => {
         assertValidVirtualConsole(documentWithFunctions([FIRST_ID, 'chase']));
-      }).toThrow('Button functionPublicIds must be UUIDs');
+      }).toThrow('Control functionPublicIds must be UUIDs');
     });
 
     it('GIVEN one function outside the project WHEN checked THEN it is named in the error', () => {
@@ -859,6 +859,30 @@ describe('audio triggers', () => {
     expect(() => {
       assertValidVirtualConsole(documentWith(audioControl(overrides)));
     }).toThrow(InvalidVirtualConsoleException);
+  });
+
+  it('GIVEN functions around switching WHEN validated THEN they are accepted', () => {
+    expect(() => {
+      assertValidVirtualConsole(
+        documentWith(audioControl({ stopRunningFunctions: true, functionPublicIds: [FUNCTION_ID] })),
+      );
+    }).not.toThrow();
+  });
+
+  it('GIVEN a button mode on an audio trigger WHEN validated THEN it is rejected', () => {
+    expect(() => {
+      assertValidVirtualConsole(documentWith(audioControl({ buttonMode: 'toggle' })));
+    }).toThrow('cannot have a function binding');
+  });
+
+  it('GIVEN a button that stops running functions WHEN validated THEN it is rejected', () => {
+    const document = validDocument();
+    const button = document.pages[0]?.controls[1];
+    if (button) Object.assign(button, { stopRunningFunctions: true });
+
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).toThrow('cannot stop running functions');
   });
 
   it('GIVEN audio bars on a button WHEN validated THEN they are rejected', () => {

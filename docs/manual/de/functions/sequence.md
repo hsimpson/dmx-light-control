@@ -43,7 +43,7 @@ Klicken Sie auf **Funktion hinzufügen** und wählen Sie **Sequenz** oder **RGB-
 ### Funktion löschen
 
 1. Klicken Sie auf das Papierkorbsymbol der Funktion.
-2. Nutzen Steuerelemente der virtuellen Konsole die Funktion, listet der Dialog sie unter „Diese Funktion ist an Steuerelemente der virtuellen Konsole gebunden:“ auf, jeweils als `Seitenname / Beschriftung des Steuerelements`. Auch Balken eines **Audio-Trigger**-Steuerelements und sein Beat-Balken zählen mit.
+2. Nutzen Steuerelemente der virtuellen Konsole die Funktion, listet der Dialog sie unter „Diese Funktion ist an Steuerelemente der virtuellen Konsole gebunden:“ auf, jeweils als `Seitenname / Beschriftung des Steuerelements`. Auch Balken eines **Audio-Trigger**-Steuerelements, sein Beat-Balken und seine Liste **Beim Ausschalten starten** zählen mit.
 3. Klicken Sie auf **Funktion löschen**, um zu bestätigen, oder auf **Abbrechen**.
 
 Das Löschen stoppt die Funktion, falls sie läuft, entfernt sie aus den Steuerelementen, die sie nutzen (die Steuerelemente bleiben, ohne Funktion), und entfernt ihre Clips aus den Shows des Projekts. Vor Show-Clips warnt der Dialog nicht.

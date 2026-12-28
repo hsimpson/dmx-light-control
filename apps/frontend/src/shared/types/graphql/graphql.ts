@@ -841,7 +841,7 @@ export type VirtualConsoleControlInput = {
   fontWeight?: number | null | undefined;
   /** Foreground color as hex */
   foregroundColor?: string | null | undefined;
-  /** Project functions this button starts and stops together */
+  /** Project functions a button starts and stops together, or an audio triggers control starts when switched off */
   functionPublicIds?: Array<string> | null | undefined;
   /** Height in pixels */
   height: number;
@@ -865,6 +865,8 @@ export type VirtualConsoleControlInput = {
   showPublicId?: string | null | undefined;
   /** Whether only one button of this frame can be on at a time */
   solo?: boolean | null | undefined;
+  /** Whether switching an audio triggers control on stops every running function first */
+  stopRunningFunctions?: boolean | null | undefined;
   /** Step timing of a global tap control, in percent of the time between taps. Null: sequence timing. */
   tapTiming?: VirtualConsoleBeatTimingInput | null | undefined;
   /** Control kind */
@@ -1859,6 +1861,7 @@ export type VirtualConsoleControlFieldsFragment = {
   midiEntryPublicId: string | null;
   midiDeviceSerials: Array<string> | null;
   bandCount: number | null;
+  stopRunningFunctions: boolean | null;
   fadeMaxMs: number | null;
   masterMode: VirtualConsoleMasterMode | null;
   showPublicId: string | null;
@@ -1929,6 +1932,7 @@ export type VirtualConsoleFieldsFragment = {
       midiEntryPublicId: string | null;
       midiDeviceSerials: Array<string> | null;
       bandCount: number | null;
+      stopRunningFunctions: boolean | null;
       fadeMaxMs: number | null;
       masterMode: VirtualConsoleMasterMode | null;
       showPublicId: string | null;
@@ -1958,6 +1962,7 @@ export type VirtualConsoleFieldsFragment = {
         midiEntryPublicId: string | null;
         midiDeviceSerials: Array<string> | null;
         bandCount: number | null;
+        stopRunningFunctions: boolean | null;
         fadeMaxMs: number | null;
         masterMode: VirtualConsoleMasterMode | null;
         showPublicId: string | null;
@@ -1987,6 +1992,7 @@ export type VirtualConsoleFieldsFragment = {
           midiEntryPublicId: string | null;
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
+          stopRunningFunctions: boolean | null;
           fadeMaxMs: number | null;
           masterMode: VirtualConsoleMasterMode | null;
           showPublicId: string | null;
@@ -2016,6 +2022,7 @@ export type VirtualConsoleFieldsFragment = {
             midiEntryPublicId: string | null;
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
+            stopRunningFunctions: boolean | null;
             fadeMaxMs: number | null;
             masterMode: VirtualConsoleMasterMode | null;
             showPublicId: string | null;
@@ -2045,6 +2052,7 @@ export type VirtualConsoleFieldsFragment = {
               midiEntryPublicId: string | null;
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
+              stopRunningFunctions: boolean | null;
               fadeMaxMs: number | null;
               masterMode: VirtualConsoleMasterMode | null;
               showPublicId: string | null;
@@ -2074,6 +2082,7 @@ export type VirtualConsoleFieldsFragment = {
                 midiEntryPublicId: string | null;
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
+                stopRunningFunctions: boolean | null;
                 fadeMaxMs: number | null;
                 masterMode: VirtualConsoleMasterMode | null;
                 showPublicId: string | null;
@@ -2103,6 +2112,7 @@ export type VirtualConsoleFieldsFragment = {
                   midiEntryPublicId: string | null;
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
+                  stopRunningFunctions: boolean | null;
                   fadeMaxMs: number | null;
                   masterMode: VirtualConsoleMasterMode | null;
                   showPublicId: string | null;
@@ -2132,6 +2142,7 @@ export type VirtualConsoleFieldsFragment = {
                     midiEntryPublicId: string | null;
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
+                    stopRunningFunctions: boolean | null;
                     fadeMaxMs: number | null;
                     masterMode: VirtualConsoleMasterMode | null;
                     showPublicId: string | null;
@@ -2516,6 +2527,7 @@ export type GetProjectVirtualConsoleQuery = {
         midiEntryPublicId: string | null;
         midiDeviceSerials: Array<string> | null;
         bandCount: number | null;
+        stopRunningFunctions: boolean | null;
         fadeMaxMs: number | null;
         masterMode: VirtualConsoleMasterMode | null;
         showPublicId: string | null;
@@ -2545,6 +2557,7 @@ export type GetProjectVirtualConsoleQuery = {
           midiEntryPublicId: string | null;
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
+          stopRunningFunctions: boolean | null;
           fadeMaxMs: number | null;
           masterMode: VirtualConsoleMasterMode | null;
           showPublicId: string | null;
@@ -2574,6 +2587,7 @@ export type GetProjectVirtualConsoleQuery = {
             midiEntryPublicId: string | null;
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
+            stopRunningFunctions: boolean | null;
             fadeMaxMs: number | null;
             masterMode: VirtualConsoleMasterMode | null;
             showPublicId: string | null;
@@ -2603,6 +2617,7 @@ export type GetProjectVirtualConsoleQuery = {
               midiEntryPublicId: string | null;
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
+              stopRunningFunctions: boolean | null;
               fadeMaxMs: number | null;
               masterMode: VirtualConsoleMasterMode | null;
               showPublicId: string | null;
@@ -2632,6 +2647,7 @@ export type GetProjectVirtualConsoleQuery = {
                 midiEntryPublicId: string | null;
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
+                stopRunningFunctions: boolean | null;
                 fadeMaxMs: number | null;
                 masterMode: VirtualConsoleMasterMode | null;
                 showPublicId: string | null;
@@ -2661,6 +2677,7 @@ export type GetProjectVirtualConsoleQuery = {
                   midiEntryPublicId: string | null;
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
+                  stopRunningFunctions: boolean | null;
                   fadeMaxMs: number | null;
                   masterMode: VirtualConsoleMasterMode | null;
                   showPublicId: string | null;
@@ -2690,6 +2707,7 @@ export type GetProjectVirtualConsoleQuery = {
                     midiEntryPublicId: string | null;
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
+                    stopRunningFunctions: boolean | null;
                     fadeMaxMs: number | null;
                     masterMode: VirtualConsoleMasterMode | null;
                     showPublicId: string | null;
@@ -2719,6 +2737,7 @@ export type GetProjectVirtualConsoleQuery = {
                       midiEntryPublicId: string | null;
                       midiDeviceSerials: Array<string> | null;
                       bandCount: number | null;
+                      stopRunningFunctions: boolean | null;
                       fadeMaxMs: number | null;
                       masterMode: VirtualConsoleMasterMode | null;
                       showPublicId: string | null;
@@ -3030,6 +3049,7 @@ export type GetProjectQuery = {
           midiEntryPublicId: string | null;
           midiDeviceSerials: Array<string> | null;
           bandCount: number | null;
+          stopRunningFunctions: boolean | null;
           fadeMaxMs: number | null;
           masterMode: VirtualConsoleMasterMode | null;
           showPublicId: string | null;
@@ -3059,6 +3079,7 @@ export type GetProjectQuery = {
             midiEntryPublicId: string | null;
             midiDeviceSerials: Array<string> | null;
             bandCount: number | null;
+            stopRunningFunctions: boolean | null;
             fadeMaxMs: number | null;
             masterMode: VirtualConsoleMasterMode | null;
             showPublicId: string | null;
@@ -3088,6 +3109,7 @@ export type GetProjectQuery = {
               midiEntryPublicId: string | null;
               midiDeviceSerials: Array<string> | null;
               bandCount: number | null;
+              stopRunningFunctions: boolean | null;
               fadeMaxMs: number | null;
               masterMode: VirtualConsoleMasterMode | null;
               showPublicId: string | null;
@@ -3117,6 +3139,7 @@ export type GetProjectQuery = {
                 midiEntryPublicId: string | null;
                 midiDeviceSerials: Array<string> | null;
                 bandCount: number | null;
+                stopRunningFunctions: boolean | null;
                 fadeMaxMs: number | null;
                 masterMode: VirtualConsoleMasterMode | null;
                 showPublicId: string | null;
@@ -3146,6 +3169,7 @@ export type GetProjectQuery = {
                   midiEntryPublicId: string | null;
                   midiDeviceSerials: Array<string> | null;
                   bandCount: number | null;
+                  stopRunningFunctions: boolean | null;
                   fadeMaxMs: number | null;
                   masterMode: VirtualConsoleMasterMode | null;
                   showPublicId: string | null;
@@ -3175,6 +3199,7 @@ export type GetProjectQuery = {
                     midiEntryPublicId: string | null;
                     midiDeviceSerials: Array<string> | null;
                     bandCount: number | null;
+                    stopRunningFunctions: boolean | null;
                     fadeMaxMs: number | null;
                     masterMode: VirtualConsoleMasterMode | null;
                     showPublicId: string | null;
@@ -3204,6 +3229,7 @@ export type GetProjectQuery = {
                       midiEntryPublicId: string | null;
                       midiDeviceSerials: Array<string> | null;
                       bandCount: number | null;
+                      stopRunningFunctions: boolean | null;
                       fadeMaxMs: number | null;
                       masterMode: VirtualConsoleMasterMode | null;
                       showPublicId: string | null;
@@ -3233,6 +3259,7 @@ export type GetProjectQuery = {
                         midiEntryPublicId: string | null;
                         midiDeviceSerials: Array<string> | null;
                         bandCount: number | null;
+                        stopRunningFunctions: boolean | null;
                         fadeMaxMs: number | null;
                         masterMode: VirtualConsoleMasterMode | null;
                         showPublicId: string | null;
@@ -4924,6 +4951,7 @@ export const VirtualConsoleControlFieldsFragmentDoc = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'beatBar' },
@@ -5214,6 +5242,7 @@ export const VirtualConsoleFieldsFragmentDoc = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'beatBar' },
@@ -8495,6 +8524,7 @@ export const GetProjectVirtualConsoleDocument = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'beatBar' },
@@ -8851,6 +8881,7 @@ export const GetProjectDocument = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'beatBar' },

@@ -1,7 +1,7 @@
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import VirtualConsoleAudioFields from './virtual-console-audio-fields';
+import VirtualConsoleAudioFields, { AudioFunctionFields } from './virtual-console-audio-fields';
 import { createControl, patchAudioBar, type VirtualConsoleControl } from './virtual-console-document';
 
 const audioControl = () => createControl('audioTriggers', 0, 0);
@@ -275,5 +275,54 @@ describe('VirtualConsoleAudioFields', () => {
       'Band 7 (3.6 kHz – 7.6 kHz)',
       'Band 8 (7.6 kHz – 16 kHz)',
     ]);
+  });
+});
+
+describe('AudioFunctionFields', () => {
+  const functions = [
+    { publicId: 'fn-1', name: 'Chase' },
+    { publicId: 'fn-2', name: 'Gold' },
+  ];
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('GIVEN a new control WHEN the box is ticked and unticked THEN stopping running functions is patched', async () => {
+    const onPatch = patchMock();
+    const { user, rerender } = renderWithProviders(
+      <AudioFunctionFields control={audioControl()} functions={functions} onPatch={onPatch} />,
+    );
+    const box = screen.getByRole('checkbox', { name: 'Stop running functions when switched on' });
+    expect(box).not.toBeChecked();
+
+    await user.click(box);
+    expect(onPatch).toHaveBeenLastCalledWith({ stopRunningFunctions: true });
+
+    rerender(
+      <AudioFunctionFields
+        control={{ ...audioControl(), stopRunningFunctions: true }}
+        functions={functions}
+        onPatch={onPatch}
+      />,
+    );
+    await user.click(box);
+    expect(onPatch).toHaveBeenLastCalledWith({ stopRunningFunctions: false });
+  });
+
+  it('GIVEN a bound function WHEN another is searched and picked THEN both are bound', async () => {
+    const onPatch = patchMock();
+    const { user } = renderWithProviders(
+      <AudioFunctionFields
+        control={{ ...audioControl(), functionPublicIds: ['fn-1'] }}
+        functions={functions}
+        onPatch={onPatch}
+      />,
+    );
+
+    await user.type(screen.getByRole('combobox', { name: 'Start when switched off' }), 'gol');
+    await user.click(await screen.findByRole('option', { name: 'Gold', hidden: true }));
+
+    expect(onPatch).toHaveBeenCalledWith({ functionPublicIds: ['fn-1', 'fn-2'] });
   });
 });

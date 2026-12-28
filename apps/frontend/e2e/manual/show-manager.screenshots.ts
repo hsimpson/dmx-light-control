@@ -96,6 +96,7 @@ const showControl = {
   borderColor: null,
   solo: null,
   showHeader: null,
+  stopRunningFunctions: null,
   orientation: null,
   foregroundColor: '#ffffff',
   fontFamily: null,

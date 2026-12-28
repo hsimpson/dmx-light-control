@@ -1,8 +1,10 @@
 'use client';
 
 import { useTranslation } from '@/lib/i18n/use-translation';
-import { NumberInput, Select } from '@mantine/core';
+import { Checkbox, NumberInput, Select } from '@mantine/core';
 import { useIntl } from 'react-intl';
+import FunctionListSelect from './function-list-select';
+import type { VirtualConsoleFunctionOption } from './virtual-console-channel-sidebar';
 import {
   audioBandRangeHz,
   beatBarOf,
@@ -107,6 +109,39 @@ export const BeatTimingFields = ({ timing, onChange }: BeatTimingFieldsPropertie
             />
           ))
         : null}
+    </>
+  );
+};
+
+type AudioFunctionFieldsProperties = {
+  control: VirtualConsoleControl;
+  functions: VirtualConsoleFunctionOption[];
+  onPatch: (patch: Partial<VirtualConsoleControl>) => void;
+};
+
+/** What switching the control on and off does to other functions, like a show's start and end. */
+export const AudioFunctionFields = ({ control, functions, onPatch }: AudioFunctionFieldsProperties) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Checkbox
+        label={t({
+          id: 'ProjectDetail.virtualConsole.audio.stopRunningFunctions',
+          defaultMessage: 'Stop running functions when switched on',
+        })}
+        checked={control.stopRunningFunctions ?? false}
+        onChange={event => {
+          onPatch({ stopRunningFunctions: event.currentTarget.checked });
+        }}
+      />
+      <FunctionListSelect
+        label={t({ id: 'ProjectDetail.virtualConsole.audio.endFunctions', defaultMessage: 'Start when switched off' })}
+        options={functions.map(fn => ({ value: fn.publicId, label: fn.name }))}
+        value={control.functionPublicIds ?? []}
+        onChange={functionPublicIds => {
+          onPatch({ functionPublicIds });
+        }}
+      />
     </>
   );
 };
