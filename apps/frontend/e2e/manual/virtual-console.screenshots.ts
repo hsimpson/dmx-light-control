@@ -347,6 +347,8 @@ const stage = async (page: Page) => {
     const operation = operationName(route);
     if (operation === 'GetProject') {
       await route.fulfill({ json: { data: { project: demoProject } } });
+    } else if (operation === 'GetProjectVirtualConsole') {
+      await route.fulfill({ json: { data: { projectVirtualConsole: demoProject.virtualConsole } } });
     } else if (operation === 'GetMidiMappings') {
       await route.fulfill({ json: { data: { midiMappings: [midiMapping] } } });
     } else if (operation === 'GetProjectIoDevices') {

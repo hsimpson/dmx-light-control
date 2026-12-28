@@ -470,6 +470,14 @@ describe('ProjectService', () => {
     expect(await service.getSceneObjectTypes()).toEqual([{ name: 'Alpha' }, { name: 'Zebra' }]);
   });
 
+  it('GIVEN a project WHEN only its console is read THEN the fixtures and functions are not loaded', async () => {
+    const { service, projectRepository } = build();
+    projectRepository.findOneByPublicId.mockResolvedValue({ publicId: 'p', name: 'Show' });
+
+    expect(await service.getVirtualConsole('p')).toMatchObject({ schemaVersion: 1, width: 1280, height: 720 });
+    expect(projectRepository.findOneByPublicIdWithFixtures).not.toHaveBeenCalled();
+  });
+
   it('getProjectByPublicId returns undefined when missing', async () => {
     const { service, projectRepository } = build();
     projectRepository.findOneByPublicIdWithFixtures.mockResolvedValue(null);

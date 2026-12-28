@@ -1,6 +1,7 @@
 import { dmxStore, resetDmxStore } from '@/lib/dmx/dmx-store';
 import {
   GetProjectDocument,
+  GetProjectVirtualConsoleDocument,
   GetShowsDocument,
   UpdateProjectVirtualConsoleDocument,
 } from '@/shared/types/graphql/graphql';
@@ -100,7 +101,10 @@ describe('VirtualConsoleView', () => {
         {
           request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
           result: { data: { project } },
-          maxUsageCount: 2,
+        },
+        {
+          request: { query: GetProjectVirtualConsoleDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { projectVirtualConsole: virtualConsole } },
         },
         {
           request: { query: GetShowsDocument, variables: { projectPublicId: 'proj-1' } },
@@ -231,8 +235,8 @@ describe('VirtualConsoleView', () => {
     renderWithProviders(<VirtualConsoleView mode="play" projectPublicId="proj-1" />, {
       apolloMocks: [
         {
-          request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
-          result: { data: { project } },
+          request: { query: GetProjectVirtualConsoleDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { projectVirtualConsole: virtualConsole } },
         },
       ],
     });
@@ -1505,8 +1509,8 @@ describe('VirtualConsoleView', () => {
     renderWithProviders(<VirtualConsoleView mode="play" projectPublicId="proj-1" />, {
       apolloMocks: [
         {
-          request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
-          result: { data: { project: projectWithButton } },
+          request: { query: GetProjectVirtualConsoleDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { projectVirtualConsole: projectWithButton.virtualConsole } },
         },
       ],
     });
@@ -1583,8 +1587,8 @@ describe('VirtualConsoleView', () => {
     renderWithProviders(<VirtualConsoleView mode="play" projectPublicId="proj-1" />, {
       apolloMocks: [
         {
-          request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
-          result: { data: { project } },
+          request: { query: GetProjectVirtualConsoleDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { projectVirtualConsole: virtualConsole } },
         },
       ],
     });
@@ -1605,12 +1609,12 @@ describe('VirtualConsoleView', () => {
     const { user } = renderWithProviders(<VirtualConsoleView mode="play" projectPublicId="proj-1" />, {
       apolloMocks: [
         {
-          request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
-          result: { data: { project } },
+          request: { query: GetProjectVirtualConsoleDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { projectVirtualConsole: virtualConsole } },
         },
         {
-          request: { query: GetProjectDocument, variables: { publicId: 'proj-1' } },
-          result: { data: { project } },
+          request: { query: GetProjectVirtualConsoleDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { projectVirtualConsole: virtualConsole } },
         },
       ],
     });

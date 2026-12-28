@@ -1,0 +1,129 @@
+info:
+  name: projectVirtualConsole
+  type: graphql
+  seq: 11
+
+graphql:
+  method: POST
+  url: "{{backendUrl}}/graphql"
+  auth: inherit
+  body:
+    query: |
+      query($publicId: UUID!) {
+        projectVirtualConsole(publicId: $publicId) {
+          height
+          pages {
+            controls {
+              audioBars {
+                channelBindings
+                functionName
+                functionPublicId
+                maxThreshold
+                minThreshold
+                mode
+              }
+              backgroundColor
+              bandCount
+              beatBar {
+                functionName
+                functionPublicId
+                minThreshold
+                timing
+              }
+              borderColor
+              borderWidth
+              buttonMode
+              channelBindings {
+                channelAssignmentPublicId
+                channelDefinitionPublicId
+                channelNumber
+                projectFixturePublicId
+              }
+              children {
+                audioBars
+                backgroundColor
+                bandCount
+                beatBar
+                borderColor
+                borderWidth
+                buttonMode
+                channelBindings
+                children
+                fadeMaxMs
+                feedback
+                fontFamily
+                fontSize
+                fontWeight
+                foregroundColor
+                functionPublicIds
+                height
+                id
+                label
+                lowerLimit
+                masterMode
+                midiDeviceSerials
+                midiEntryPublicId
+                orientation
+                showHeader
+                showPublicId
+                solo
+                tapTiming
+                type
+                upperLimit
+                valueType
+                width
+                x
+                y
+              }
+              fadeMaxMs
+              feedback {
+                monitor
+                off
+                on
+              }
+              fontFamily
+              fontSize
+              fontWeight
+              foregroundColor
+              functionPublicIds
+              height
+              id
+              label
+              lowerLimit
+              masterMode
+              midiDeviceSerials
+              midiEntryPublicId
+              orientation
+              showHeader
+              showPublicId
+              solo
+              tapTiming {
+                fadeIn
+                fadeOut
+                hold
+              }
+              type
+              upperLimit
+              valueType
+              width
+              x
+              y
+            }
+            id
+            name
+          }
+          schemaVersion
+          snap
+          width
+        }
+      }
+    variables: |
+      {
+        "publicId": null
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
