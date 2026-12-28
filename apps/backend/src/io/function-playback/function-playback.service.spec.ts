@@ -1326,6 +1326,69 @@ describe('FunctionPlaybackService', () => {
     });
   });
 
+  describe('stop all', () => {
+    const OTHER_ID = '33333333-3333-4333-8333-333333333333';
+
+    function buildWithRows() {
+      const rig = build();
+      rig.functions.findOneByPublicId.mockImplementation(async (publicId: string) =>
+        Promise.resolve({ ...fadingRow(0, publicId === FUNCTION_ID ? 400 : 0), publicId }),
+      );
+      const stopAll = (except: string[]) => rig.listeners.get('function.stopAll')?.({ except } as never);
+      const level = () => rig.universe.getFrame()[1];
+      return { ...rig, stopAll, level };
+    }
+
+    it('GIVEN running functions WHEN all are stopped except one THEN only that one runs and was not restarted', async () => {
+      const { service, stopAll, level } = buildWithRows();
+      await service.start(FUNCTION_ID);
+      vi.advanceTimersByTime(200);
+      await service.start(OTHER_ID);
+
+      stopAll([FUNCTION_ID]);
+
+      expect(service.runningIds()).toEqual([FUNCTION_ID]);
+      expect(level()).toBe(100);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a function still loading WHEN all are stopped THEN it never runs', async () => {
+      const { service, stopAll, level } = buildWithRows();
+      const starting = service.start(OTHER_ID);
+
+      stopAll([]);
+      await starting;
+
+      expect(service.runningIds()).toEqual([]);
+      expect(level()).toBe(0);
+    });
+
+    it('GIVEN an excepted function still loading WHEN all are stopped THEN the old output stays until it has loaded', async () => {
+      const { service, stopAll, level } = buildWithRows();
+      await service.start(OTHER_ID);
+      const starting = service.start(FUNCTION_ID);
+
+      stopAll([FUNCTION_ID]);
+      expect(level()).toBe(200);
+      await starting;
+
+      expect(service.runningIds()).toEqual([FUNCTION_ID]);
+      expect(level()).toBe(200);
+      service.stop(FUNCTION_ID, false);
+    });
+
+    it('GIVEN a paused function WHEN all are stopped THEN its output goes to 0', async () => {
+      const { service, listeners, stopAll, level } = buildWithRows();
+      await service.start(OTHER_ID);
+      listeners.get('function.pause')?.({ functionPublicIds: [OTHER_ID] } as never);
+
+      stopAll([]);
+
+      expect(service.runningIds()).toEqual([]);
+      expect(level()).toBe(0);
+    });
+  });
+
   describe('LTP channels of the active project', () => {
     const PROJECT_ID = '33333333-3333-4333-8333-333333333333';
     const OTHER_PROJECT_ID = '44444444-4444-4444-8444-444444444444';

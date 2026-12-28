@@ -266,6 +266,55 @@ describe('virtual console sidebar', () => {
     expect(onControlPatch).toHaveBeenLastCalledWith({ masterMode: 'submaster' });
   });
 
+  describe('Stop all', () => {
+    const renderButton = (buttonMode: VirtualConsoleControl['buttonMode']) => {
+      const control = { ...createControl('button', 0, 0), buttonMode };
+      const document = createDefaultVirtualConsoleDocument();
+      const onControlPatch = vi.fn();
+      const { user } = renderWithProviders(
+        <VirtualConsoleSidebar
+          projectPublicId="proj-1"
+          document={document}
+          dirty={false}
+          onCanvasSizeChange={vi.fn()}
+          onControlPatch={onControlPatch}
+          onDeleteControl={vi.fn()}
+          onPageNameChange={vi.fn()}
+          onSave={vi.fn()}
+          onSelectCanvas={vi.fn()}
+          saving={false}
+          selectedControl={control}
+          selectedPage={document.pages[0]}
+          selection={{ kind: 'control', controlId: control.id }}
+        />,
+        { apolloMocks: [] },
+      );
+      return { user, onControlPatch };
+    };
+
+    it.each([
+      { from: 'flash', option: 'Stop all', patch: { buttonMode: 'stopAll', channelBindings: undefined } },
+      { from: 'stopAll', option: 'Toggle', patch: { buttonMode: 'toggle' } },
+    ] as const)(
+      'GIVEN a $from button WHEN $option is picked THEN $patch is patched',
+      async ({ from, option, patch }) => {
+        const { user, onControlPatch } = renderButton(from);
+
+        await user.click(screen.getByRole('combobox', { name: 'Button mode' }));
+        await user.click(await screen.findByRole('option', { name: option, hidden: true }));
+
+        expect(onControlPatch.mock.lastCall).toStrictEqual([patch]);
+      },
+    );
+
+    it('GIVEN a stop-all button WHEN selected THEN it has no upper limit', () => {
+      renderButton('stopAll');
+
+      expect(screen.getByRole('combobox', { name: 'Button mode' })).toHaveValue('Stop all');
+      expect(screen.queryByLabelText('Upper limit')).not.toBeInTheDocument();
+    });
+  });
+
   it('deletes the selected control from the sidebar', async () => {
     const control = createControl('button', 0, 0);
     const document = createDefaultVirtualConsoleDocument();

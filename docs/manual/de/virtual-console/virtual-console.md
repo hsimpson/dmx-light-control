@@ -21,6 +21,7 @@ Der Tab **Virtuelle Konsole** ist die Bedienoberfläche Ihrer Show. Sie platzier
   - [Solo-Rahmen](#solo-rahmen)
 - [Taster](#taster)
   - [Funktions-Taster](#funktions-taster)
+  - [Alles-stoppen-Taster](#alles-stoppen-taster)
   - [Kanal-Taster](#kanal-taster)
 - [Regler](#regler)
 - [Kanäle eines Steuerelements wählen](#kanäle-eines-steuerelements-wählen)
@@ -160,7 +161,7 @@ Ein orangefarbenes Kennzeichen **Solo** in der Titelleiste markiert einen Solo-R
 
 ## Taster
 
-Ein Taster tut eines von zwei Dingen: Er startet eine oder mehrere Funktionen oder setzt Kanäle. Wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
+Ein Taster startet eine oder mehrere Funktionen, setzt Kanäle oder [stoppt alles](#alles-stoppen-taster). Für die ersten beiden wählen Sie den Taster aus und legen Sie dann unter **Bindung** in dem Bereich neben dem Bereich **Konsole** fest:
 
 - **Funktion**: ein Funktions-Taster.
 - **Kanäle**: ein Kanal-Taster.
@@ -171,8 +172,9 @@ Der **Tastenmodus** legt fest, wie ein Druck wirkt:
 
 - **Flash** (Standard): Der Taster ist aktiv, solange Sie ihn halten.
 - **Umschalten**: Jeder Druck schaltet den Taster ein oder aus.
+- **Alles stoppen**: Ein Druck beendet alles, was läuft, siehe [Alles-stoppen-Taster](#alles-stoppen-taster). Dieser Modus hat keine **Bindung** und keine **Obergrenze**.
 
-Ein Taster sieht gedrückt aus, solange er aktiv ist. Ein Taster ohne Kanäle und ohne Funktionen tut nichts.
+Ein Taster sieht gedrückt aus, solange er aktiv ist. Ein Taster im Modus **Flash** oder **Umschalten** ohne Kanäle und ohne Funktionen tut nichts.
 
 ### Funktions-Taster
 
@@ -191,6 +193,29 @@ Bei mehreren Funktionen auf einem Taster im Modus **Umschalten** gilt:
 - Laufen alle seine Funktionen, aber etwas anderes hat sie gestartet, zum Beispiel ein anderer Taster oder eine [Show](show-control.md), sieht der Taster ebenfalls gedrückt aus, und ein Druck stoppt sie alle.
 
 Entfernen Sie eine Funktion von einem Taster, der sie gestartet hat, und klicken auf **Speichern**, stoppt diese Funktion. Die Funktionen eines Tasters starten zusammen, aber ohne feste Reihenfolge: Setzen zwei davon denselben Shutter- oder Strobe-Kanal, kann jede der beiden gewinnen. **Obergrenze** hat bei einem Funktions-Taster keine Wirkung.
+
+### Alles-stoppen-Taster
+
+Stellen Sie den **Tastenmodus** auf **Alles stoppen**, wenn ein Taster alles auf einmal beenden und nur das Licht Ihrer Wahl übrig lassen soll. Wählen Sie unter **Nach dem Stopp starten** die Funktionen, die danach laufen, höchstens 32, zum Beispiel ein Grundlicht. Ohne Auswahl stoppt der Taster nur.
+
+![Ein Alles-stoppen-Taster mit den Funktionen, die nach dem Stopp starten](images/console-stop-all.png)
+
+Ein Druck stoppt:
+
+- Die [Show](show-control.md), auch eine pausierte. Ihre Funktionen unter **Beim Ende der Show starten** starten nicht.
+- Alle laufenden Funktionen, egal wo sie gestartet wurden. Eine Funktion mit **Ausblenden beim Stopp** blendet aus.
+- Alle Kanal-Taster; ihre Kanäle gehen auf 0. Steht die Zeit einer [Globalen Fade-Zeit](global-fade.md) über **Aus**, blendet ein gehaltener **Flash**-Taster in dieser Zeit aus.
+- Alle [Audio-Trigger](audio-trigger.md). Sie bleiben aus, bis Sie sie wieder einschalten.
+
+Regler, Master-Dimmer, die **Globale Fade-Zeit** und ein getapptes Tempo bleiben, wie sie sind, ebenso die Werte, die **Live** im Sequenz-Editor sendet. Ein Regler über 0 hält seine Kanäle also weiter an, und ein Master-Dimmer auf 0 hält das Licht dunkel, auch für die Funktionen, die nach dem Stopp starten.
+
+- Die Funktionen unter **Nach dem Stopp starten** übernehmen vom Licht der Show und der laufenden Funktionen, ohne dass es dazwischen dunkel wird. Licht von Kanal-Tastern und Audio-Triggern geht sofort aus.
+- Läuft eine davon schon, läuft sie ohne Neustart weiter, außer die Show oder ein Audio-Trigger hat sie gestartet: Dann beginnt sie wieder bei ihrem ersten Schritt.
+- Ein weiterer Druck stoppt erneut alles andere; die eigenen Funktionen des Tasters laufen weiter. Loslassen bewirkt nichts. Um auch sie zu stoppen, nutzen Sie einen anderen Taster oder einen Alles-stoppen-Taster ohne Funktionen.
+- Der Taster sieht gedrückt aus und sein Pad leuchtet, solange seine Funktionen laufen. Ohne Funktionen nur, solange Sie ihn halten.
+- Shutter- und Strobe-Kanäle können den letzten Wert einer gestoppten Funktion behalten, siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen). Läuft ein Strobe weiter, fügen Sie eine Funktion hinzu, die den Kanal auf seinen Ruhewert setzt.
+
+Stellen Sie einen Taster auf **Alles stoppen** um, werden seine Kanäle entfernt. Seine Funktionen bleiben und starten dann nach dem Stopp.
 
 ### Kanal-Taster
 

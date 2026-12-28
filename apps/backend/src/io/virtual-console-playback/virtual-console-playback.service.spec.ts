@@ -72,6 +72,12 @@ async function build(controls: VirtualConsoleControl[] = [frame]) {
   eventEmitter.on('function.stop', ({ functionPublicId }) => {
     functions.push(`stop ${functionPublicId}`);
   });
+  eventEmitter.on('show.abort', () => {
+    functions.push('abort');
+  });
+  eventEmitter.on('function.stopAll', () => {
+    functions.push('stopAll');
+  });
   const service = new VirtualConsolePlaybackService(projects as unknown as ProjectRepository, eventEmitter);
   service.onModuleInit();
   await service.reload(PROJECT_ID);
@@ -292,6 +298,26 @@ describe('VirtualConsolePlaybackService', () => {
       expect(dmx.at(-1)).toEqual([{ channel: 10, value: 0 }]);
       expect(shown()).toEqual({ value: 0, led: 'off' });
     });
+
+    it.each([
+      { case: 'toggle becomes a stop-all button without functions', next: { buttonMode: 'stopAll' } },
+      { case: 'toggle loses its channels', next: { buttonMode: 'toggle' } },
+    ] as const)(
+      'GIVEN a lit channel button WHEN the $case THEN its light goes off and it shows off',
+      async ({ next }) => {
+        const channelToggle = control('both', 'button', { channelBindings: red, buttonMode: 'toggle' });
+        const { service, projects, dmx, press, shown } = await buildBoth(channelToggle);
+        press();
+        projects.findOneByPublicIdWithFixtures.mockResolvedValue(
+          loadedProject([control('both', 'button', { ...next, midiEntryPublicId: PAD })]),
+        );
+
+        await service.reload(PROJECT_ID);
+
+        expect(dmx.at(-1)).toEqual([{ channel: 10, value: 0 }]);
+        expect(shown()).toEqual({ value: 0, led: 'off' });
+      },
+    );
 
     it('GIVEN one function started elsewhere WHEN the button is removed THEN only its own function stops', async () => {
       const { service, projects, functions, press, running } = await buildBoth();
@@ -1334,6 +1360,229 @@ describe('VirtualConsolePlaybackService audio triggers', () => {
     midiInput('entry', 90);
 
     expect(states.at(-1)).toEqual({ audio: 255 });
+  });
+});
+
+describe('VirtualConsolePlaybackService stop all button', () => {
+  const [GOLD, FULL] = ['aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b'];
+  const PAD = 'cccccccc-0000-4000-8000-00000000000c';
+  const stop = control('stop', 'button', {
+    functionPublicIds: [GOLD, FULL],
+    buttonMode: 'stopAll',
+    midiEntryPublicId: PAD,
+  });
+  const goldFlash = control('gold', 'button', { functionPublicIds: [GOLD], buttonMode: 'flash' });
+  const pressed = [`start ${GOLD}`, `start ${FULL}`, 'abort', 'stopAll'];
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function buildStop(controls: VirtualConsoleControl[] = [stop]) {
+    vi.useFakeTimers();
+    const built = await build(controls);
+    const sent: [string, unknown][] = [];
+    for (const event of [
+      'show.abort',
+      'function.stopAll',
+      'function.source',
+      'function.fadeTime',
+      'function.tapCleared',
+    ] as const) {
+      built.eventEmitter.on(event, (payload: unknown) => {
+        sent.push([event, payload]);
+      });
+    }
+    const running = (...ids: string[]) => {
+      built.eventEmitter.emit('function.state', { running: ids });
+    };
+    return { ...built, sent, running };
+  }
+
+  it('WHEN pressed THEN its functions start before the show and the rest stop, and a release does nothing', async () => {
+    const { functions, sent, input } = await buildStop();
+
+    input('stop', 1);
+    input('stop', 0);
+
+    expect(functions).toEqual(pressed);
+    expect(sent).toEqual([
+      ['show.abort', { takeOver: [GOLD, FULL], sourceId: 'stop' }],
+      ['function.stopAll', { except: [GOLD, FULL] }],
+    ]);
+  });
+
+  it('GIVEN one function runs from another button WHEN pressed THEN it is not restarted and changes hands', async () => {
+    const { functions, sent, states, input, running } = await buildStop([stop, goldFlash]);
+    input('gold', 1);
+    running(GOLD);
+
+    input('stop', 1);
+    running(GOLD, FULL);
+
+    expect(functions).toEqual([`start ${GOLD}`, `start ${FULL}`, 'abort', 'stopAll']);
+    expect(sent).toContainEqual(['function.source', { functionPublicId: GOLD, sourceId: 'stop' }]);
+    expect(states.at(-1)).toEqual({ stop: 255, gold: 255 });
+
+    input('gold', 0);
+
+    expect(functions).toHaveLength(4);
+  });
+
+  it('GIVEN its functions run WHEN pressed again THEN none of them starts or stops', async () => {
+    const { functions, input, running } = await buildStop();
+    input('stop', 1);
+    input('stop', 0);
+    running(GOLD, FULL);
+
+    input('stop', 1);
+
+    expect(functions).toEqual([...pressed, 'abort', 'stopAll']);
+  });
+
+  it('GIVEN its functions still load WHEN pressed again THEN they start and are never stopped', async () => {
+    const { functions, input } = await buildStop();
+
+    input('stop', 1);
+    input('stop', 1);
+
+    expect(functions).toEqual([...pressed, ...pressed]);
+  });
+
+  it('GIVEN a function of another button still loading WHEN pressed and it starts elsewhere later THEN that button is not its owner', async () => {
+    const { functions, input, running } = await buildStop([stop, functionFlash]);
+    input('fn-flash', 1);
+
+    input('stop', 1);
+    running(GOLD, FULL, FUNCTION_ID);
+    input('fn-flash', 0);
+
+    expect(functions).toEqual([`start ${FUNCTION_ID}`, ...pressed]);
+  });
+
+  it('GIVEN a channel toggle and a held channel flash WHEN pressed THEN both go dark and letting go changes nothing', async () => {
+    const { dmx, states, input } = await buildStop([stop, flash, toggle]);
+    input('toggle', 1);
+    input('toggle', 0);
+    input('flash', 1);
+
+    input('stop', 1);
+    const afterPress = dmx.flat().at(-1);
+    input('flash', 0);
+
+    expect(afterPress).toEqual({ channel: 10, value: 0 });
+    expect(dmx.flat().at(-1)).toEqual({ channel: 10, value: 0 });
+    expect(states.at(-1)).toEqual({ toggle: 0, flash: 0 });
+  });
+
+  describe('with an audio control', () => {
+    const loud = { power: [], sampleRate: 48000, meanSquare: 0.5 };
+    const audioControl = (functionPublicId: string) =>
+      control('audio', 'audioTriggers', {
+        bandCount: 1,
+        audioBars: [
+          { mode: 'function', minThreshold: 20, maxThreshold: 80, functionPublicId },
+          { mode: 'none', minThreshold: 20, maxThreshold: 80 },
+        ],
+        beatBar: { minThreshold: 20, functionPublicId: GOLD },
+      });
+    const playLoud = (eventEmitter: AppEventEmitter) => {
+      for (let step = 0; step < 20; step++) {
+        vi.advanceTimersByTime(50);
+        eventEmitter.emit('soundInput.spectrum', loud);
+      }
+    };
+
+    it('GIVEN it is enabled WHEN pressed THEN it is off, its function stops and sound starts nothing', async () => {
+      const { eventEmitter, functions, states, input } = await buildStop([stop, audioControl(FUNCTION_ID)]);
+      input('audio', 1);
+      playLoud(eventEmitter);
+      functions.length = 0;
+
+      input('stop', 1);
+      playLoud(eventEmitter);
+
+      expect(functions).toEqual([`start ${GOLD}`, `start ${FULL}`, 'abort', `stop ${FUNCTION_ID}`, 'stopAll']);
+      expect(states.at(-1)).toMatchObject({ audio: 0 });
+    });
+
+    it('GIVEN its beat bar runs an own function WHEN pressed THEN that one restarts without stepped and is not stopped', async () => {
+      const { eventEmitter, functions, input, running } = await buildStop([stop, audioControl(FUNCTION_ID)]);
+      const starts: unknown[] = [];
+      input('audio', 1);
+      running(GOLD);
+      functions.length = 0;
+      eventEmitter.on('function.start', payload => {
+        starts.push(payload);
+      });
+
+      input('stop', 1);
+
+      expect(starts).toContainEqual({ functionPublicId: GOLD, sourceId: 'stop' });
+      expect(functions).toEqual(pressed);
+    });
+  });
+
+  it('GIVEN a slider, a master, a fade time and a tempo WHEN pressed THEN they stay', async () => {
+    const others = [
+      slider,
+      control('master', 'masterDimmer', { masterMode: 'grandmaster' }),
+      control('fade', 'globalFade'),
+      control('tap', 'globalTap'),
+    ];
+    const { dmx, sent, states, input } = await buildStop([stop, ...others]);
+    input('slider', 50);
+    input('master', 70);
+    input('fade', 40);
+    input('tap', 1);
+    input('tap', 0);
+    const before = states.at(-1);
+    sent.length = 0;
+    dmx.length = 0;
+
+    input('stop', 1);
+
+    expect(states.at(-1)).toEqual(before);
+    expect(dmx).toEqual([]);
+    expect(sent.map(([event]) => event)).toEqual(['show.abort', 'function.stopAll']);
+  });
+
+  it('GIVEN it is held WHEN its client disconnects THEN nothing stops', async () => {
+    const { eventEmitter, functions, input, running } = await buildStop();
+    input('stop', 1);
+    running(GOLD, FULL);
+
+    eventEmitter.emit('virtualConsole.inputsReleased', { controlIds: ['stop'] });
+
+    expect(functions).toEqual(pressed);
+  });
+
+  it('GIVEN a pad WHEN its functions run from it, end, or run from elsewhere THEN the LED is on, off, then monitor', async () => {
+    const { feedback, functions, midiInput, running } = await buildStop();
+    const led = () => feedback.at(-1)?.[0]?.state;
+
+    midiInput(PAD, 127);
+    midiInput(PAD, 0);
+    running(GOLD, FULL);
+    const own = led();
+    running();
+    const ended = led();
+    running(GOLD, FULL);
+
+    expect(functions).toEqual(pressed);
+    expect([own, ended, led()]).toEqual(['on', 'off', 'monitor']);
+  });
+
+  it('GIVEN no functions WHEN pressed THEN it only stops, and shows on until released', async () => {
+    const { functions, states, input } = await buildStop([{ ...stop, functionPublicIds: undefined }]);
+
+    input('stop', 1);
+    const whilePressed = states.at(-1);
+    input('stop', 0);
+
+    expect(functions).toEqual(['abort', 'stopAll']);
+    expect(whilePressed).toEqual({ stop: 255 });
+    expect(states.at(-1)).toEqual({ stop: 0 });
   });
 });
 

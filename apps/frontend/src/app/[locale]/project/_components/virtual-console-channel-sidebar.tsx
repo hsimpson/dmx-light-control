@@ -39,7 +39,7 @@ export type BindingPatch = Partial<
 
 type VirtualConsoleChannelSidebarProperties = {
   /** A button or slider, or an audio bar (no `type`), whose bindings are edited. */
-  control: BindingPatch & { type?: VirtualConsoleControl['type'] };
+  control: BindingPatch & Partial<Pick<VirtualConsoleControl, 'type' | 'buttonMode'>>;
   /** Set for audio bars: their mode already decides between channels and a function. */
   fixedKind?: 'channels' | 'function';
   fixtures: VirtualConsoleAssignableFixture[];
@@ -65,8 +65,10 @@ const VirtualConsoleChannelSidebar = ({
   const { t } = useTranslation();
   const functionSelectRef = useRef<HTMLInputElement>(null);
   const functionsRef = useRef<HTMLInputElement>(null);
-  const choosesKind = fixedKind === undefined && control.type === 'button';
-  const bindsFunction = fixedKind === 'function' || (choosesKind && control.functionPublicIds !== undefined);
+  const isButton = fixedKind === undefined && control.type === 'button';
+  const stopsAll = isButton && control.buttonMode === 'stopAll';
+  const bindsFunctions = stopsAll || (isButton && control.functionPublicIds !== undefined);
+  const bindsFunction = fixedKind === 'function' || bindsFunctions;
   const bindings = control.channelBindings ?? [];
   const known = new Set(
     fixtures.flatMap(fixture =>
@@ -92,7 +94,7 @@ const VirtualConsoleChannelSidebar = ({
   return (
     <Paper className={classes.panel} data-testid="virtual-console-channel-sidebar" p="md" withBorder>
       <Stack gap="sm">
-        {choosesKind ? (
+        {isButton && !stopsAll ? (
           <Select
             allowDeselect={false}
             label={t({ id: 'ProjectDetail.virtualConsole.bindingKind', defaultMessage: 'Binding' })}
@@ -119,9 +121,13 @@ const VirtualConsoleChannelSidebar = ({
             }}
           />
         ) : null}
-        {choosesKind && bindsFunction ? (
+        {bindsFunctions ? (
           <MultiSelect
-            label={t({ id: 'ProjectDetail.virtualConsole.functions', defaultMessage: 'Functions' })}
+            label={
+              stopsAll
+                ? t({ id: 'ProjectDetail.virtualConsole.stopAllFunctions', defaultMessage: 'Start after stopping' })
+                : t({ id: 'ProjectDetail.virtualConsole.functions', defaultMessage: 'Functions' })
+            }
             data={functions.map(fn => ({ value: fn.publicId, label: fn.name }))}
             maxValues={MAX_BUTTON_FUNCTIONS}
             ref={functionsRef}

@@ -77,6 +77,9 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     this.eventEmitter.on('show.stop', () => {
       this.finish();
     });
+    this.eventEmitter.on('show.abort', ({ takeOver, sourceId }) => {
+      this.abort(takeOver, sourceId);
+    });
     this.eventEmitter.on('show.state.request', () => {
       this.emitState();
       this.emitTracks();
@@ -158,6 +161,16 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
   /** The show played out or the user stopped it: its end functions follow, unlike when something else ends it. */
   private finish(): void {
     if (this.session) this.startEndFunctions(this.session);
+    this.stop();
+  }
+
+  /** Hands over before the show's functions stop, so the light changes without a dark moment. */
+  private abort(takeOver: string[], sourceId: string): void {
+    for (const functionPublicId of takeOver) {
+      if (this.session?.claimed.delete(functionPublicId)) {
+        this.eventEmitter.emit('function.start', { functionPublicId, sourceId });
+      }
+    }
     this.stop();
   }
 

@@ -67,7 +67,7 @@ export const formatFadeTime = (ms: number): string => {
 };
 export type VirtualConsoleSliderOrientation = 'vertical' | 'horizontal';
 export type VirtualConsoleSliderValueType = 'dmx' | 'percentage';
-export type VirtualConsoleButtonMode = 'flash' | 'toggle';
+export type VirtualConsoleButtonMode = 'flash' | 'toggle' | 'stopAll';
 export type VirtualConsoleAudioBarMode = 'none' | 'channels' | 'function';
 
 export type VirtualConsoleChannelBinding = {
@@ -468,8 +468,11 @@ export const findFunctionBindings = (
   return found;
 };
 
-const buttonModeToInput = (buttonMode: VirtualConsoleButtonMode): GqlVirtualConsoleButtonMode =>
-  buttonMode === 'toggle' ? GqlVirtualConsoleButtonMode.Toggle : GqlVirtualConsoleButtonMode.Flash;
+const BUTTON_MODE_INPUT: Record<VirtualConsoleButtonMode, GqlVirtualConsoleButtonMode> = {
+  flash: GqlVirtualConsoleButtonMode.Flash,
+  toggle: GqlVirtualConsoleButtonMode.Toggle,
+  stopAll: GqlVirtualConsoleButtonMode.StopAll,
+};
 
 const masterModeToInput = (masterMode: VirtualConsoleMasterMode): GqlVirtualConsoleMasterMode =>
   masterMode === 'submaster' ? GqlVirtualConsoleMasterMode.Submaster : GqlVirtualConsoleMasterMode.Grandmaster;
@@ -491,7 +494,7 @@ const controlToInput = (control: VirtualConsoleControl): VirtualConsoleControlIn
   return {
     ...rest,
     type: controlTypeToInput(type),
-    ...(buttonMode !== undefined ? { buttonMode: buttonModeToInput(buttonMode) } : {}),
+    ...(buttonMode !== undefined ? { buttonMode: BUTTON_MODE_INPUT[buttonMode] } : {}),
     ...(masterMode !== undefined ? { masterMode: masterModeToInput(masterMode) } : {}),
     ...(orientation !== undefined ? { orientation: sliderOrientationToInput(orientation) } : {}),
     ...(valueType !== undefined ? { valueType: sliderValueTypeToInput(valueType) } : {}),

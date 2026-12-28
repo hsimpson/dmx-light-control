@@ -21,6 +21,7 @@ The **Virtual Console** tab is the control surface of your show. You place butto
   - [Solo frames](#solo-frames)
 - [Buttons](#buttons)
   - [Function buttons](#function-buttons)
+  - [Stop-all button](#stop-all-button)
   - [Channel buttons](#channel-buttons)
 - [Sliders](#sliders)
 - [Choose the channels of a control](#choose-the-channels-of-a-control)
@@ -160,7 +161,7 @@ An orange **Solo** badge in the title bar marks a solo frame, while you edit and
 
 ## Buttons
 
-A button does one of two things: it starts one or more functions, or it sets channels. Select the button, then choose under **Binding** in the panel next to the **Console** panel:
+A button starts one or more functions, sets channels, or [stops everything](#stop-all-button). For the first two, select the button, then choose under **Binding** in the panel next to the **Console** panel:
 
 - **Function**: a function button.
 - **Channels**: a channel button.
@@ -171,8 +172,9 @@ A button binds either channels or functions, never both. Switching **Binding** r
 
 - **Flash** (the default): the button is active while you hold it.
 - **Toggle**: each press switches the button on or off.
+- **Stop all**: a press ends everything that runs, see [Stop-all button](#stop-all-button). This mode has no **Binding** and no **Upper limit**.
 
-A button looks pressed while it is active. A button without channels and without functions does nothing.
+A button looks pressed while it is active. A **Flash** or **Toggle** button without channels and without functions does nothing.
 
 ### Function buttons
 
@@ -191,6 +193,29 @@ With several functions on a **Toggle** button:
 - If all its functions run but something else started them, for example another button or a [show](show-control.md), the button looks pressed too, and a press stops them all.
 
 If you remove a function from a button that started it and click **Save**, that function stops. The functions of a button start together, but in no fixed order: if two of them set the same shutter or strobe channel, either one can win. **Upper limit** has no effect on a function button.
+
+### Stop-all button
+
+Set **Button mode** to **Stop all** for a button that ends everything at once and leaves only the light you choose. Under **Start after stopping**, pick the functions that run afterwards, at most 32, for example a base light. Without any, the button only stops.
+
+![A stop-all button with the functions that start after stopping](images/console-stop-all.png)
+
+A press stops:
+
+- The [show](show-control.md), also a paused one. Its **Start when the show ends** functions do not start.
+- All running functions, wherever they were started. A function with **Fade out on stop** fades out.
+- All channel buttons; their channels go to 0. With a [global fade](global-fade.md) time above **Off**, a **Flash** button that is held fades out over that time.
+- All [audio triggers](audio-trigger.md). They stay off until you switch them on again.
+
+Sliders, master dimmers, the **Global fade** time and a tapped tempo stay as they are, and so do the values that **Live** in the sequence editor sends. A slider above 0 therefore keeps its channels lit, and a master dimmer at 0 keeps the lights dark, also for the functions that start after stopping.
+
+- The functions under **Start after stopping** take over from the light of the show and the running functions without a dark moment. Light from channel buttons and audio triggers goes off at once.
+- One of them that already runs carries on without a restart, unless the show or an audio trigger started it: then it starts again from its first step.
+- Pressing again stops everything else once more; the button's own functions keep running. Letting go does nothing. To stop them too, use another button or a stop-all button without functions.
+- The button looks pressed and its pad lights up while its functions run. Without functions, only while you hold it.
+- Shutter and strobe channels can keep the last value of a function that was stopped, see [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine). If a strobe goes on, add a function that sets the channel to its resting value.
+
+Switching a button to **Stop all** removes its channels. Its functions stay and become the ones that start after stopping.
 
 ### Channel buttons
 

@@ -597,6 +597,32 @@ describe('assertValidVirtualConsole', () => {
     }).toThrow(/both channels and functions/);
   });
 
+  it.each([
+    { case: 'without functions', functionPublicIds: undefined },
+    { case: 'with functions', functionPublicIds: ['88888888-8888-4888-8888-888888888888'] },
+  ])('GIVEN a stop-all button $case WHEN validated THEN it is accepted', ({ functionPublicIds }) => {
+    const document = validDocument();
+    const button = document.pages[0]?.controls[1];
+    if (!button) throw new Error('missing button');
+    Object.assign(button, { buttonMode: 'stopAll', functionPublicIds, channelBindings: undefined });
+
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).not.toThrow();
+  });
+
+  it('GIVEN a stop-all button with channels WHEN validated THEN it is rejected', () => {
+    const document = validDocument();
+    const button = document.pages[0]?.controls[1];
+    if (!button) throw new Error('missing button');
+    button.buttonMode = 'stopAll';
+    button.channelBindings = [{ projectFixturePublicId: FIXTURE_ID, channelAssignmentPublicId: ASSIGNMENT_ID }];
+
+    expect(() => {
+      assertValidVirtualConsole(document);
+    }).toThrow('A stop-all button cannot bind channels.');
+  });
+
   it('accepts null function fields on a frame from an export', () => {
     const document = validDocument();
     const frame = document.pages[0]?.controls[0];

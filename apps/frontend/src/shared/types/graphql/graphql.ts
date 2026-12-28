@@ -790,9 +790,10 @@ export type VirtualConsoleBeatTimingInput = {
   hold: number;
 };
 
-/** Whether a virtual console button latches or runs only while held */
+/** How a virtual console button reacts to a press: runs while held, latches, or stops everything but its functions */
 export const enum VirtualConsoleButtonMode {
   Flash = 'flash',
+  StopAll = 'stopAll',
   Toggle = 'toggle',
 }
 

@@ -217,7 +217,9 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   private releaseChangedBinding(previous: VirtualConsoleControl, next: VirtualConsoleControl): void {
     const kept = next.functionPublicIds ?? [];
     this.stopFunctions(this.functionsStartedBy(previous).filter(id => !kept.includes(id)));
-    if (kept.length > 0 && this.values.has(previous.id)) {
+    // Without its channels the control could never switch them off again.
+    const losesChannels = !!previous.channelBindings?.length && !next.channelBindings?.length;
+    if ((kept.length > 0 || losesChannels) && this.values.has(previous.id)) {
       this.release(previous);
     }
   }
@@ -259,6 +261,10 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   }
 
   private pressButton(control: VirtualConsoleControl, pressed: boolean): void {
+    if (control.buttonMode === 'stopAll') {
+      this.applyStopAllButton(control, pressed);
+      return;
+    }
     const switchesOn = pressed && (control.buttonMode !== 'toggle' || this.ledState(control) === 'off');
     if (control.functionPublicIds?.length) {
       this.applyFunctionButton(control, control.functionPublicIds, pressed);
@@ -267,6 +273,48 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     }
     // Last, so function playback keeps the old output until the new function has loaded.
     if (switchesOn) this.switchOffOthers(control);
+  }
+
+  private applyStopAllButton(control: VirtualConsoleControl, pressed: boolean): void {
+    if (pressed) this.stopAllBut(control);
+    // With functions it shows whether they run.
+    if (!control.functionPublicIds?.length) this.setValue(control, pressed ? DMX_MAX : 0);
+  }
+
+  /** Its functions start first, so function playback keeps the old output until they have loaded. */
+  private stopAllBut(control: VirtualConsoleControl): void {
+    const kept = control.functionPublicIds ?? [];
+    this.claimFunctions(control, kept);
+    this.eventEmitter.emit('show.abort', { takeOver: kept, sourceId: control.id });
+    this.switchOffOtherControls(control);
+    this.eventEmitter.emit('function.stopAll', { except: kept });
+  }
+
+  /** Starts what does not run yet; one audio started restarts, as without its beats it would never step again. */
+  private claimFunctions(control: VirtualConsoleControl, functionPublicIds: string[]): void {
+    const runsOn = (id: string) => this.running.has(id) && !this.audioStarted.has(id);
+    for (const functionPublicId of functionPublicIds.filter(runsOn)) this.takeOver(functionPublicId, control);
+    this.startFunctions(
+      control,
+      functionPublicIds.filter(id => !runsOn(id)),
+    );
+  }
+
+  private switchOffOtherControls(control: VirtualConsoleControl): void {
+    for (const other of this.controls.values()) {
+      if (this.audio.has(other.id)) this.disableAudio(other);
+      if (other.type === 'button' && other.id !== control.id) this.switchOffChannels(other);
+    }
+    // A start cancelled while loading never reports running → stopped, which would end the ownership.
+    for (const [functionPublicId, controlId] of this.startedBy) {
+      if (controlId !== control.id) this.startedBy.delete(functionPublicId);
+    }
+  }
+
+  private takeOver(functionPublicId: string, control: VirtualConsoleControl): void {
+    if (this.startedBy.get(functionPublicId) === control.id) return;
+    this.startedBy.set(functionPublicId, control.id);
+    this.eventEmitter.emit('function.source', { functionPublicId, sourceId: control.id });
   }
 
   private switchOffOthers(control: VirtualConsoleControl): void {
@@ -282,8 +330,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     const kept = to.functionPublicIds ?? [];
     const stopping = this.functionsToSwitchOff(from).filter(id => !kept.includes(id));
     for (const functionPublicId of this.functionsStartedBy(from).filter(id => kept.includes(id))) {
-      this.startedBy.set(functionPublicId, to.id);
-      this.eventEmitter.emit('function.source', { functionPublicId, sourceId: to.id });
+      this.takeOver(functionPublicId, to);
     }
     this.stopFunctions(stopping);
   }
@@ -517,14 +564,18 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
   }
 
   private toggleAudio(control: VirtualConsoleControl): void {
-    const enabled = this.audio.has(control.id);
-    if (enabled) {
-      this.releaseAudio(control);
-    } else {
-      this.audio.set(control.id, emptyAudioState());
-      this.armBeat(control);
+    if (this.audio.has(control.id)) {
+      this.disableAudio(control);
+      return;
     }
-    this.setValue(control, enabled ? 0 : DMX_MAX);
+    this.audio.set(control.id, emptyAudioState());
+    this.armBeat(control);
+    this.setValue(control, DMX_MAX);
+  }
+
+  private disableAudio(control: VirtualConsoleControl): void {
+    this.releaseAudio(control);
+    this.setValue(control, 0);
   }
 
   /** A function already running is left alone: the hold starts only an idle one, and free runners ignore steps. */

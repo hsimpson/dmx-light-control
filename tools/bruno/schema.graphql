@@ -3447,10 +3447,11 @@ input VirtualConsoleBeatTimingInput {
 }
 
 """
-Whether a virtual console button latches or runs only while held
+How a virtual console button reacts to a press: runs while held, latches, or stops everything but its functions
 """
 enum VirtualConsoleButtonMode {
   flash
+  stopAll
   toggle
 }
 

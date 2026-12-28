@@ -290,6 +290,60 @@ describe('Virtual console playback of the active project', () => {
       expect(states.at(-1)?.[BUTTON_ID]).toBeUndefined();
     });
 
+    it('GIVEN a playing show with an end function and a running function WHEN its stop-all button is pressed THEN only its own function runs', async () => {
+      const publicId = await createProject('VC Functions v18');
+      const own = crypto.randomUUID();
+      const other = crypto.randomUUID();
+      const clip = crypto.randomUUID();
+      const end = crypto.randomUUID();
+      await importButton(publicId, 18, [own, other, clip, end], { functionPublicIds: [own], buttonMode: 'stopAll' });
+      const created = await graphqlQuery<{ addShow: { publicId: string } }>(
+        server,
+        'mutation ($input: AddShowInput!) { addShow(input: $input) { publicId } }',
+        { variables: { input: { projectPublicId: publicId, name: 'Stopped show' } } },
+      );
+      const showPublicId = created.data?.addShow.publicId;
+      const clips = [{ id: 'c1', functionPublicId: clip, startMs: 0, durationMs: 60_000, followBeat: false }];
+      await mutate('mutation ($input: UpdateShowInput!) { updateShow(input: $input) { publicId } }', {
+        input: {
+          publicId: showPublicId,
+          endFunctionPublicIds: [end],
+          lightTracks: [{ id: 't1', name: 'Track 1', clips }],
+        },
+      });
+      await app.get(VirtualConsolePlaybackService).reload(publicId);
+      const events = app.get(AppEventEmitter);
+      let running: string[] = [];
+      let started: string[] = [];
+      let showStatus = '';
+      events.on('function.state', state => {
+        running = state.running;
+      });
+      events.on('function.start', ({ functionPublicId }) => {
+        started.push(functionPublicId);
+      });
+      events.on('show.state', ({ status }) => {
+        showStatus = status;
+      });
+      events.emit('function.start', { functionPublicId: other });
+      events.emit('show.play', { showPublicId: showPublicId ?? '' });
+      await vi.waitFor(() => {
+        expect(running).toEqual([other, clip].sort());
+      });
+      started = [];
+
+      press(1);
+      press(0);
+
+      await vi.waitFor(() => {
+        expect(running).toEqual([own]);
+      });
+      expect(started).toEqual([own]);
+      expect(showStatus).toBe('stopped');
+      expect(states.at(-1)?.[BUTTON_ID]).toBe(255);
+      events.emit('function.stop', { functionPublicId: own });
+    });
+
     it('GIVEN a v15 file with one function per button WHEN imported THEN the button keeps it', async () => {
       const publicId = await createProject('VC Functions v15');
       const functionPublicId = crypto.randomUUID();

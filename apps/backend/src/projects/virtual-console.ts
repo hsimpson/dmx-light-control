@@ -82,11 +82,13 @@ export enum VirtualConsoleSliderValueType {
 export enum VirtualConsoleButtonMode {
   flash = 'flash',
   toggle = 'toggle',
+  stopAll = 'stopAll',
 }
 
 registerEnumType(VirtualConsoleButtonMode, {
   name: 'VirtualConsoleButtonMode',
-  description: 'Whether a virtual console button latches or runs only while held',
+  description:
+    'How a virtual console button reacts to a press: runs while held, latches, or stops everything but its functions',
 });
 
 export enum VirtualConsoleMasterMode {
@@ -172,7 +174,7 @@ export type VirtualConsoleControl = {
   upperLimit?: number | null;
   channelBindings?: VirtualConsoleChannelBinding[];
   buttonMode?: `${VirtualConsoleButtonMode}`;
-  /** Functions a button starts and stops together. */
+  /** Functions a button starts and stops together; a stop-all button leaves only these running. */
   functionPublicIds?: string[];
   /** MIDI mapping entry that drives this button or slider; ignored when no project device uses its mapping. */
   midiEntryPublicId?: string | null;
