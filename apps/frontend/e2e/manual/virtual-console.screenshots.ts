@@ -301,6 +301,8 @@ const LABELS = {
     clearAssignments: 'Clear assignments',
     buttonMode: 'Button mode',
     toggle: 'Toggle',
+    stopAll: 'Stop all',
+    stopAllFunctions: 'Start after stopping',
     upperLimit: 'Upper limit',
     borderWidth: 'Border width',
     borderColor: 'Border color',
@@ -317,6 +319,8 @@ const LABELS = {
     clearAssignments: 'Zuweisungen löschen',
     buttonMode: 'Tastenmodus',
     toggle: 'Umschalten',
+    stopAll: 'Alles stoppen',
+    stopAllFunctions: 'Nach dem Stopp starten',
     upperLimit: 'Obergrenze',
     borderWidth: 'Rahmenbreite',
     borderColor: 'Rahmenfarbe',
@@ -470,6 +474,26 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
         sidebar.getByText(labels.binding, { exact: true }),
         sidebar.getByRole('combobox', { name: labels.binding, exact: true }),
         sidebar.getByRole('combobox', { name: labels.functions, exact: true }),
+      ]);
+    });
+
+    test('stop-all button', async ({ page }) => {
+      await page.setViewportSize({ width: 1500, height: 1200 });
+      await page.goto(`/${locale}/project/${demoProject.publicId}/console`);
+      await page.getByTestId(`virtual-console-control-${CHASE_ID}`).click();
+      const sidebar = page.getByTestId('virtual-console-channel-sidebar');
+      const properties = page.getByTestId('virtual-console-split').locator(':scope > :last-child');
+      const mode = properties.getByRole('combobox', { name: labels.buttonMode, exact: true });
+      await mode.click();
+      await page.getByRole('option', { name: labels.stopAll, exact: true }).click();
+      await expect(mode).toHaveValue(labels.stopAll);
+      await expect(sidebar.getByText('Warm wash')).toBeVisible();
+      await settle(page);
+
+      await shoot(page, imagePath(locale, 'console-stop-all.png'), [
+        sidebar.getByText(labels.stopAllFunctions, { exact: true }),
+        sidebar.getByText('Rainbow chase'),
+        sidebar.getByRole('combobox', { name: labels.stopAllFunctions, exact: true }),
       ]);
     });
 
