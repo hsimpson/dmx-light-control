@@ -1,5 +1,5 @@
 import { AppEventEmitter } from '@/events/app-event-emitter';
-import type { DmxValue } from '@/io/dmx/types/dmx.types';
+import type { ManualDmxValue } from '@/io/dmx/types/dmx.types';
 import { intensityChannelsOf } from '@/io/function-playback/function-playback.service';
 import { smoothLevel, type SpectrumFrame } from '@/io/sound-input/spectrum';
 import { LoadedProject, ProjectRepository } from '@/projects/repositories/project.repository';
@@ -415,7 +415,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
 
   private tickFades(): void {
     const now = Date.now();
-    const updates: DmxValue[] = [];
+    const updates: ManualDmxValue[] = [];
     for (const [controlId, fade] of this.fades) {
       const control = this.controls.get(controlId);
       const level = fadeLevel(fade, now);
@@ -636,7 +636,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     this.lastSpectrumAt = now;
     if (this.audio.size === 0) return;
 
-    const updates: DmxValue[] = [];
+    const updates: ManualDmxValue[] = [];
     const levels: Record<string, number[]> = {};
     const bpm: Record<string, number> = {};
     for (const [controlId, state] of this.audio) {
@@ -764,7 +764,7 @@ export class VirtualConsolePlaybackService implements OnModuleInit, OnModuleDest
     this.emitDmx(this.output.apply(control, value, this.fixtures));
   }
 
-  private emitDmx(updates: DmxValue[]): void {
+  private emitDmx(updates: ManualDmxValue[]): void {
     if (updates.length > 0) {
       this.eventEmitter.emit('dmx.manualValues', updates);
     }

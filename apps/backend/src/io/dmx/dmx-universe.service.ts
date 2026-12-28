@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { DmxValue } from './types/dmx.types';
+import { DmxValue, ManualDmxValue } from './types/dmx.types';
 
 const MANUAL_LAYER = 'manual';
 
@@ -15,6 +15,8 @@ export class DmxUniverseService {
   private readonly layers = new Map<string, Map<number, number>>();
   /** Latest takes precedence channels (non-intensity presets of the active patch); all others merge highest value. */
   private ltp: ReadonlySet<number> = new Set();
+  /** Channels whose manual value is only a slider's lowest position. */
+  private readonly resting = new Set<number>();
   /** LTP values a cleared function left behind; a stopped function does not reset them. */
   private readonly held = new Map<number, number>();
   /** The channels master levels scale; all others keep their value. */
@@ -36,14 +38,19 @@ export class DmxUniverseService {
     return this.dmxFrame;
   }
 
-  public apply(values: DmxValue[]): DmxValue[] {
+  public apply(values: ManualDmxValue[]): DmxValue[] {
     const manual = this.layers.get(MANUAL_LAYER) ?? new Map<number, number>();
     const touched: number[] = [];
-    for (const { channel, value } of values) {
+    for (const { channel, value, resting } of values) {
       if (!this.isValid(channel, value)) {
         continue;
       }
       manual.set(channel, value);
+      if (resting) {
+        this.resting.add(channel);
+      } else {
+        this.resting.delete(channel);
+      }
       touched.push(channel);
     }
     this.layers.set(MANUAL_LAYER, manual);
@@ -224,12 +231,15 @@ export class DmxUniverseService {
     return this.intensity.has(channel) ? Math.round(value * level) : value;
   }
 
-  /** A manual value above 0 (0 is how every manual writer releases), else the newest function, else the held value. */
+  /**
+   * A manual value above 0 (0 is how every manual writer releases), else the newest function, else a resting manual
+   * value, else the held value.
+   */
   private ltpLevel(channel: number): number {
     const manual = this.layers.get(MANUAL_LAYER)?.get(channel) ?? 0;
-    if (manual > 0) {
+    if (manual > 0 && !this.resting.has(channel)) {
       return manual;
     }
-    return this.topFunctionWriter(channel)?.value ?? this.held.get(channel) ?? 0;
+    return this.topFunctionWriter(channel)?.value ?? (manual > 0 ? manual : (this.held.get(channel) ?? 0));
   }
 }

@@ -217,4 +217,35 @@ describe('virtual console output', () => {
       expect(output.setLevels(new Map([['audio', 0.5]]))).toEqual([{ channel: 10, value: 100 }]);
     });
   });
+
+  describe('resting sliders', () => {
+    const RED = binding(FIXTURE_ID, RED_ID);
+    const strobe = () => control('slider', { valueType: 'dmx', lowerLimit: 47, channelBindings: [RED] });
+
+    it('GIVEN a slider WHEN it stands at its lower limit THEN its value rests, above it does not', () => {
+      const output = new VirtualConsoleOutput();
+      const slider = strobe();
+
+      expect(output.apply(slider, 47, fixtures)).toEqual([{ channel: 10, value: 47, resting: true }]);
+      expect(output.apply(slider, 48, fixtures)).toEqual([{ channel: 10, value: 48 }]);
+    });
+
+    it('GIVEN a resting slider WHEN a button at the same value is held and released THEN only the slider rests', () => {
+      const output = new VirtualConsoleOutput();
+      const button = control('button', { channelBindings: [RED] });
+      output.apply(strobe(), 47, fixtures);
+
+      expect(output.apply(button, 47, fixtures)).toEqual([{ channel: 10, value: 47 }]);
+      expect(output.apply(button, 0, fixtures)).toEqual([{ channel: 10, value: 47, resting: true }]);
+    });
+
+    it('GIVEN a resting slider WHEN an audio bar reaches the same value THEN the channel does not rest', () => {
+      const output = new VirtualConsoleOutput();
+      output.apply(strobe(), 47, fixtures);
+      output.applyLevel('audio:0', [RED], 100, fixtures);
+
+      expect(output.applyLevel('audio:0', [RED], 47, fixtures)).toEqual([{ channel: 10, value: 47 }]);
+      expect(output.applyLevel('audio:0', [RED], 0, fixtures)).toEqual([{ channel: 10, value: 47, resting: true }]);
+    });
+  });
 });

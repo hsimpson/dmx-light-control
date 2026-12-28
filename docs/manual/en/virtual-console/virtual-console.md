@@ -242,7 +242,7 @@ A slider sets the level of the channels you tick for it, see [Choose the channel
 
 In the pop-out window, drag the slider, or click on its rail to jump there. With the slider focused, the arrow keys change the value by 1.
 
-A slider whose lowest position still gives a value above 0, for example with **Lower limit** 50, holds its channels at that value from the moment the saved console loads, even before you touch it. Limit the range to keep a dimmer from going fully dark or fully bright by accident.
+A slider whose lowest position still gives a value above 0, for example with **Lower limit** 50, holds its channels at that value from the moment the saved console loads, even before you touch it. On shutter, strobe and other channels that are not dimmer or colour, a running function wins over this lowest value, see [DMX View](../projects/dmx-view.md#how-manual-values-and-running-functions-combine). Limit the range to keep a dimmer from going fully dark or fully bright by accident.
 
 ## Choose the channels of a control
 
