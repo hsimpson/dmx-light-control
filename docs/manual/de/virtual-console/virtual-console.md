@@ -242,7 +242,7 @@ Ein Regler setzt den Pegel der Kanäle, bei denen Sie für ihn ein Häkchen setz
 
 Im ausgekoppelten Fenster ziehen Sie den Regler oder klicken auf seine Schiene, um dorthin zu springen. Hat der Regler den Fokus, ändern die Pfeiltasten den Wert um 1.
 
-Ein Regler, dessen niedrigste Stellung noch einen Wert über 0 ergibt, zum Beispiel mit **Untergrenze** 50, hält seine Kanäle auf diesem Wert, sobald die gespeicherte Konsole geladen ist, auch bevor Sie ihn berühren. Begrenzen Sie den Bereich, damit ein Dimmer nicht versehentlich ganz dunkel oder ganz hell wird.
+Ein Regler, dessen niedrigste Stellung noch einen Wert über 0 ergibt, zum Beispiel mit **Untergrenze** 50, hält seine Kanäle auf diesem Wert, sobald die gespeicherte Konsole geladen ist, auch bevor Sie ihn berühren. Auf Shutter-, Strobe- und anderen Kanälen, die weder Dimmer noch Farbe sind, gewinnt eine laufende Funktion gegen diesen niedrigsten Wert, siehe [DMX-Ansicht](../projects/dmx-view.md#wie-sich-manuelle-werte-und-laufende-funktionen-mischen). Begrenzen Sie den Bereich, damit ein Dimmer nicht versehentlich ganz dunkel oder ganz hell wird.
 
 ## Kanäle eines Steuerelements wählen
 

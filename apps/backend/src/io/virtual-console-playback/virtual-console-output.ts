@@ -1,4 +1,4 @@
-import type { DmxValue } from '@/io/dmx/types/dmx.types';
+import type { DmxValue, ManualDmxValue } from '@/io/dmx/types/dmx.types';
 import type { VirtualConsoleChannelBinding, VirtualConsoleControl } from '@/projects/virtual-console';
 
 const DMX_MAX = 255;
@@ -63,6 +63,8 @@ type ChannelContribution = {
   controlId: string;
   channels: Set<number>;
   value: number;
+  /** A slider at its lowest position. */
+  resting?: boolean;
 };
 
 /** Remembers each control's level so releasing a button falls back to the highest level still held (HTP). */
@@ -78,16 +80,14 @@ export class VirtualConsoleOutput {
   }
 
   /** Submaster level (0 to 1) per control; returns the channels of lit controls whose level changed. */
-  public setLevels(levels: ReadonlyMap<string, number>): DmxValue[] {
+  public setLevels(levels: ReadonlyMap<string, number>): ManualDmxValue[] {
     const previous = this.levels;
     this.levels = levels;
     const changed = [...this.contributions.values()].filter(
       ({ controlId, value }) => value > 0 && (previous.get(controlId) ?? 1) !== (levels.get(controlId) ?? 1),
     );
     const channels = new Set(changed.flatMap(contribution => [...contribution.channels]));
-    return [...channels]
-      .filter(channel => this.intensity.has(channel))
-      .map(channel => ({ channel, value: this.currentLevel(channel) }));
+    return [...channels].filter(channel => this.intensity.has(channel)).map(channel => this.currentLevel(channel));
   }
 
   public apply(control: VirtualConsoleControl, rawValue: number, fixtures: readonly VirtualConsoleBoundFixture[]) {
@@ -98,7 +98,8 @@ export class VirtualConsoleOutput {
       return [];
     }
     const channels = new Set(updates.map(update => update.channel));
-    this.contributions.set(control.id, { controlId: control.id, channels, value: first.value });
+    const resting = control.type === 'slider' && first.value <= (control.lowerLimit ?? 0);
+    this.contributions.set(control.id, { controlId: control.id, channels, value: first.value, resting });
     const released = control.type === 'button' && first.value === 0;
     return this.write(channels, released ? undefined : control.id);
   }
@@ -110,7 +111,7 @@ export class VirtualConsoleOutput {
     value: number,
     fixtures: readonly VirtualConsoleBoundFixture[],
     controlId = key,
-  ): DmxValue[] {
+  ): ManualDmxValue[] {
     const channels = new Set(bindings.flatMap(binding => resolveBindingChannel(binding, fixtures) ?? []));
     if (value > 0 && channels.size > 0) {
       this.contributions.set(key, { controlId, channels, value });
@@ -120,25 +121,24 @@ export class VirtualConsoleOutput {
     return this.write(channels);
   }
 
-  private write(channels: ReadonlySet<number>, writer?: string): DmxValue[] {
+  private write(channels: ReadonlySet<number>, writer?: string): ManualDmxValue[] {
     return [...channels].map(channel => {
       if (writer === undefined) {
         this.writers.delete(channel);
       } else {
         this.writers.set(channel, writer);
       }
-      return { channel, value: this.currentLevel(channel) };
+      return this.currentLevel(channel);
     });
   }
 
-  private currentLevel(channel: number): number {
+  private currentLevel(channel: number): ManualDmxValue {
     const writer = this.contributions.get(this.writers.get(channel) ?? '');
-    return writer ? this.scaled(channel, writer) : this.heldLevel(channel);
-  }
-
-  private heldLevel(channel: number): number {
-    const held = [...this.contributions.values()].filter(({ channels }) => channels.has(channel));
-    return Math.max(0, ...held.map(contribution => this.scaled(channel, contribution)));
+    const shown = writer ? [writer] : [...this.contributions.values()].filter(({ channels }) => channels.has(channel));
+    const value = Math.max(0, ...shown.map(contribution => this.scaled(channel, contribution)));
+    const top = shown.filter(contribution => this.scaled(channel, contribution) === value);
+    const resting = value > 0 && top.every(contribution => contribution.resting);
+    return resting ? { channel, value, resting } : { channel, value };
   }
 
   private scaled(channel: number, { controlId, value }: ChannelContribution): number {

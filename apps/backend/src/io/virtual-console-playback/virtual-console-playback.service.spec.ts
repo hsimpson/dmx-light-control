@@ -575,7 +575,7 @@ describe('VirtualConsolePlaybackService', () => {
 
     const { dmx, states } = await build([dmxSlider, percentSlider, slider]);
 
-    expect(dmx).toEqual([[{ channel: 10, value: 63 }], [{ channel: 10, value: 40 }]]);
+    expect(dmx).toEqual([[{ channel: 10, value: 63, resting: true }], [{ channel: 10, value: 40, resting: true }]]);
     expect(states.at(-1)).toEqual({ strobe: 63, dimmer: 0 });
   });
 

@@ -222,6 +222,37 @@ describe('DmxUniverseService', () => {
       expect(level(universe, SHUTTER)).toBe(47);
     });
 
+    it('shows a resting manual value below a running function but above what the function held', () => {
+      const universe = ltpUniverse();
+      universe.apply([{ channel: SHUTTER, value: 47, resting: true }]);
+      expect(level(universe, SHUTTER)).toBe(47);
+
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 95 }]);
+      expect(level(universe, SHUTTER)).toBe(95);
+
+      universe.clearLayer('fn');
+      expect(level(universe, SHUTTER)).toBe(47);
+    });
+
+    it('lets a manual value win again once it no longer rests', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: SHUTTER, value: 95 }]);
+      universe.apply([{ channel: SHUTTER, value: 47, resting: true }]);
+
+      universe.apply([{ channel: SHUTTER, value: 47 }]);
+
+      expect(level(universe, SHUTTER)).toBe(47);
+    });
+
+    it('still merges a resting value on an intensity channel by highest value', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('fn', [{ channel: DIMMER, value: 20 }]);
+
+      universe.apply([{ channel: DIMMER, value: 40, resting: true }]);
+
+      expect(level(universe, DIMMER)).toBe(40);
+    });
+
     it('keeps intensity and unpatched channels at the highest value', () => {
       const universe = ltpUniverse();
       universe.apply([
