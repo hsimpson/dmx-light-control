@@ -111,6 +111,33 @@ describe('DmxUniverseService', () => {
       expect(universe.moveLayerToTop('missing')).toEqual([]);
     });
 
+    it('GIVEN a running layer WHEN a new layer is put at the bottom and set THEN the running one still wins', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('clip', [{ channel: SHUTTER, value: 95 }]);
+
+      universe.moveLayerToBottom('base');
+      universe.setLayer('base', [{ channel: SHUTTER, value: 47 }]);
+
+      expect(level(universe, SHUTTER)).toBe(95);
+      expect(universe.clearLayer('clip')).toEqual([{ channel: SHUTTER, value: 47 }]);
+    });
+
+    it('GIVEN the top layer WHEN moved to the bottom THEN the other one shows', () => {
+      const universe = ltpUniverse();
+      universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);
+      universe.setLayer('newer', [{ channel: SHUTTER, value: 47 }]);
+
+      expect(universe.moveLayerToBottom('newer')).toEqual([{ channel: SHUTTER, value: 200 }]);
+    });
+
+    it('GIVEN a manual value WHEN the manual layer is moved to the bottom THEN nothing changes', () => {
+      const universe = ltpUniverse();
+      universe.apply([{ channel: SHUTTER, value: 40 }]);
+
+      expect(universe.moveLayerToBottom('manual')).toEqual([]);
+      expect(level(universe, SHUTTER)).toBe(40);
+    });
+
     it('takes a newer function that sets 0', () => {
       const universe = ltpUniverse();
       universe.setLayer('older', [{ channel: SHUTTER, value: 200 }]);

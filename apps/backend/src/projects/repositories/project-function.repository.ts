@@ -41,12 +41,15 @@ export class ProjectFunctionRepository extends BaseRepository<typeof projectFunc
       }
       const shows = await tx.query.show.findMany({ where: { projectId } });
       for (const row of shows.filter(candidate =>
-        showFunctionIds(candidate.lightTracks, candidate.endFunctionPublicIds).has(publicId),
+        showFunctionIds(candidate.lightTracks, candidate.startFunctionPublicIds, candidate.endFunctionPublicIds).has(
+          publicId,
+        ),
       )) {
         await tx
           .update(show)
           .set({
             lightTracks: removeFunctionClips(row.lightTracks, publicId),
+            startFunctionPublicIds: row.startFunctionPublicIds.filter(id => id !== publicId),
             endFunctionPublicIds: row.endFunctionPublicIds.filter(id => id !== publicId),
           })
           .where(and(eq(show.projectId, projectId), eq(show.name, row.name)));

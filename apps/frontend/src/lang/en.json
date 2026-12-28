@@ -518,6 +518,7 @@
   "ShowManager.rename": "Rename show",
   "ShowManager.show": "Show",
   "ShowManager.soloTrack": "Solo {name}",
+  "ShowManager.startFunctions": "Start when the show starts",
   "ShowManager.stop": "Stop",
   "ShowManager.stopRunningFunctions": "Stop running functions on start",
   "ShowManager.timeline": "Timeline",

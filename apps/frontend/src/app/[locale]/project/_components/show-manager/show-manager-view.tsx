@@ -54,7 +54,7 @@ import {
   removeLightClip,
   removeLightTrack,
   showBeatsMs,
-  SHOW_MAX_END_FUNCTIONS,
+  SHOW_MAX_FUNCTIONS,
   SHOW_MIN_CLIP_MS,
   showDurationMs,
   snapToBeat,
@@ -78,6 +78,33 @@ const CUE_SNAP_PX = 8;
 const AUDIO_ACCEPT = '.mp3,.wav,.flac,.ogg,.opus,audio/*';
 
 type ShowManagerViewProperties = { projectPublicId: string };
+
+type FunctionListSelectProperties = {
+  label: string;
+  options: { value: string; label: string }[];
+  value: string[];
+  onChange: (functionPublicIds: string[]) => void;
+};
+
+const FunctionListSelect = ({ label, options, value, onChange }: FunctionListSelectProperties) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <MultiSelect
+      flex={1}
+      label={label}
+      data={options}
+      maxValues={SHOW_MAX_FUNCTIONS}
+      ref={inputRef}
+      onRemove={() => {
+        // A pill's cross takes no focus; without it, the next Delete would remove the selected clip.
+        inputRef.current?.focus();
+      }}
+      searchable
+      value={value}
+      onChange={onChange}
+    />
+  );
+};
 
 type NameDialog = { mode: 'add' | 'rename'; name: string } | null;
 
@@ -115,7 +142,6 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
   const [pausedSeekAt, setPausedSeekAt] = useState<number | null>(null);
   const [history, setHistory] = useState<EditHistory>(NO_HISTORY);
   const lastDragRef = useRef<object | undefined>(undefined);
-  const endFunctionsRef = useRef<HTMLInputElement>(null);
 
   const shows = data?.shows ?? [];
   const saved = shows.find(show => show.publicId === selectedShowId) ?? shows[0];
@@ -437,17 +463,17 @@ const ShowManagerView = ({ projectPublicId }: ShowManagerViewProperties) => {
             edit({ ...draft, stopRunningFunctions: event.currentTarget.checked });
           }}
         />
-        <MultiSelect
-          flex={1}
-          label={t({ id: 'ShowManager.endFunctions', defaultMessage: 'Start when the show ends' })}
-          data={functionOptions}
-          maxValues={SHOW_MAX_END_FUNCTIONS}
-          ref={endFunctionsRef}
-          onRemove={() => {
-            // A pill's cross takes no focus; without it, the next Delete would remove the selected clip.
-            endFunctionsRef.current?.focus();
+        <FunctionListSelect
+          label={t({ id: 'ShowManager.startFunctions', defaultMessage: 'Start when the show starts' })}
+          options={functionOptions}
+          value={draft.startFunctionPublicIds}
+          onChange={startFunctionPublicIds => {
+            edit({ ...draft, startFunctionPublicIds });
           }}
-          searchable
+        />
+        <FunctionListSelect
+          label={t({ id: 'ShowManager.endFunctions', defaultMessage: 'Start when the show ends' })}
+          options={functionOptions}
           value={draft.endFunctionPublicIds}
           onChange={endFunctionPublicIds => {
             edit({ ...draft, endFunctionPublicIds });

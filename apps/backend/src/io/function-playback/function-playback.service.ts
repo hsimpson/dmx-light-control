@@ -104,7 +104,14 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
 
   public onModuleInit(): void {
     this.eventEmitter.on('function.start', payload => {
-      void this.start(payload.functionPublicId, payload.stepped, payload.beats, payload.sourceId, payload.ownTempo);
+      void this.start(
+        payload.functionPublicId,
+        payload.stepped,
+        payload.beats,
+        payload.sourceId,
+        payload.ownTempo,
+        payload.background,
+      );
     });
     this.eventEmitter.on('function.source', ({ functionPublicId, sourceId }) => {
       this.setSource(functionPublicId, sourceId);
@@ -175,6 +182,7 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     beats = 0,
     sourceId?: string,
     ownTempo = false,
+    background = false,
   ): Promise<void> {
     this.resume([functionPublicId]);
     const startToken = Symbol(functionPublicId);
@@ -199,7 +207,9 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
     // Not sent: the old values at the new level would flash before the tick below replaces them.
     this.universe.setLayerLevel(functionPublicId, this.sourceLevel(functionPublicId));
     // A (re)start is the newest writer on LTP channels, also when its stop fade still holds the layer.
-    this.applyDeltas(this.universe.moveLayerToTop(functionPublicId));
+    this.applyDeltas(
+      background ? this.universe.moveLayerToBottom(functionPublicId) : this.universe.moveLayerToTop(functionPublicId),
+    );
     this.runners.set(functionPublicId, {
       ...(intensity ? { intensity } : {}),
       sequence,
@@ -332,9 +342,11 @@ export class FunctionPlaybackService implements OnModuleInit, OnModuleDestroy {
    */
   public stop(functionPublicId: string, fade = true): void {
     this.resume([functionPublicId]);
-    this.pendingStarts.delete(functionPublicId);
+    const cancelled = this.pendingStarts.delete(functionPublicId);
     this.pendingSteps.delete(functionPublicId);
     const runner = this.runners.get(functionPublicId);
+    // A show already counts its loading start functions as running and must learn that this one never will.
+    if (cancelled && !runner) this.emitState();
     if (runner) {
       this.runners.delete(functionPublicId);
       const release = fade ? releaseOf(runner, Date.now()) : undefined;

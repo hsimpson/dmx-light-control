@@ -55,8 +55,12 @@ export class ShowService {
 
   public async updateShow(input: UpdateShowInput) {
     const existing = await this.loadShow(input.publicId);
-    if (input.lightTracks || input.endFunctionPublicIds) {
-      const functionIds = showFunctionIds(input.lightTracks ?? [], input.endFunctionPublicIds ?? []);
+    const functionIds = showFunctionIds(
+      input.lightTracks ?? [],
+      input.startFunctionPublicIds ?? [],
+      input.endFunctionPublicIds ?? [],
+    );
+    if (functionIds.size > 0) {
       await this.assertProjectFunctions(existing.projectId, functionIds);
     }
     if (input.audioClips) {
@@ -67,6 +71,7 @@ export class ShowService {
       lightTracks: input.lightTracks ?? undefined,
       cues: input.cues?.toSorted((a, b) => a.ms - b.ms),
       stopRunningFunctions: input.stopRunningFunctions ?? undefined,
+      startFunctionPublicIds: input.startFunctionPublicIds ?? undefined,
       endFunctionPublicIds: input.endFunctionPublicIds ?? undefined,
     };
     // Drizzle rejects an update without values, e.g. when only audio clips move.

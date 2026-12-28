@@ -744,6 +744,8 @@ export type UpdateShowInput = {
   name?: string | null | undefined;
   /** The public ID of the show */
   publicId: string;
+  /** Replacement project functions that start when this show starts and keep running below its clips and after it; omitted or null keeps the current ones */
+  startFunctionPublicIds?: Array<string> | null | undefined;
   /** True stops every running function when this show starts; omitted or null keeps the current value */
   stopRunningFunctions?: boolean | null | undefined;
 };
@@ -3473,6 +3475,7 @@ export type ShowFieldsFragment = {
   durationMs: number;
   beatsMs: Array<number>;
   stopRunningFunctions: boolean;
+  startFunctionPublicIds: Array<string>;
   endFunctionPublicIds: Array<string>;
   audioClips: Array<{
     publicId: string;
@@ -3501,6 +3504,7 @@ export type GetShowsQuery = {
     durationMs: number;
     beatsMs: Array<number>;
     stopRunningFunctions: boolean;
+    startFunctionPublicIds: Array<string>;
     endFunctionPublicIds: Array<string>;
     audioClips: Array<{
       publicId: string;
@@ -3530,6 +3534,7 @@ export type AddShowMutation = {
     durationMs: number;
     beatsMs: Array<number>;
     stopRunningFunctions: boolean;
+    startFunctionPublicIds: Array<string>;
     endFunctionPublicIds: Array<string>;
     audioClips: Array<{
       publicId: string;
@@ -3559,6 +3564,7 @@ export type UpdateShowMutation = {
     durationMs: number;
     beatsMs: Array<number>;
     stopRunningFunctions: boolean;
+    startFunctionPublicIds: Array<string>;
     endFunctionPublicIds: Array<string>;
     audioClips: Array<{
       publicId: string;
@@ -5048,6 +5054,7 @@ export const ShowFieldsFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'startFunctionPublicIds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'endFunctionPublicIds' } },
         ],
       },
@@ -9797,6 +9804,7 @@ export const GetShowsDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'startFunctionPublicIds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'endFunctionPublicIds' } },
         ],
       },
@@ -9902,6 +9910,7 @@ export const AddShowDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'startFunctionPublicIds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'endFunctionPublicIds' } },
         ],
       },
@@ -10007,6 +10016,7 @@ export const UpdateShowDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'stopRunningFunctions' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'startFunctionPublicIds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'endFunctionPublicIds' } },
         ],
       },

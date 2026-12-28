@@ -131,7 +131,7 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.stop();
       return;
     }
-    if (show.stopRunningFunctions && this.startedShowId !== showPublicId) this.stopFunctions(this.running);
+    if (this.startedShowId !== showPublicId) this.begin(show);
     this.startedShowId = showPublicId;
     this.session = this.open(show);
     this.startAt(this.session, Math.min(fromMs ?? 0, this.session.durationMs));
@@ -156,6 +156,18 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     if (this.status === 'stopped') return;
     this.status = 'stopped';
     this.emitState();
+  }
+
+  /** A real start, no jump: the start functions run below the clips and, like the end functions, belong to no show. */
+  private begin({ startFunctionPublicIds, stopRunningFunctions }: LoadedShow): void {
+    // They start before the others stop, so the old light stays until they have loaded.
+    for (const functionPublicId of startFunctionPublicIds.filter(id => !this.running.has(id))) {
+      this.eventEmitter.emit('function.start', { functionPublicId, background: true });
+    }
+    // Also cancels functions still loading, such as the start functions of a show just left.
+    if (stopRunningFunctions) this.eventEmitter.emit('function.stopAll', { except: startFunctionPublicIds });
+    // Counted as running while they load, or a clip at the very start would claim and later stop them.
+    startFunctionPublicIds.forEach(id => this.running.add(id));
   }
 
   /** The show played out or the user stopped it: its end functions follow, unlike when something else ends it. */

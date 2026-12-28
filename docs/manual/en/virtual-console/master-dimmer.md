@@ -55,7 +55,7 @@ The other faders and buttons keep showing their own values. The [DMX View](../pr
 
 ## Limitations
 
-- A show ignores Submasters, also when you play it with a **Show** control in the frame. Only a Grandmaster dims it. The exception is a function that a control in the frame has already started when the show reaches it: it keeps running from the console and stays dimmed. **Stop running functions on start** in the show prevents this.
+- A show ignores Submasters, also when you play it with a **Show** control in the frame. Only a Grandmaster dims it. The exception is a function that a control in the frame has already started when the show reaches it: it keeps running from the console and stays dimmed. **Stop running functions on start** in the show prevents this, except for functions the show lists under **Start when the show starts**.
 - The position is not saved: a master is at 100% after every restart and when you switch to another project. Saving the console keeps it where it is.
 - A fader on a MIDI controller takes effect only once you move it, so it may stand lower than the 100% the master starts with.
 - When you delete a lowered master, the light it dimmed goes back to full level at once.

@@ -2827,6 +2827,11 @@ type ShowDto {
   publicId: UUID!
 
   """
+  Project functions that start when this show starts and keep running below its clips and after it
+  """
+  startFunctionPublicIds: [UUID!]!
+
+  """
   True stops every running function when this show starts
   """
   stopRunningFunctions: Boolean!
@@ -3288,6 +3293,11 @@ input UpdateShowInput {
   The public ID of the show
   """
   publicId: UUID!
+
+  """
+  Replacement project functions that start when this show starts and keep running below its clips and after it; omitted or null keeps the current ones
+  """
+  startFunctionPublicIds: [UUID!]
 
   """
   True stops every running function when this show starts; omitted or null keeps the current value

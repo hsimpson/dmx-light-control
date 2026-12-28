@@ -437,6 +437,7 @@ export class ProjectImportExportService {
             lightTracks: entry.lightTracks,
             cues: entry.cues.toSorted((a, b) => a.ms - b.ms),
             stopRunningFunctions: entry.stopRunningFunctions ?? false,
+            startFunctionPublicIds: entry.startFunctionPublicIds ?? [],
             endFunctionPublicIds: entry.endFunctionPublicIds ?? [],
             ...optionalPublicId(entry.publicId),
             ...optionalImportTimestamps(entry),
@@ -477,9 +478,12 @@ export class ProjectImportExportService {
     functionIds: ReadonlySet<string>,
     projectName: string,
   ): void {
-    const unknown = [...showFunctionIds(entry.lightTracks, entry.endFunctionPublicIds ?? [])].filter(
-      id => !functionIds.has(id),
+    const used = showFunctionIds(
+      entry.lightTracks,
+      entry.startFunctionPublicIds ?? [],
+      entry.endFunctionPublicIds ?? [],
     );
+    const unknown = [...used].filter(id => !functionIds.has(id));
     if (unknown.length > 0) {
       throw new ProjectImportConflictException(
         `Show "${entry.name}" in project "${projectName}" uses unknown functions ${unknown.join(', ')}`,

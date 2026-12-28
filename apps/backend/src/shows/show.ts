@@ -50,13 +50,13 @@ export function removeFunctionClips(
   }));
 }
 
-/** Every function the show uses: on its light tracks and at its end. */
+/** Every function the show uses: on its light tracks, at its start and at its end. */
 export function showFunctionIds(
   lightTracks: readonly ShowLightTrack[],
-  endFunctionPublicIds: readonly string[],
+  ...functionLists: (readonly string[])[]
 ): Set<string> {
   return new Set([
     ...lightTracks.flatMap(track => track.clips.map(clip => clip.functionPublicId)),
-    ...endFunctionPublicIds,
+    ...functionLists.flat(),
   ]);
 }

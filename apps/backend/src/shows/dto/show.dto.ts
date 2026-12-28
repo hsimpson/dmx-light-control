@@ -23,7 +23,8 @@ export const MAX_LIGHT_TRACKS = 64;
 const MAX_CLIPS_PER_TRACK = 2000;
 export const MAX_AUDIO_CLIPS = 200;
 export const MAX_CUES = 500;
-export const MAX_END_FUNCTIONS = 32;
+/** For the start and the end functions each. */
+export const MAX_SHOW_FUNCTIONS = 32;
 
 @ObjectType()
 export class ShowLightClipDto {
@@ -105,6 +106,11 @@ export class ShowDto extends BaseDto {
 
   @Field({ description: 'True stops every running function when this show starts' })
   public stopRunningFunctions: boolean;
+
+  @Field(() => [GraphQLUUID], {
+    description: 'Project functions that start when this show starts and keep running below its clips and after it',
+  })
+  public startFunctionPublicIds: string[];
 
   @Field(() => [GraphQLUUID], {
     description: 'Project functions that start when this show plays to its end or is stopped',
@@ -252,11 +258,23 @@ export class UpdateShowInput {
   @Field(() => [GraphQLUUID], {
     nullable: true,
     description:
+      'Replacement project functions that start when this show starts and keep running below its clips and after it; omitted or null keeps the current ones',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_SHOW_FUNCTIONS)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  public startFunctionPublicIds?: string[] | null;
+
+  @Field(() => [GraphQLUUID], {
+    nullable: true,
+    description:
       'Replacement project functions that start when this show plays to its end or is stopped; omitted or null keeps the current ones',
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(MAX_END_FUNCTIONS)
+  @ArrayMaxSize(MAX_SHOW_FUNCTIONS)
   @ArrayUnique()
   @IsUUID('4', { each: true })
   public endFunctionPublicIds?: string[] | null;

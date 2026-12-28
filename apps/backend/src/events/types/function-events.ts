@@ -4,6 +4,7 @@ export type FunctionEvents = {
    * `beats` starts a stepped function as if it had already taken that many steps (a show seeking into a clip).
    * `sourceId` is the console control that starts it, whose level dims it; without one it plays at full level.
    * `ownTempo` keeps its own timing while a tapped tempo is held (a show's clip); real taps still step it.
+   * `background` ranks it below every running function, however late it finishes loading (a show's start functions).
    */
   'function.start': {
     functionPublicId: string;
@@ -11,6 +12,7 @@ export type FunctionEvents = {
     beats?: number;
     sourceId?: string;
     ownTempo?: boolean;
+    background?: boolean;
   };
   /** Another console control took over a function that keeps running. */
   'function.source': { functionPublicId: string; sourceId: string };
