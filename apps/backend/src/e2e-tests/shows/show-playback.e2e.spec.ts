@@ -18,7 +18,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 /** Every test function plays on this DMX channel. */
 const CHANNEL = 7;
 
-type Emitted = { event: string; functionPublicId?: string; stepped?: boolean; beats?: number; ownTempo?: boolean };
+type Emitted = {
+  event: string;
+  functionPublicId?: string;
+  sourceId?: string;
+  stepped?: boolean;
+  beats?: number;
+  ownTempo?: boolean;
+};
 
 /** Stands in for the sound card: the test pulls buffers the way the device would. */
 type FakeOutput = Pick<AudioOutputService, 'openHandle' | 'setSource' | 'listOutputs' | 'sync' | 'onModuleDestroy'> & {
@@ -719,6 +726,88 @@ describe('Show playback', () => {
 
     expect(states.at(-1)).toMatchObject({ status: 'stopped' });
     expect(ofKind('function.start')).toEqual([]);
+  });
+
+  describe('abort', () => {
+    const abort = (takeOver: string[] = []) => {
+      events.emit('show.abort', { takeOver, sourceId: 'stop-all' });
+    };
+
+    it.each(['playing', 'paused'])(
+      'GIVEN a %s show with end functions WHEN aborted THEN it stops and they do not start',
+      async status => {
+        const chase = await addFunction(`Abort light ${Date.now()}`);
+        const wash = await addFunction(`Abort base ${Date.now()}`);
+        const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+        await configureShow(show, { endFunctionPublicIds: [wash] });
+        await play(show);
+        await run(100);
+        if (status === 'paused') events.emit('show.pause');
+
+        abort();
+        await run(50);
+
+        expect(states.at(-1)).toMatchObject({ status: 'stopped' });
+        expect(ofKind('function.start').map(entry => entry.functionPublicId)).toEqual([chase]);
+        expect(runningIds()).toEqual([]);
+        expect(level()).toBe(0);
+      },
+    );
+
+    it('GIVEN a show still loading WHEN aborted THEN it never starts', async () => {
+      const chase = await addFunction(`Abort race ${Date.now()}`);
+      const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+
+      events.emit('show.play', { showPublicId: show });
+      abort();
+      await run(500);
+
+      expect(states).toEqual([]);
+      expect(ofKind('function.start')).toEqual([]);
+    });
+
+    it.each(['playing', 'paused'])(
+      'GIVEN a function a %s show steps by beat WHEN aborted with it taken over THEN it runs free for the new source',
+      async status => {
+        const chase = await addFunction(`Abort both ${Date.now()}`);
+        const { showPublicId: show } = await addShow([{ functionPublicId: chase, startMs: 0, durationMs: 3000 }]);
+        await play(show);
+        await run(100);
+        if (status === 'paused') events.emit('show.pause');
+        emitted = [];
+
+        abort([chase]);
+        const levels = new Set<number>();
+        for (let tick = 0; tick < 12; tick++) {
+          await run(25);
+          levels.add(level());
+        }
+
+        expect(emitted).toEqual([{ event: 'function.start', functionPublicId: chase, sourceId: 'stop-all' }]);
+        expect(runningIds()).toEqual([chase]);
+        expect([...levels].sort()).toEqual([100, 200]);
+        events.emit('function.stop', { functionPublicId: chase });
+      },
+    );
+
+    it('GIVEN a function the show does not run WHEN aborted with it taken over THEN the show leaves it alone', async () => {
+      const wash = await addFunction(`Abort other ${Date.now()}`);
+      const { showPublicId: show } = await addShow([]);
+      await play(show);
+
+      abort([wash]);
+      await run(50);
+
+      expect(emitted).toEqual([]);
+    });
+
+    it('GIVEN no show WHEN aborted THEN nothing happens', async () => {
+      abort();
+      await run(50);
+
+      expect(states).toEqual([]);
+      expect(emitted).toEqual([]);
+    });
   });
 
   it('GIVEN a muted track WHEN the show plays THEN its functions neither start nor step, until it is unmuted', async () => {

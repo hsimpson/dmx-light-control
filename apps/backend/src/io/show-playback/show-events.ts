@@ -15,6 +15,11 @@ export type ShowEvents = {
   'show.play': { showPublicId: string; fromMs?: number };
   'show.pause': undefined;
   'show.stop': undefined;
+  /**
+   * Ends the show without its end functions. The ones of `takeOver` the show runs go on for the console control
+   * `sourceId`, restarted: a beat-driven one would never step again.
+   */
+  'show.abort': { takeOver: string[]; sourceId: string };
   'show.state': ShowPlaybackState;
   /** Asks for both `show.state` and `show.tracks`. */
   'show.state.request': undefined;
