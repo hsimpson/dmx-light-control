@@ -1541,6 +1541,21 @@ describe('FunctionPlaybackService', () => {
       service.stop(NEWER_ID, false);
     });
 
+    it('GIVEN a running function WHEN another starts in the background THEN the running one keeps the shutter until it stops', async () => {
+      const { service, eventEmitter, level } = await rig([row(OLDER_ID, 200), row(NEWER_ID, 47)]);
+      await service.start(OLDER_ID);
+
+      eventEmitter.emit('function.start', { functionPublicId: NEWER_ID, background: true });
+      await vi.advanceTimersByTimeAsync(100);
+      const whileRunning = level(SHUTTER);
+      service.stop(OLDER_ID);
+
+      expect(service.runningIds()).toEqual([NEWER_ID]);
+      expect(whileRunning).toBe(200);
+      expect(level(SHUTTER)).toBe(47);
+      service.stop(NEWER_ID, false);
+    });
+
     it('GIVEN a running function WHEN stopped THEN its shutter holds while its dimmer goes dark', async () => {
       const { service, level } = await rig([row(OLDER_ID, 47)]);
       await service.start(OLDER_ID);

@@ -92,6 +92,21 @@ export class DmxUniverseService {
     return this.recompute([...layer.keys()]);
   }
 
+  /** Makes a layer the oldest one; it need not exist yet, as its function may only just be starting. */
+  public moveLayerToBottom(layerId: string): DmxValue[] {
+    if (layerId === MANUAL_LAYER) {
+      return [];
+    }
+    const layer = this.layers.get(layerId) ?? new Map<number, number>();
+    const others = [...this.layers].filter(([id]) => id !== layerId);
+    this.layers.clear();
+    this.layers.set(layerId, layer);
+    for (const [id, other] of others) {
+      this.layers.set(id, other);
+    }
+    return this.recompute(layer.keys());
+  }
+
   public setLtpChannels(channels: Iterable<number>): DmxValue[] {
     const previous = this.ltp;
     this.ltp = new Set(channels);
