@@ -51,6 +51,8 @@ export type DmxStoreState = {
   tapBpm: number | null;
   showPlayback: ShowPlaybackState;
   showTracks: ShowTracksState;
+  /** Name of the LED animation playing on the MIDI controllers; null when none plays. */
+  midiAnimation: string | null;
   applySnapshot: (values: ArrayLike<number>) => void;
   applyDelta: (updates: DmxChannelUpdate[]) => void;
   setStatus: (status: DmxConnectionStatus) => void;
@@ -63,6 +65,7 @@ export type DmxStoreState = {
   setTapBpm: (bpm: number | null) => void;
   setShowPlayback: (state: ShowPlaybackState) => void;
   setShowTracks: (state: ShowTracksState) => void;
+  setMidiAnimation: (name: string | null) => void;
 };
 
 function createZeroChannels(): number[] {
@@ -86,6 +89,7 @@ export function createDmxStore() {
     tapBpm: null,
     showPlayback: STOPPED_SHOW,
     showTracks: NO_SHOW_TRACKS,
+    midiAnimation: null,
     applySnapshot: values => {
       const next = createZeroChannels();
       const length = Math.min(DMX_CHANNEL_COUNT, values.length);
@@ -147,6 +151,9 @@ export function createDmxStore() {
     setShowTracks: showTracks => {
       set({ showTracks });
     },
+    setMidiAnimation: midiAnimation => {
+      set({ midiAnimation });
+    },
   }));
 }
 
@@ -168,6 +175,7 @@ export function resetDmxStore(): void {
     tapBpm: null,
     showPlayback: STOPPED_SHOW,
     showTracks: NO_SHOW_TRACKS,
+    midiAnimation: null,
     status: 'idle',
   });
 }

@@ -371,11 +371,31 @@ fragment IoDeviceFields on IoDeviceDto {
   maxInputChannels
 }
 
+fragment MidiAnimationFields on MidiAnimationDto {
+  name
+  frameMs
+  colors {
+    key
+    color
+    behavior
+  }
+  controllers {
+    name
+    x
+    y
+    pads
+  }
+  frames
+}
+
 query GetProjectIoDevices($publicId: UUID!) {
   project(publicId: $publicId) {
     publicId
     ioDevices {
       ...IoDeviceFields
+    }
+    midiAnimations {
+      ...MidiAnimationFields
     }
   }
 }
@@ -406,6 +426,15 @@ mutation UpdateProjectIoDevices($input: UpdateProjectIoDevicesInput!) {
     publicId
     ioDevices {
       ...IoDeviceFields
+    }
+  }
+}
+
+mutation UpdateProjectMidiAnimations($input: UpdateProjectMidiAnimationsInput!) {
+  updateProjectMidiAnimations(input: $input) {
+    publicId
+    midiAnimations {
+      ...MidiAnimationFields
     }
   }
 }

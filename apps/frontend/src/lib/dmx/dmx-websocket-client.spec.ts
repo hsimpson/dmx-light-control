@@ -184,6 +184,30 @@ describe('DmxWebsocketClient', () => {
     client.disconnect();
   });
 
+  it('GIVEN an open socket WHEN an LED animation is started and stopped THEN it is sent and its state is stored', () => {
+    const store = createDmxStore();
+    const client = new DmxWebsocketClient(store, 'ws://localhost/dmx', FakeWebSocket);
+    client.connect();
+    const socket = FakeWebSocket.instances[0];
+    socket?.open();
+
+    client.startMidiAnimation('Marquee');
+    client.stopMidiAnimation();
+    socket?.receive({ type: 'midiAnimationState', name: 'Marquee' });
+
+    expect(socket?.sent.map((raw): unknown => JSON.parse(raw))).toEqual([
+      { type: 'midiAnimationStart', name: 'Marquee' },
+      { type: 'midiAnimationStop' },
+    ]);
+    expect(store.getState().midiAnimation).toBe('Marquee');
+
+    socket?.receive({ type: 'midiAnimationState', name: null });
+    socket?.receive({ type: 'midiAnimationState', name: 7 });
+
+    expect(store.getState().midiAnimation).toBeNull();
+    client.disconnect();
+  });
+
   it('queues set until a snapshot arrives, then flushes automatically', () => {
     const store = createDmxStore();
     const client = new DmxWebsocketClient(store, 'ws://localhost/dmx', FakeWebSocket);

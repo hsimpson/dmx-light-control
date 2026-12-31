@@ -354,6 +354,39 @@ export const enum IoDeviceStatus {
   Missing = 'Missing',
 }
 
+export type MidiAnimationColorInput = {
+  /** LED behavior: Note-On channel (0-15) */
+  behavior: number;
+  /** LED color: Note-On velocity (0-127) */
+  color: number;
+  /** Single character that stands for this LED look in the frames */
+  key: string;
+};
+
+export type MidiAnimationControllerInput = {
+  /** Custom name of the project MIDI device that plays this part of the canvas */
+  name: string;
+  /** Note numbers of the pads, rows top to bottom; null is a gap */
+  pads: Array<Array<number | null | undefined> | null | undefined>;
+  /** Canvas column of the controller top-left pad */
+  x: number;
+  /** Canvas row of the controller top-left pad */
+  y: number;
+};
+
+export type MidiAnimationInput = {
+  /** LED looks the frames refer to by key */
+  colors: Array<MidiAnimationColorInput>;
+  /** Controllers and their place on the canvas */
+  controllers: Array<MidiAnimationControllerInput>;
+  /** Duration of each frame in milliseconds */
+  frameMs: number;
+  /** Frames of the whole canvas: one string per row, one character per pad, "." is off */
+  frames: Array<Array<string>>;
+  /** Unique name of the animation in the project */
+  name: string;
+};
+
 /** Kind of hardware control a MIDI mapping entry represents */
 export const enum MidiControlType {
   Button = 'Button',
@@ -720,6 +753,13 @@ export type UpdateProjectInput = {
 export type UpdateProjectIoDevicesInput = {
   /** The complete list of input/output devices used by the project */
   ioDevices: Array<IoDeviceInput>;
+  /** The public ID of the project */
+  publicId: string;
+};
+
+export type UpdateProjectMidiAnimationsInput = {
+  /** The complete list of LED animations of the project */
+  midiAnimations: Array<MidiAnimationInput>;
   /** The public ID of the project */
   publicId: string;
 };
@@ -3934,6 +3974,14 @@ export type IoDeviceFieldsFragment = {
   maxInputChannels: number | null;
 };
 
+export type MidiAnimationFieldsFragment = {
+  name: string;
+  frameMs: number;
+  frames: Array<Array<string>>;
+  colors: Array<{ key: string; color: number; behavior: number }>;
+  controllers: Array<{ name: string; x: number; y: number; pads: Array<Array<number | null> | null> }>;
+};
+
 export type GetProjectIoDevicesQueryVariables = Exact<{
   publicId: string;
 }>;
@@ -3953,6 +4001,13 @@ export type GetProjectIoDevicesQuery = {
       midiMappingPublicId: string | null;
       audioChannels: number | null;
       maxInputChannels: number | null;
+    }>;
+    midiAnimations: Array<{
+      name: string;
+      frameMs: number;
+      frames: Array<Array<string>>;
+      colors: Array<{ key: string; color: number; behavior: number }>;
+      controllers: Array<{ name: string; x: number; y: number; pads: Array<Array<number | null> | null> }>;
     }>;
   } | null;
 };
@@ -4011,6 +4066,23 @@ export type UpdateProjectIoDevicesMutation = {
       midiMappingPublicId: string | null;
       audioChannels: number | null;
       maxInputChannels: number | null;
+    }>;
+  };
+};
+
+export type UpdateProjectMidiAnimationsMutationVariables = Exact<{
+  input: UpdateProjectMidiAnimationsInput;
+}>;
+
+export type UpdateProjectMidiAnimationsMutation = {
+  updateProjectMidiAnimations: {
+    publicId: string;
+    midiAnimations: Array<{
+      name: string;
+      frameMs: number;
+      frames: Array<Array<string>>;
+      colors: Array<{ key: string; color: number; behavior: number }>;
+      controllers: Array<{ name: string; x: number; y: number; pads: Array<Array<number | null> | null> }>;
     }>;
   };
 };
@@ -5543,6 +5615,49 @@ export const IoDeviceFieldsFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<IoDeviceFieldsFragment, unknown>;
+export const MidiAnimationFieldsFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'MidiAnimationFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'MidiAnimationDto' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'frameMs' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'colors' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'key' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'color' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'behavior' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'controllers' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'x' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'y' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'pads' } },
+              ],
+            },
+          },
+          { kind: 'Field', name: { kind: 'Name', value: 'frames' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<MidiAnimationFieldsFragment, unknown>;
 export const ShowFieldsFragmentDoc = {
   kind: 'Document',
   definitions: [
@@ -10371,6 +10486,14 @@ export const GetProjectIoDevicesDocument = {
                     selections: [{ kind: 'FragmentSpread', name: { kind: 'Name', value: 'IoDeviceFields' } }],
                   },
                 },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'midiAnimations' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [{ kind: 'FragmentSpread', name: { kind: 'Name', value: 'MidiAnimationFields' } }],
+                  },
+                },
               ],
             },
           },
@@ -10395,6 +10518,44 @@ export const GetProjectIoDevicesDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'midiMappingPublicId' } },
           { kind: 'Field', name: { kind: 'Name', value: 'audioChannels' } },
           { kind: 'Field', name: { kind: 'Name', value: 'maxInputChannels' } },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'MidiAnimationFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'MidiAnimationDto' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'frameMs' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'colors' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'key' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'color' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'behavior' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'controllers' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'x' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'y' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'pads' } },
+              ],
+            },
+          },
+          { kind: 'Field', name: { kind: 'Name', value: 'frames' } },
         ],
       },
     },
@@ -10549,6 +10710,94 @@ export const UpdateProjectIoDevicesDocument = {
     },
   ],
 } as unknown as DocumentNode<UpdateProjectIoDevicesMutation, UpdateProjectIoDevicesMutationVariables>;
+export const UpdateProjectMidiAnimationsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateProjectMidiAnimations' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UpdateProjectMidiAnimationsInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updateProjectMidiAnimations' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'publicId' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'midiAnimations' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [{ kind: 'FragmentSpread', name: { kind: 'Name', value: 'MidiAnimationFields' } }],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'MidiAnimationFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'MidiAnimationDto' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'frameMs' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'colors' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'key' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'color' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'behavior' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'controllers' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'x' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'y' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'pads' } },
+              ],
+            },
+          },
+          { kind: 'Field', name: { kind: 'Name', value: 'frames' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<UpdateProjectMidiAnimationsMutation, UpdateProjectMidiAnimationsMutationVariables>;
 export const ActivateProjectDocument = {
   kind: 'Document',
   definitions: [

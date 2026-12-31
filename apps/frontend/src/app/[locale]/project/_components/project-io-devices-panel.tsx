@@ -15,6 +15,7 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import { Badge, Checkbox, SegmentedControl, Select, Stack, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { DataTable } from 'mantine-datatable';
+import MidiAnimationControls from './midi-animation-controls';
 import { buildIoDeviceRows, toIoDeviceInput, type IoDeviceRow } from './project-io-devices';
 import SoundLevelMeter from './sound-level-meter';
 
@@ -264,6 +265,10 @@ const ProjectIoDevicesPanel = ({ projectPublicId }: ProjectIoDevicesPanelPropert
       {renderTable(IoDeviceKind.DmxSerial)}
       <Title order={3}>{t({ id: 'ProjectDetail.io.midiDevices', defaultMessage: 'MIDI controllers' })}</Title>
       {renderTable(IoDeviceKind.Midi)}
+      <MidiAnimationControls
+        projectPublicId={projectPublicId}
+        animations={projectData?.project?.midiAnimations ?? []}
+      />
       <Title order={3}>{t({ id: 'ProjectDetail.io.soundInputs', defaultMessage: 'Sound input' })}</Title>
       {renderTable(IoDeviceKind.SoundInput)}
       <Title order={3}>{t({ id: 'ProjectDetail.io.audioOutputs', defaultMessage: 'Audio output' })}</Title>
