@@ -830,6 +830,45 @@ describe('Show playback', () => {
       expect(levels).not.toContain(0);
     });
 
+    it('GIVEN a show that stops running functions but has no start functions WHEN a clip starts at 0 ms THEN it takes over without a dark moment', async () => {
+      const wash = await addBase();
+      const chase = await addFunction(`Opening clip ${Date.now()}`, 0, [80]);
+      const { showPublicId: show } = await addShow([
+        { functionPublicId: chase, startMs: 0, durationMs: 3000, followBeat: false },
+      ]);
+      await configureShow(show, { stopRunningFunctions: true });
+      events.emit('function.start', { functionPublicId: wash });
+      await run(50);
+
+      const levels: number[] = [];
+      events.on('dmx.channelValues', () => {
+        levels.push(level());
+      });
+      await play(show);
+      await run(50);
+
+      expect(runningIds()).toEqual([chase]);
+      expect(level()).toBe(80);
+      expect(levels).not.toContain(0);
+    });
+
+    it('GIVEN a clip at 0 ms on a function the console runs WHEN a show that stops running functions starts THEN the clip restarts it', async () => {
+      const chase = await addFunction(`Console clip ${Date.now()}`, 0, [80]);
+      const { showPublicId: show } = await addShow([
+        { functionPublicId: chase, startMs: 0, durationMs: 3000, followBeat: false },
+      ]);
+      await configureShow(show, { stopRunningFunctions: true });
+      events.emit('function.start', { functionPublicId: chase });
+      await run(50);
+
+      await play(show);
+      await run(50);
+
+      expect(runningIds()).toEqual([chase]);
+      expect(startsOf(chase)).toHaveLength(2);
+      expect(stoppedIds()).toEqual([]);
+    });
+
     it('GIVEN a running start function WHEN the show pauses and stops THEN it is neither frozen nor stopped', async () => {
       const base = await addBase();
       const paused: string[][] = [];
