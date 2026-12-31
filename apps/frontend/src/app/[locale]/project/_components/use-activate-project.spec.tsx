@@ -1,4 +1,4 @@
-import { dmxStore, resetDmxStore } from '@/lib/dmx/dmx-store';
+import { type DmxConnectionStatus, dmxStore, resetDmxStore } from '@/lib/dmx/dmx-store';
 import { ActivateProjectDocument } from '@/shared/types/graphql/graphql';
 import { renderWithProviders } from '@/testhelpers/render-with-providers';
 import { act, waitFor } from '@testing-library/react';
@@ -29,8 +29,15 @@ describe('useActivateProject', () => {
     showNotification.mockClear();
   });
 
-  it('GIVEN a project route WHEN mounted THEN the project is activated', async () => {
+  const setStatus = (status: DmxConnectionStatus) => {
+    act(() => {
+      dmxStore.getState().setStatus(status);
+    });
+  };
+
+  it('GIVEN an open DMX socket WHEN mounted THEN the project is activated', async () => {
     const result = vi.fn(activated);
+    setStatus('open');
 
     renderWithProviders(<ActivateProject publicId="proj-1" />, { apolloMocks: [activation(result)] });
 
@@ -39,9 +46,24 @@ describe('useActivateProject', () => {
     });
   });
 
-  it('GIVEN an activated project WHEN the DMX socket reconnects THEN it is activated again', async () => {
+  it('GIVEN the DMX socket is still connecting WHEN mounted THEN the project is activated once it opens', async () => {
+    const result = vi.fn(activated);
+    setStatus('connecting');
+    renderWithProviders(<ActivateProject publicId="proj-1" />, { apolloMocks: [activation(result)] });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(result).not.toHaveBeenCalled();
+
+    setStatus('open');
+
+    await waitFor(() => {
+      expect(result).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('GIVEN an activated project WHEN the DMX socket drops and reconnects THEN it is activated again only once open', async () => {
     const first = vi.fn(activated);
     const second = vi.fn(activated);
+    setStatus('open');
     renderWithProviders(<ActivateProject publicId="proj-1" />, {
       apolloMocks: [activation(first), activation(second)],
     });
@@ -49,17 +71,20 @@ describe('useActivateProject', () => {
       expect(first).toHaveBeenCalled();
     });
 
-    act(() => {
-      dmxStore.getState().setStatus('open');
-    });
+    setStatus('connecting');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(second).not.toHaveBeenCalled();
+    setStatus('open');
 
     await waitFor(() => {
       expect(second).toHaveBeenCalledTimes(1);
     });
+    expect(showNotification).not.toHaveBeenCalled();
   });
 
   it('GIVEN no project id WHEN mounted THEN nothing is activated', async () => {
     const result = vi.fn(activated);
+    setStatus('open');
 
     renderWithProviders(<ActivateProject />, { apolloMocks: [activation(result)] });
 
@@ -68,6 +93,7 @@ describe('useActivateProject', () => {
   });
 
   it('GIVEN activation fails WHEN mounted THEN the user is notified', async () => {
+    setStatus('open');
     renderWithProviders(<ActivateProject publicId="proj-1" />, {
       apolloMocks: [
         { request: { query: ActivateProjectDocument, variables: { publicId: 'proj-1' } }, error: new Error('down') },
