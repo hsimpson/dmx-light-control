@@ -131,10 +131,13 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
       this.stop();
       return;
     }
-    if (this.startedShowId !== showPublicId) this.begin(show);
+    const starting = this.startedShowId !== showPublicId;
+    if (starting) this.begin(show);
     this.startedShowId = showPublicId;
-    this.session = this.open(show);
-    this.startAt(this.session, Math.min(fromMs ?? 0, this.session.durationMs));
+    const session = this.open(show);
+    this.session = session;
+    this.startAt(session, Math.min(fromMs ?? 0, session.durationMs));
+    if (starting && show.stopRunningFunctions && this.session === session) this.stopOthers(session);
   }
 
   public pause(): void {
@@ -164,9 +167,21 @@ export class ShowPlaybackService implements OnModuleInit, OnModuleDestroy {
     for (const functionPublicId of startFunctionPublicIds.filter(id => !this.running.has(id))) {
       this.eventEmitter.emit('function.start', { functionPublicId, background: true });
     }
-    // Also cancels functions still loading, such as the start functions of a show just left.
-    if (stopRunningFunctions) this.eventEmitter.emit('function.stopAll', { except: startFunctionPublicIds });
+    // The others stop after the first tick; until then they count as stopped, so a clip on one claims and restarts it.
+    if (stopRunningFunctions)
+      this.running = new Set([...this.running].filter(id => startFunctionPublicIds.includes(id)));
     // Counted as running while they load, or a clip at the very start would claim and later stop them.
+    startFunctionPublicIds.forEach(id => this.running.add(id));
+  }
+
+  /**
+   * After the first tick: the clips loading by then hold the old light, a stop before them would black out until they
+   * load. Also cancels functions still loading, such as the start functions of a show just left.
+   */
+  private stopOthers({ show, claimed }: Session): void {
+    const { startFunctionPublicIds } = show;
+    this.eventEmitter.emit('function.stopAll', { except: [...startFunctionPublicIds, ...claimed] });
+    // The stop reports only loaded functions as running; the start functions may still load.
     startFunctionPublicIds.forEach(id => this.running.add(id));
   }
 
