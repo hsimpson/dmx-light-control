@@ -24,7 +24,7 @@ type Device = {
 };
 
 type ConfiguredDevice = { device: Device; status: Status };
-type Scenario = { configured: ConfiguredDevice[]; available: Device[] };
+type Scenario = { configured: ConfiguredDevice[]; available: Device[]; midiAnimations?: unknown[] };
 
 const device = (overrides: Partial<Device> & Pick<Device, 'kind' | 'name'>): Device => ({
   manufacturer: null,
@@ -77,7 +77,25 @@ const speakers = device({ kind: 'AudioOutput', name: 'Built-in Speakers' });
 
 const connected = (entry: Device): ConfiguredDevice => ({ device: entry, status: 'Connected' });
 
+const ROW = [56, 57, 58, 59, 60, 61, 62, 63];
+
+const marquee = {
+  __typename: 'MidiAnimationDto',
+  name: 'Marquee HELLO',
+  frameMs: 120,
+  colors: [
+    { __typename: 'MidiAnimationColorDto', key: 'r', color: 5, behavior: 6 },
+    { __typename: 'MidiAnimationColorDto', key: 'w', color: 3, behavior: 6 },
+  ],
+  controllers: [
+    { __typename: 'MidiAnimationControllerDto', name: 'Main pad', x: 0, y: 0, pads: [ROW] },
+    { __typename: 'MidiAnimationControllerDto', name: 'Side pad', x: 8, y: 0, pads: [ROW] },
+  ],
+  frames: [['r...r.wwww......'], ['...r...r.wwww...']],
+};
+
 const overview: Scenario = {
+  midiAnimations: [marquee, { ...marquee, name: 'Sparkle' }],
   configured: [
     connected(ftdi('A50285BI', '3-10')),
     { device: ftdi('A9ZZ1K2L', '3-7'), status: 'Missing' },
@@ -102,6 +120,8 @@ const LABELS = {
     leftLevel: 'Left input level of USB Audio Interface',
     rightLevel: 'Right input level of USB Audio Interface',
     ambiguous: 'Ambiguous: identical devices on other USB ports',
+    editAnimations: 'Edit animations',
+    animationsDialog: 'LED animations',
   },
   de: {
     dmx: 'DMX-Ausgänge',
@@ -110,6 +130,8 @@ const LABELS = {
     leftLevel: 'Eingangspegel Links von USB Audio Interface',
     rightLevel: 'Eingangspegel Rechts von USB Audio Interface',
     ambiguous: 'Mehrdeutig: identische Geräte an anderen USB-Ports',
+    editAnimations: 'Animationen bearbeiten',
+    animationsDialog: 'LED-Animationen',
   },
 } as const;
 
@@ -139,6 +161,7 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
                 __typename: 'ProjectDto',
                 publicId: mockedProject.publicId,
                 ioDevices: scenario.configured.map(({ device: entry }) => withTypename(entry)),
+                midiAnimations: scenario.midiAnimations ?? [],
               },
             },
           },
@@ -180,6 +203,22 @@ for (const locale of Object.keys(LABELS) as Locale[]) {
       );
 
       await shoot(page, imagePath(locale, 'io-sound-input.png', SECTION), [heading, table]);
+    });
+
+    test('LED animations', async ({ page }) => {
+      await open(page, overview);
+      const controls = page.getByRole('button', { name: labels.editAnimations }).locator('xpath=..');
+      await expect(controls.getByRole('combobox')).toHaveValue('Marquee HELLO');
+
+      await shoot(page, imagePath(locale, 'io-midi-animations.png', SECTION), [controls]);
+
+      await page.getByRole('button', { name: labels.editAnimations }).click();
+      const dialog = page.getByRole('dialog', { name: labels.animationsDialog });
+      await expect(dialog.getByRole('textbox', { name: labels.animationsDialog })).toBeVisible();
+      // The modal fades in; wait for it so the page behind does not show through.
+      await page.waitForFunction(() => document.getAnimations().length === 0);
+
+      await shoot(page, imagePath(locale, 'io-midi-animations-editor.png', SECTION), [dialog]);
     });
 
     test('ambiguous status', async ({ page }) => {
