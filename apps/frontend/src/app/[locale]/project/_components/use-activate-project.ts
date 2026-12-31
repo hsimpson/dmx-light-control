@@ -9,7 +9,8 @@ import { useEffect } from 'react';
 
 /**
  * Tells the backend which project is loaded so it connects that project's I/O devices.
- * Re-runs when the DMX socket reconnects, because a restarted backend forgets the active project.
+ * Runs each time the DMX socket opens, because a restarted backend forgets the active project; while it is closed the
+ * backend is unreachable and the request would only fail.
  */
 export function useActivateProject(publicId: string | undefined): void {
   const { t } = useTranslation();
@@ -17,7 +18,7 @@ export function useActivateProject(publicId: string | undefined): void {
   const socketOpen = useDmxStore(state => state.status === 'open');
 
   useEffect(() => {
-    if (!publicId) {
+    if (!publicId || !socketOpen) {
       return;
     }
     activateProject({ variables: { publicId } }).catch(() => {
