@@ -112,6 +112,7 @@ erDiagram
         doubleprecision room_height
         jsonb virtual_console
         jsonb io_devices
+        jsonb midi_animations
         timestamp created_at
         timestamp updated_at
     }

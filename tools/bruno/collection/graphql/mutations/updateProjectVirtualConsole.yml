@@ -1,7 +1,7 @@
 info:
   name: updateProjectVirtualConsole
   type: graphql
-  seq: 31
+  seq: 32
 
 graphql:
   method: POST
@@ -25,6 +25,22 @@ graphql:
             serial
             usbLocation
             vendorId
+          }
+          midiAnimations {
+            colors {
+              behavior
+              color
+              key
+            }
+            controllers {
+              name
+              pads
+              x
+              y
+            }
+            frameMs
+            frames
+            name
           }
           name
           project3dObjects {

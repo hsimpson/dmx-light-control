@@ -65,6 +65,11 @@ describe('GraphQL schema generation', () => {
     expect(schema.getQueryType()?.getFields().ioDevices).toBeDefined();
     expect(schema.getMutationType()?.getFields().activateProject).toBeDefined();
     expect(schema.getMutationType()?.getFields().updateProjectIoDevices).toBeDefined();
+    expect(schema.getMutationType()?.getFields().updateProjectMidiAnimations).toBeDefined();
+    const animationController = schema.getType('MidiAnimationControllerDto');
+    expect(
+      animationController && 'getFields' in animationController && String(animationController.getFields().pads?.type),
+    ).toBe('[[Int]]!');
     expect(schema.getMutationType()?.getFields().openPorts).toBeUndefined();
     expect(schema.getType('ProjectEnvironmentType')).toBeDefined();
     expect(schema.getQueryType()?.getFields().midiMappings).toBeDefined();

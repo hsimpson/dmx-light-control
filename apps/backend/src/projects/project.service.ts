@@ -14,6 +14,7 @@ import { UpdateProject3dObjectInput } from './dto/update-project-3d-object.dto';
 import { UpdateProjectFixtureInput } from './dto/update-project-fixture.dto';
 import { UpdateProjectInput } from './dto/update-project.dto';
 import { UpdateProjectIoDevicesInput } from './dto/update-project-io-devices.dto';
+import { UpdateProjectMidiAnimationsInput } from './dto/update-project-midi-animations.dto';
 import { UpdateProjectVirtualConsoleInput } from './dto/virtual-console.dto';
 import { nextUniqueSceneObjectName, normalizeSceneObjectName } from './project-3d-object-name';
 import { defaultTransformForObject, identityTransform } from './project-3d-object.transform';
@@ -369,6 +370,16 @@ export class ProjectService {
     }
     if (input.publicId === this.activeProjectPublicId) {
       this.emitActiveProject(updated.ioDevices);
+    }
+    return withVirtualConsole({ ...updated, ...emptyProjectExtras() });
+  }
+
+  public async updateProjectMidiAnimations(input: UpdateProjectMidiAnimationsInput) {
+    const updated = await this.projectRepository.updateOneByPublicId(input.publicId, {
+      midiAnimations: input.midiAnimations,
+    });
+    if (!updated) {
+      throw new ProjectNotFoundException(input.publicId);
     }
     return withVirtualConsole({ ...updated, ...emptyProjectExtras() });
   }

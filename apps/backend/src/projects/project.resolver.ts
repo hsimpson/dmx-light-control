@@ -18,6 +18,7 @@ import { UpdateProject3dObjectInput } from './dto/update-project-3d-object.dto';
 import { UpdateProjectFixtureInput } from './dto/update-project-fixture.dto';
 import { UpdateProjectInput } from './dto/update-project.dto';
 import { UpdateProjectIoDevicesInput } from './dto/update-project-io-devices.dto';
+import { UpdateProjectMidiAnimationsInput } from './dto/update-project-midi-animations.dto';
 import { UpdateProjectVirtualConsoleInput, VirtualConsoleDto } from './dto/virtual-console.dto';
 import { ProjectService } from './project.service';
 
@@ -113,6 +114,17 @@ export class ProjectResolver {
   })
   public async updateProjectIoDevices(@Args('input') input: UpdateProjectIoDevicesInput): Promise<ProjectDto> {
     const project = await this.projectService.updateProjectIoDevices(input);
+    return plainToInstance(ProjectDto, project);
+  }
+
+  @Mutation(() => ProjectDto, {
+    name: 'updateProjectMidiAnimations',
+    description: 'replace the LED animations of a project',
+  })
+  public async updateProjectMidiAnimations(
+    @Args('input') input: UpdateProjectMidiAnimationsInput,
+  ): Promise<ProjectDto> {
+    const project = await this.projectService.updateProjectMidiAnimations(input);
     return plainToInstance(ProjectDto, project);
   }
 
