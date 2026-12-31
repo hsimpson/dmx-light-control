@@ -24,6 +24,7 @@ const SUPPORTED_SCHEMA_VERSIONS = [
   16,
   17,
   18,
+  19,
   PROJECT_EXPORT_SCHEMA_VERSION,
 ] as const;
 

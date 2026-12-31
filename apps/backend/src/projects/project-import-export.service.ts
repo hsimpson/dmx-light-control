@@ -6,6 +6,7 @@ import { fixture, fixtureChannelAssignment, fixtureChannelMode } from '@/fixture
 import { IoDeviceInput } from '@/io/devices/dto/io-device.dto';
 import { midiMappingPublicIds } from '@/io/devices/match-io-devices';
 import { MidiMappingRepository } from '@/midi-mappings/repositories/midi-mapping.repository';
+import { MidiAnimationInput } from '@/projects/dto/midi-animation.dto';
 import { ImportProject3dObjectInput, ImportProjectsInput } from '@/projects/dto/import-projects.dto';
 import { project, project3dObject, projectFixture, projectFunction, sceneObjectType } from '@/projects/entities';
 import { nextUniqueSceneObjectName, normalizeSceneObjectName } from '@/projects/project-3d-object-name';
@@ -167,6 +168,7 @@ export class ProjectImportExportService {
           ...optionalImportTimestamps(incoming),
           ...virtualConsolePatchForUpdate(preparedVirtualConsole),
           ...ioDevices,
+          ...midiAnimationsForImport(incoming),
         })
         .where(eq(project.id, existingId))
         .returning();
@@ -188,6 +190,7 @@ export class ProjectImportExportService {
           ...optionalImportTimestamps(incoming),
           ...virtualConsolePatchForInsert(preparedVirtualConsole),
           ...ioDevices,
+          ...midiAnimationsForImport(incoming),
         })
         .returning();
       const row = inserted[0];
@@ -651,4 +654,11 @@ export class ProjectImportExportService {
     const rows = await tx.select().from(sceneObjectType).where(eq(sceneObjectType.publicId, publicId)).limit(1);
     return rows[0];
   }
+}
+
+// Exports before schema v20 carry no animations: keep the stored ones.
+function midiAnimationsForImport(incoming: ImportProjectsInput['projects'][number]): {
+  midiAnimations?: MidiAnimationInput[];
+} {
+  return incoming.midiAnimations ? { midiAnimations: incoming.midiAnimations } : {};
 }

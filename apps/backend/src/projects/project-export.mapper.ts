@@ -1,5 +1,6 @@
 import { ExportTimestamps, ExportTimestampSource, mapExportTimestamps } from '@/db/export-timestamps';
 import type { ProjectIoDevice } from '@/io/devices/match-io-devices';
+import type { MidiAnimation } from '@/projects/midi-animation';
 import { ProjectEnvironmentType } from '@/projects/project-environment';
 import {
   ProjectFunctionProperties,
@@ -11,7 +12,7 @@ import { VirtualConsoleDocument } from '@/projects/virtual-console';
 import { enrichVirtualConsoleForExport } from '@/projects/virtual-console.validation';
 import type { ShowCue, ShowLightTrack } from '@/shows/show';
 
-export const PROJECT_EXPORT_SCHEMA_VERSION = 19;
+export const PROJECT_EXPORT_SCHEMA_VERSION = 20;
 
 export type ProjectExportFixtureChannelAssignment = {
   publicId: string;
@@ -75,6 +76,7 @@ export type ProjectExportProject = {
   roomHeight: number;
   virtualConsole: VirtualConsoleDocument | null;
   ioDevices: ProjectIoDevice[];
+  midiAnimations: MidiAnimation[];
   projectFixtures: ProjectExportFixture[];
   project3dObjects: ProjectExport3dObject[];
   projectFunctions: ProjectExportFunction[];
@@ -145,6 +147,7 @@ export type ProjectExportSource = {
   roomHeight: number;
   virtualConsole?: VirtualConsoleDocument | null;
   ioDevices?: ProjectIoDevice[];
+  midiAnimations?: MidiAnimation[];
   projectFixtures?: ProjectExportFixtureSource[];
   project3dObjects?: ProjectExport3dObjectSource[];
   projectFunctions?: ProjectExportFunctionSource[];
@@ -243,6 +246,7 @@ export function mapProjectsToExportDocument(projects: ProjectExportSource[]): Pr
           project.projectFunctions ?? [],
         ),
         ioDevices: project.ioDevices ?? [],
+        midiAnimations: project.midiAnimations ?? [],
         projectFixtures: [...(project.projectFixtures ?? [])]
           .map(mapProjectFixtureToExport)
           .sort((left, right) => left.startAddress - right.startAddress || left.publicId.localeCompare(right.publicId)),

@@ -1,5 +1,6 @@
 import { createE2eApp } from '@/testhelpers/e2e-app';
 import { graphqlQuery } from '@/testhelpers/graphql-test-client';
+import { exportedDocument, importDocument } from '@/testhelpers/project-bundle';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import gql from 'graphql-tag';
 import type { App } from 'supertest/types';
@@ -116,5 +117,57 @@ describe('Project MIDI animations', () => {
     const body = await updateAnimations(UNKNOWN_PROJECT_PUBLIC_ID, [marquee]);
 
     expect(body.errors?.[0]?.extensions?.code).toBe('PROJECT_NOT_FOUND');
+  });
+
+  it('GIVEN a project with animations WHEN exported THEN schema v20 carries them', async () => {
+    const publicId = await createProject('Animation Export Project');
+    await updateAnimations(publicId, [marquee]);
+
+    const exported = await exportedDocument<{
+      schemaVersion: number;
+      projects: { publicId: string; midiAnimations: Animation[] }[];
+    }>(app);
+
+    expect(exported.schemaVersion).toBe(20);
+    expect(exported.projects.find(project => project.publicId === publicId)?.midiAnimations).toEqual([marquee]);
+  });
+
+  it('GIVEN an import without animations WHEN imported THEN the stored animations stay', async () => {
+    const publicId = await createProject('Animation Keep Project');
+    await updateAnimations(publicId, [marquee]);
+
+    const imported = await importDocument(app, {
+      schemaVersion: 19,
+      projects: [{ publicId, name: 'Animation Keep Project' }],
+    });
+
+    expect(imported.statusCode).toBe(201);
+    await expect(storedAnimations(publicId)).resolves.toEqual([marquee]);
+  });
+
+  it('GIVEN an import with animations WHEN imported THEN they replace the stored ones', async () => {
+    const publicId = await createProject('Animation Replace Project');
+    await updateAnimations(publicId, [marquee]);
+    const replacement = { ...marquee, name: 'Replacement' };
+
+    const imported = await importDocument(app, {
+      schemaVersion: 20,
+      projects: [{ publicId, name: 'Animation Replace Project', midiAnimations: [replacement] }],
+    });
+
+    expect(imported.statusCode).toBe(201);
+    await expect(storedAnimations(publicId)).resolves.toEqual([replacement]);
+  });
+
+  it('GIVEN an import with duplicate animation names WHEN imported THEN it is rejected', async () => {
+    const publicId = await createProject('Animation Invalid Import Project');
+
+    const imported = await importDocument(app, {
+      schemaVersion: 20,
+      projects: [{ publicId, name: 'Animation Invalid Import Project', midiAnimations: [marquee, marquee] }],
+    });
+
+    expect(imported.statusCode).toBe(400);
+    await expect(storedAnimations(publicId)).resolves.toEqual([]);
   });
 });
