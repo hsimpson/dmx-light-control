@@ -1634,4 +1634,26 @@ describe('VirtualConsoleView', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+
+  it('leaves fullscreen when the fullscreen button is clicked again', async () => {
+    const exitFullscreen = vi.fn().mockResolvedValue(undefined);
+    document.exitFullscreen = exitFullscreen;
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      value: document.documentElement,
+    });
+
+    const { user } = renderWithProviders(<VirtualConsoleView mode="play" projectPublicId="proj-1" />, {
+      apolloMocks: [
+        {
+          request: { query: GetProjectVirtualConsoleDocument, variables: { publicId: 'proj-1' } },
+          result: { data: { projectVirtualConsole: virtualConsole } },
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Fullscreen' }));
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+  });
 });

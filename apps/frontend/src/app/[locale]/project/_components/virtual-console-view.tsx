@@ -673,7 +673,9 @@ const VirtualConsoleView = ({ projectPublicId, mode = 'edit' }: VirtualConsoleVi
             aria-label={t({ id: 'ProjectDetail.virtualConsole.fullscreen', defaultMessage: 'Fullscreen' })}
             variant="subtle"
             onClick={() => {
-              void document.documentElement.requestFullscreen();
+              void (document.fullscreenElement
+                ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen());
             }}
           >
             <ArrowsOutIcon weight="duotone" />
