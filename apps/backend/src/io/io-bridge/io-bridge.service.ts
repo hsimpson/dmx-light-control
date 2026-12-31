@@ -33,6 +33,8 @@ export class IoBridgeService implements OnModuleInit {
   private readonly sentLeds = new Map<string, Map<number, string>>();
   private activeProjectPublicId: string | null = null;
   private running: RunningAnimation | undefined;
+  /** Bumped by every start, stop and project switch, so a start that is still loading knows it was overtaken. */
+  private animationRequest = 0;
 
   public constructor(
     private readonly eventEmitter: AppEventEmitter,
@@ -60,6 +62,7 @@ export class IoBridgeService implements OnModuleInit {
     this.eventEmitter.on('project.virtualConsoleUpdated', async ({ projectPublicId }) => {
       if (projectPublicId !== this.activeProjectPublicId) {
         this.activeProjectPublicId = projectPublicId;
+        this.animationRequest++;
         await this.stopAnimation();
       }
     });
@@ -67,6 +70,7 @@ export class IoBridgeService implements OnModuleInit {
       await this.startAnimation(name);
     });
     this.eventEmitter.on('midiAnimation.stop', async () => {
+      this.animationRequest++;
       await this.stopAnimation();
     });
     this.eventEmitter.on('midiAnimation.state.request', () => {
@@ -116,11 +120,15 @@ export class IoBridgeService implements OnModuleInit {
   }
 
   private async startAnimation(name: string): Promise<void> {
-    await this.stopAnimation();
+    const request = ++this.animationRequest;
     const projectPublicId = this.activeProjectPublicId;
     const project = projectPublicId ? await this.projectRepository.findOneByPublicId(projectPublicId) : undefined;
     const animation = project?.midiAnimations.find(candidate => candidate.name === name);
-    if (!animation) {
+    if (!animation || request !== this.animationRequest) {
+      return;
+    }
+    await this.stopAnimation();
+    if (request !== this.animationRequest) {
       return;
     }
     const devices = this.connectedDevices();
@@ -147,6 +155,9 @@ export class IoBridgeService implements OnModuleInit {
   }
 
   private showFrame(running: RunningAnimation, index: number): void {
+    if (this.running !== running) {
+      return;
+    }
     const frame = running.animation.frames[index];
     if (!frame) {
       void this.stopAnimation();

@@ -378,6 +378,38 @@ describe('IoBridgeService', () => {
       expect(states).toEqual(['Marquee', null, 'Right only']);
     });
 
+    it('GIVEN two starts in a row WHEN both load THEN only the last one plays', async () => {
+      const { eventEmitter, sentByPort, states, advance } = await setup();
+
+      eventEmitter.emit('midiAnimation.start', { name: 'Marquee' });
+      eventEmitter.emit('midiAnimation.start', { name: 'Right only' });
+      await flush();
+      await advance(1000);
+
+      expect(sentByPort.get(LEFT.port)).toEqual([]);
+      expect(states).toEqual(['Right only', null]);
+    });
+
+    it('GIVEN a start that is still loading WHEN stop arrives THEN the animation never plays', async () => {
+      const { eventEmitter, sentByPort, states } = await setup();
+
+      eventEmitter.emit('midiAnimation.start', { name: 'Marquee' });
+      eventEmitter.emit('midiAnimation.stop');
+      await flush();
+
+      expect([...sentByPort.values()].flat()).toEqual([]);
+      expect(states).toEqual([]);
+    });
+
+    it('GIVEN a running animation WHEN an unknown name is started THEN it keeps playing', async () => {
+      const { states, start } = await setup();
+      await start('Marquee');
+
+      await start('Renamed meanwhile');
+
+      expect(states).toEqual(['Marquee']);
+    });
+
     it('GIVEN a running animation WHEN stopped THEN its ports are restored at once', async () => {
       const { eventEmitter, sentByPort, states, start, advance, clear } = await setup();
       await start('Marquee');
