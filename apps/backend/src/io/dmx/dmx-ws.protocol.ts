@@ -71,7 +71,16 @@ export type DmxWsShowTracksMessage = { type: 'showTracks' } & ShowTracksState;
 
 export type DmxWsShowStateMessage = { type: 'showState' } & ShowPlaybackState;
 
+export type DmxWsMidiAnimationStartMessage = { type: 'midiAnimationStart'; name: string };
+
+export type DmxWsMidiAnimationStopMessage = { type: 'midiAnimationStop' };
+
+/** The LED animation playing on the controllers; null when none plays. */
+export type DmxWsMidiAnimationStateMessage = { type: 'midiAnimationState'; name: string | null };
+
 export type DmxWsClientMessage =
+  | DmxWsMidiAnimationStartMessage
+  | DmxWsMidiAnimationStopMessage
   | DmxWsSetMessage
   | DmxWsFunctionMessage
   | DmxWsControlValueMessage
@@ -118,6 +127,10 @@ export function dmxWsAudioLevelsMessage(
   return { type: 'audioLevels', levels, bpm };
 }
 
+export function dmxWsMidiAnimationStateMessage(name: string | null): DmxWsMidiAnimationStateMessage {
+  return { type: 'midiAnimationState', name };
+}
+
 export function dmxWsTapTempoMessage(bpm: number | null): DmxWsTapTempoMessage {
   return { type: 'tapTempo', bpm };
 }
@@ -143,7 +156,14 @@ export function parseDmxWsClientMessage(raw: string): DmxWsClientMessage | undef
     trackId?: unknown;
     solo?: unknown;
     muted?: unknown;
+    name?: unknown;
   };
+  if (message.type === 'midiAnimationStop') {
+    return { type: message.type };
+  }
+  if (message.type === 'midiAnimationStart') {
+    return parseMidiAnimationStart(message.name);
+  }
   if (message.type === 'showPause' || message.type === 'showStop') {
     return { type: message.type };
   }
@@ -188,6 +208,12 @@ export function parseDmxWsSetMessage(raw: string): DmxValue[] | undefined {
 }
 
 const MAX_TRACK_ID_LENGTH = 64;
+const MAX_ANIMATION_NAME_LENGTH = 64;
+
+function parseMidiAnimationStart(name: unknown): DmxWsMidiAnimationStartMessage | undefined {
+  if (typeof name !== 'string' || name.length === 0 || name.length > MAX_ANIMATION_NAME_LENGTH) return undefined;
+  return { type: 'midiAnimationStart', name };
+}
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Must be a UUID: the database rejects anything else; an unknown one plays nothing.

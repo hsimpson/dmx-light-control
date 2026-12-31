@@ -288,4 +288,35 @@ describe('DmxWebsocketService', () => {
     expect(client.sent).toEqual([JSON.stringify({ type: 'showTracks', solo: ['track-1'], muted: [] })]);
     service.onModuleDestroy();
   });
+
+  it('GIVEN a client WHEN it starts and stops an LED animation THEN those become events and the state is broadcast', () => {
+    const eventEmitter = new AppEventEmitter(new EventEmitter2());
+    const emitted: string[] = [];
+    eventEmitter.on('midiAnimation.state.request', () => {
+      emitted.push('midiAnimation.state.request');
+    });
+    eventEmitter.on('midiAnimation.start', payload => {
+      emitted.push(`midiAnimation.start ${JSON.stringify(payload)}`);
+    });
+    eventEmitter.on('midiAnimation.stop', () => {
+      emitted.push('midiAnimation.stop');
+    });
+    const service = new DmxWebsocketService(new DmxUniverseService(), eventEmitter);
+    service.onModuleInit();
+    const client = new FakeSocket();
+    handleDmxWebsocketConnection(client);
+    client.sent.length = 0;
+
+    client.emit('message', JSON.stringify({ type: 'midiAnimationStart', name: 'Marquee' }));
+    client.emit('message', JSON.stringify({ type: 'midiAnimationStop' }));
+    eventEmitter.emit('midiAnimation.state', { name: 'Marquee' });
+
+    expect(emitted).toEqual([
+      'midiAnimation.state.request',
+      'midiAnimation.start {"name":"Marquee"}',
+      'midiAnimation.stop',
+    ]);
+    expect(client.sent).toEqual([JSON.stringify({ type: 'midiAnimationState', name: 'Marquee' })]);
+    service.onModuleDestroy();
+  });
 });

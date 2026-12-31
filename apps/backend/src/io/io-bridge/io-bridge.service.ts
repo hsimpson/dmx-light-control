@@ -4,14 +4,25 @@ import type { ProjectIoDevice } from '@/io/devices/match-io-devices';
 import { listensToDevice, type VirtualConsoleFeedback } from '@/io/virtual-console-playback/virtual-console-events';
 import { MidiMessageType, type MidiFeedback } from '@/midi-mappings/midi-mapping';
 import { MidiMappingRepository, type LoadedMidiMapping } from '@/midi-mappings/repositories/midi-mapping.repository';
+import type { MidiAnimation } from '@/projects/midi-animation';
+import { ProjectRepository } from '@/projects/repositories/project.repository';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { MidiMessage } from 'midi';
+import { animationPorts, renderMidiAnimationFrame, type AnimationPort, type LedMessage } from './midi-animation-frame';
 
 const NOTE_OFF = 0x80;
 const NOTE_ON = 0x90;
 const CONTROL_CHANGE = 0xb0;
 
 type MidiMappingEntry = LoadedMidiMapping['midiMappingEntries'][number];
+
+type RunningAnimation = {
+  animation: MidiAnimation;
+  ports: AnimationPort[];
+  /** Last LED message the animation sent per port and note, so frames send only changes. */
+  sent: Map<string, Map<number, string>>;
+  timer?: ReturnType<typeof setTimeout>;
+};
 
 /** Translates MIDI bytes of the active project's controllers to mapping entries, and LED feedback back to bytes. */
 @Injectable()
@@ -20,11 +31,14 @@ export class IoBridgeService implements OnModuleInit {
   private feedback: VirtualConsoleFeedback[] = [];
   /** Last LED message per port and note, so only changes are sent. */
   private readonly sentLeds = new Map<string, Map<number, string>>();
+  private activeProjectPublicId: string | null = null;
+  private running: RunningAnimation | undefined;
 
   public constructor(
     private readonly eventEmitter: AppEventEmitter,
     private readonly devices: IoDeviceManagerService,
     private readonly mappingRepository: MidiMappingRepository,
+    private readonly projectRepository: ProjectRepository,
   ) {}
 
   public onModuleInit(): void {
@@ -42,6 +56,21 @@ export class IoBridgeService implements OnModuleInit {
     this.eventEmitter.on('midiMapping.changed', async () => {
       this.mappings.clear();
       await this.syncLeds();
+    });
+    this.eventEmitter.on('project.virtualConsoleUpdated', async ({ projectPublicId }) => {
+      if (projectPublicId !== this.activeProjectPublicId) {
+        this.activeProjectPublicId = projectPublicId;
+        await this.stopAnimation();
+      }
+    });
+    this.eventEmitter.on('midiAnimation.start', async ({ name }) => {
+      await this.startAnimation(name);
+    });
+    this.eventEmitter.on('midiAnimation.stop', async () => {
+      await this.stopAnimation();
+    });
+    this.eventEmitter.on('midiAnimation.state.request', () => {
+      this.eventEmitter.emit('midiAnimation.state', { name: this.running?.animation.name ?? null });
     });
   }
 
@@ -70,6 +99,9 @@ export class IoBridgeService implements OnModuleInit {
   // shortcut: assigning another mapping to an already open controller shows its LEDs on the next state change or reconnect.
   private async syncLeds(): Promise<void> {
     for (const [portName, device] of this.connectedDevices()) {
+      if (this.running?.ports.some(port => port.portName === portName)) {
+        continue;
+      }
       const mapping = await this.mappingFor(device);
       const sent = this.sentLeds.get(portName) ?? new Map<number, string>();
       this.sentLeds.set(portName, sent);
@@ -79,6 +111,76 @@ export class IoBridgeService implements OnModuleInit {
           sent.set(entry.number, message.join());
           this.eventEmitter.emit('midi.sendMessage', { portName, message });
         }
+      }
+    }
+  }
+
+  private async startAnimation(name: string): Promise<void> {
+    await this.stopAnimation();
+    const projectPublicId = this.activeProjectPublicId;
+    const project = projectPublicId ? await this.projectRepository.findOneByPublicId(projectPublicId) : undefined;
+    const animation = project?.midiAnimations.find(candidate => candidate.name === name);
+    if (!animation) {
+      return;
+    }
+    const devices = this.connectedDevices();
+    const ports = animationPorts(
+      animation,
+      [...devices].map(([portName, device]) => ({ portName, customName: device.customName })),
+    );
+    const running: RunningAnimation = { animation, ports, sent: new Map() };
+    this.running = running;
+    this.eventEmitter.emit('midiAnimation.state', { name });
+    const mappingNotesOff = await Promise.all(
+      ports.map(async ({ portName }) => {
+        const mapping = await this.mappingFor(devices.get(portName));
+        return (mapping?.midiMappingEntries ?? [])
+          .filter(entry => entry.messageType === MidiMessageType.Note)
+          .map(entry => ({ portName, note: entry.number, message: [NOTE_ON, entry.number, 0] satisfies MidiMessage }));
+      }),
+    );
+    if (this.running !== running) {
+      return;
+    }
+    this.sendAnimated(running, [...renderMidiAnimationFrame(animation, undefined, ports), ...mappingNotesOff.flat()]);
+    this.showFrame(running, 0);
+  }
+
+  private showFrame(running: RunningAnimation, index: number): void {
+    const frame = running.animation.frames[index];
+    if (!frame) {
+      void this.stopAnimation();
+      return;
+    }
+    this.sendAnimated(running, renderMidiAnimationFrame(running.animation, frame, running.ports));
+    running.timer = setTimeout(() => {
+      this.showFrame(running, index + 1);
+    }, running.animation.frameMs);
+  }
+
+  /** Darkens the animation's pads, then hands its ports back to the console feedback. */
+  private async stopAnimation(): Promise<void> {
+    const running = this.running;
+    if (!running) {
+      return;
+    }
+    clearTimeout(running.timer);
+    this.sendAnimated(running, renderMidiAnimationFrame(running.animation, undefined, running.ports));
+    this.running = undefined;
+    for (const { portName } of running.ports) {
+      this.sentLeds.delete(portName);
+    }
+    this.eventEmitter.emit('midiAnimation.state', { name: null });
+    await this.syncLeds();
+  }
+
+  private sendAnimated(running: RunningAnimation, messages: LedMessage[]): void {
+    for (const { portName, note, message } of messages) {
+      const sent = running.sent.get(portName) ?? new Map<number, string>();
+      running.sent.set(portName, sent);
+      if (sent.get(note) !== message.join()) {
+        sent.set(note, message.join());
+        this.eventEmitter.emit('midi.sendMessage', { portName, message });
       }
     }
   }

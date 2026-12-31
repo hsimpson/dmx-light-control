@@ -3,9 +3,11 @@ import { IoDeviceManagerService } from '@/io/devices/io-device-manager.service';
 import { IoDeviceKind, IoDeviceStatus } from '@/io/devices/match-io-devices';
 import { MidiControlType, MidiMessageType } from '@/midi-mappings/midi-mapping';
 import { MidiMappingRepository } from '@/midi-mappings/repositories/midi-mapping.repository';
+import type { MidiAnimation } from '@/projects/midi-animation';
+import { ProjectRepository } from '@/projects/repositories/project.repository';
 import { EventEmitter2 } from 'eventemitter2';
 import type { MidiMessage } from 'midi';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IoBridgeService } from './io-bridge.service';
 
 const MAPPING_ID = '11111111-1111-4111-8111-111111111111';
@@ -35,7 +37,7 @@ const apcEntries = [
   entry(FADER, MidiMessageType.ControlChange, 48),
 ];
 
-type Unit = { port: string; serial: string | null };
+type Unit = { port: string; serial: string | null; customName?: string };
 type FeedbackItem = {
   entryPublicId: string;
   state: 'off' | 'on' | 'monitor';
@@ -43,11 +45,17 @@ type FeedbackItem = {
   deviceSerials?: string[];
 };
 
-function build(midiMappingPublicId: string | null = MAPPING_ID, units: Unit[] = [{ port: APC_PORT, serial: null }]) {
+const PROJECT_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+function build(
+  midiMappingPublicId: string | null = MAPPING_ID,
+  units: Unit[] = [{ port: APC_PORT, serial: null }],
+  animations: MidiAnimation[] = [],
+) {
   const eventEmitter = new AppEventEmitter(new EventEmitter2());
   const devices = {
     statuses: () =>
-      units.map(({ port, serial }) => ({
+      units.map(({ port, serial, customName }) => ({
         device: {
           kind: IoDeviceKind.Midi,
           name: 'APC mini mk2',
@@ -56,6 +64,7 @@ function build(midiMappingPublicId: string | null = MAPPING_ID, units: Unit[] = 
           vendorId: null,
           productId: null,
           usbLocation: null,
+          customName,
           midiMappingPublicId,
         },
         status: IoDeviceStatus.Connected,
@@ -63,6 +72,15 @@ function build(midiMappingPublicId: string | null = MAPPING_ID, units: Unit[] = 
       })),
   };
   const mappings = { findOneWithEntries: vi.fn().mockResolvedValue(mapping(apcEntries)) };
+  const projects = {
+    findOneByPublicId: vi.fn(async (publicId: string) =>
+      Promise.resolve(publicId === PROJECT_ID ? { midiAnimations: animations } : undefined),
+    ),
+  };
+  const states: (string | null)[] = [];
+  eventEmitter.on('midiAnimation.state', ({ name }) => {
+    states.push(name);
+  });
   const inputs: { entryPublicId: string; value: number; deviceSerial: string | null }[] = [];
   const sent: number[][] = [];
   const sentByPort = new Map<string, number[][]>(units.map(({ port }) => [port, []]));
@@ -77,6 +95,7 @@ function build(midiMappingPublicId: string | null = MAPPING_ID, units: Unit[] = 
     eventEmitter,
     devices as unknown as IoDeviceManagerService,
     mappings as unknown as MidiMappingRepository,
+    projects as unknown as ProjectRepository,
   );
   service.onModuleInit();
   const receive = async (message: MidiMessage, portName = APC_PORT) => {
@@ -90,7 +109,7 @@ function build(midiMappingPublicId: string | null = MAPPING_ID, units: Unit[] = 
     eventEmitter.emit('virtualConsole.feedback', { entries } as never);
     await new Promise(resolve => setImmediate(resolve));
   };
-  return { eventEmitter, mappings, inputs, sent, sentByPort, receive, feedback };
+  return { eventEmitter, mappings, inputs, sent, sentByPort, states, receive, feedback };
 }
 
 describe('IoBridgeService', () => {
@@ -246,6 +265,161 @@ describe('IoBridgeService', () => {
 
       expect(sentByPort.get(UPLIGHTS.port)).toEqual([PAD_OFF]);
       expect(sentByPort.get(T_BARS.port)).toEqual([]);
+    });
+  });
+
+  describe('LED animations', () => {
+    const LEFT = { port: 'APC left port', serial: 'L', customName: 'left' };
+    const RIGHT = { port: 'APC right port', serial: 'R', customName: 'right' };
+    const DRUMS = { port: 'Drums port', serial: 'D', customName: 'drums' };
+    const ON = (note: number) => [0x96, note, 5];
+    const OFF = (note: number) => [0x90, note, 0];
+    const marquee: MidiAnimation = {
+      name: 'Marquee',
+      frameMs: 100,
+      colors: [{ key: 'r', color: 5, behavior: 6 }],
+      controllers: [
+        { name: 'left', x: 0, y: 0, pads: [[10, 11]] },
+        { name: 'right', x: 2, y: 0, pads: [[12, 13]] },
+      ],
+      frames: [['r..r'], ['rr..']],
+    };
+    const rightOnly: MidiAnimation = {
+      ...marquee,
+      name: 'Right only',
+      controllers: marquee.controllers.filter(controller => controller.name === 'right'),
+    };
+
+    const flush = async () => {
+      for (let round = 0; round < 5; round++) await new Promise(resolve => setImmediate(resolve));
+    };
+
+    async function setup(animations: MidiAnimation[] = [marquee, rightOnly], activate = true) {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const built = build(MAPPING_ID, [LEFT, RIGHT, DRUMS], animations);
+      if (activate) built.eventEmitter.emit('project.virtualConsoleUpdated', { projectPublicId: PROJECT_ID });
+      await built.feedback([]);
+      for (const messages of built.sentByPort.values()) messages.length = 0;
+      const start = async (name: string) => {
+        built.eventEmitter.emit('midiAnimation.start', { name });
+        await flush();
+      };
+      const advance = async (ms: number) => {
+        await vi.advanceTimersByTimeAsync(ms);
+        await flush();
+      };
+      const clear = () => {
+        for (const messages of built.sentByPort.values()) messages.length = 0;
+      };
+      return { ...built, start, advance, clear };
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('GIVEN an animation WHEN started THEN its ports go dark, play each frame once and get their feedback back', async () => {
+      const { sentByPort, states, start, advance, clear } = await setup();
+
+      await start('Marquee');
+
+      expect(sentByPort.get(LEFT.port)).toEqual([OFF(10), OFF(11), OFF(0), OFF(0x64), ON(10)]);
+      expect(sentByPort.get(RIGHT.port)).toEqual([OFF(12), OFF(13), OFF(0), OFF(0x64), ON(13)]);
+      expect(states).toEqual(['Marquee']);
+      clear();
+
+      await advance(100);
+
+      expect(sentByPort.get(LEFT.port)).toEqual([ON(11)]);
+      expect(sentByPort.get(RIGHT.port)).toEqual([OFF(13)]);
+      clear();
+
+      await advance(100);
+
+      expect(sentByPort.get(LEFT.port)).toEqual([OFF(10), OFF(11), OFF(0), OFF(0x64)]);
+      expect(sentByPort.get(RIGHT.port)).toEqual([OFF(0), OFF(0x64)]);
+      expect(sentByPort.get(DRUMS.port)).toEqual([]);
+      expect(states).toEqual(['Marquee', null]);
+    });
+
+    it('GIVEN a running animation WHEN the feedback changes THEN only ports outside it show it, the others after the end', async () => {
+      const { sentByPort, start, advance, feedback, clear } = await setup();
+      await start('Marquee');
+      clear();
+
+      await feedback([{ entryPublicId: PAD, state: 'on', feedback: padDefault }]);
+
+      expect(sentByPort.get(LEFT.port)).toEqual([]);
+      expect(sentByPort.get(DRUMS.port)).toEqual([ON(0)]);
+
+      await advance(200);
+
+      expect(sentByPort.get(LEFT.port)).toContainEqual(ON(0));
+    });
+
+    it('GIVEN a running animation WHEN another one starts THEN the first ports are restored before the second plays', async () => {
+      const { sentByPort, states, start, clear } = await setup();
+      await start('Marquee');
+      clear();
+
+      await start('Right only');
+
+      expect(sentByPort.get(LEFT.port)).toEqual([OFF(10), OFF(0), OFF(0x64)]);
+      expect(sentByPort.get(RIGHT.port)).toEqual([
+        OFF(13),
+        OFF(0),
+        OFF(0x64),
+        OFF(12),
+        OFF(13),
+        OFF(0),
+        OFF(0x64),
+        ON(13),
+      ]);
+      expect(states).toEqual(['Marquee', null, 'Right only']);
+    });
+
+    it('GIVEN a running animation WHEN stopped THEN its ports are restored at once', async () => {
+      const { eventEmitter, sentByPort, states, start, advance, clear } = await setup();
+      await start('Marquee');
+      clear();
+
+      eventEmitter.emit('midiAnimation.stop');
+      await flush();
+      await advance(500);
+
+      expect(sentByPort.get(LEFT.port)).toEqual([OFF(10), OFF(0), OFF(0x64)]);
+      expect(states).toEqual(['Marquee', null]);
+    });
+
+    it.each([
+      ['an unknown name', true, 'Nope'],
+      ['no active project', false, 'Marquee'],
+    ])('GIVEN %s WHEN started THEN nothing is sent', async (_case, activate, name) => {
+      const { sentByPort, states, start } = await setup([marquee], activate);
+
+      await start(name);
+
+      expect([...sentByPort.values()].flat()).toEqual([]);
+      expect(states).toEqual([]);
+    });
+
+    it('GIVEN a running animation WHEN another project is activated THEN it stops', async () => {
+      const { eventEmitter, states, start } = await setup();
+      await start('Marquee');
+
+      eventEmitter.emit('project.virtualConsoleUpdated', { projectPublicId: null });
+      await flush();
+
+      expect(states).toEqual(['Marquee', null]);
+    });
+
+    it('GIVEN a client connects WHEN it asks for the state THEN the running animation is reported', async () => {
+      const { eventEmitter, states, start } = await setup();
+      await start('Marquee');
+
+      eventEmitter.emit('midiAnimation.state.request');
+
+      expect(states).toEqual(['Marquee', 'Marquee']);
     });
   });
 });
