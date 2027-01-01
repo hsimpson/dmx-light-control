@@ -11,6 +11,7 @@ Im Tab **Ein-/Ausgabe** eines Projekts verbinden Sie das Projekt mit der Hardwar
 - [MIDI-Controller](#midi-controller)
   - [Eigener Name](#eigener-name)
   - [MIDI-Mapping](#midi-mapping)
+  - [LED-Animationen](#led-animationen)
 - [Audioeingang](#audioeingang)
   - [Pegelanzeige](#pegelanzeige)
 - [Audioausgang](#audioausgang)
@@ -52,11 +53,57 @@ Setzen Sie bei jedem MIDI-Controller, den das Projekt verwendet, das Häkchen be
 
 ### Eigener Name
 
-Geben Sie unter **Eigener Name** einen Namen ein, um einen Controller zu beschriften, zum Beispiel um zwei baugleiche Controller zu unterscheiden. Solange das Feld leer ist, zeigt es den Gerätenamen als Hinweis. Der Name wird gespeichert, wenn Sie das Feld verlassen, und darf höchstens 64 Zeichen lang sein. Leeren Sie das Feld, um den Namen zu entfernen. Der Name hat keinen Einfluss darauf, wie das Gerät wiedererkannt wird.
+Geben Sie unter **Eigener Name** einen Namen ein, um einen Controller zu beschriften, zum Beispiel um zwei baugleiche Controller zu unterscheiden. Solange das Feld leer ist, zeigt es den Gerätenamen als Hinweis. Der Name wird gespeichert, wenn Sie das Feld verlassen, und darf höchstens 64 Zeichen lang sein. Leeren Sie das Feld, um den Namen zu entfernen. Der Name hat keinen Einfluss darauf, wie das Gerät wiedererkannt wird; [LED-Animationen](#led-animationen) finden den Controller über ihn.
 
 ### MIDI-Mapping
 
 Ein MIDI-Mapping sagt der App, welcher Pad, Taster oder Fader eines Controllers welche Nachricht sendet und welche LED er hat. Wählen Sie unter **MIDI-Mapping** das Mapping Ihres Controllers; **Keins** lässt den Controller ohne Mapping. Mit dem Kreuz im Feld nehmen Sie die Auswahl zurück. Das Mapping ist nötig, damit der Controller mit der virtuellen Konsole funktioniert, zum Beispiel für den **MIDI-Eingang** eines Steuerelements. Mehrere Controller können dasselbe Mapping verwenden. Wie Sie Mappings anlegen, steht auf der Seite [MIDI-Mappings](../catalog/midi-mappings.md).
+
+### LED-Animationen
+
+Eine LED-Animation ist eine kleine Lichtshow auf den Pads Ihrer MIDI-Controller, einfach zum Spaß. Sie kann über mehrere Controller gleichzeitig laufen, zum Beispiel als Laufschrift von einem Controller zum nächsten. Jedes Projekt hat seine eigenen Animationen.
+
+![Die Bedienelemente für LED-Animationen unter den MIDI-Controllern](images/io-midi-animations.png)
+
+Wählen Sie unter **LED-Animation** eine Animation und klicken Sie auf **Start**. Alle Pads der beteiligten Controller gehen aus, dann läuft die Animation einmal ab. Danach zeigen die Pads wieder den Zustand der Konsole. **Stopp** beendet die Animation sofort. Es läuft immer nur eine Animation; startet eine andere, endet die erste. Auch ein Wechsel in ein anderes Projekt beendet sie. Controller, die nicht zur Animation gehören, zeigen weiter den Zustand der Konsole.
+
+Ein Controller macht mit, wenn sein [eigener Name](#eigener-name) zu einem Controller-Namen in der Animation passt und er verbunden ist. Controller ohne eigenen Namen machen nie mit. Haben zwei Controller denselben eigenen Namen, spielen beide denselben Teil.
+
+#### Animationen bearbeiten
+
+**Animationen bearbeiten** öffnet die Animationen des Projekts als JSON-Liste. **Speichern** speichert die ganze Liste; **Abbrechen** verwirft Ihre Änderungen. Ist der Text keine JSON-Liste, zeigt der Editor **Keine gültige JSON-Liste von Animationen**. Verletzt eine Animation eine Regel aus der Tabelle unten, zeigt die App den Fehler und behält die gespeicherte Liste.
+
+![Der Editor mit einer Animation](images/io-midi-animations-editor.png)
+
+```json
+[
+  {
+    "name": "Marquee HELLO",
+    "frameMs": 120,
+    "colors": [
+      { "key": "r", "color": 5, "behavior": 6 },
+      { "key": "w", "color": 3, "behavior": 6 }
+    ],
+    "controllers": [
+      { "name": "APC left", "x": 0, "y": 0, "pads": [[56, 57, 58, 59, 60, 61, 62, 63]] },
+      { "name": "APC right", "x": 8, "y": 0, "pads": [[56, 57, 58, 59, 60, 61, 62, 63]] }
+    ],
+    "frames": [["r...r.wwww......"], ["...r...r.wwww..."]]
+  }
+]
+```
+
+Alle Controller einer Animation teilen sich eine Fläche aus Zeilen und Spalten. Jedes Frame ist ein Bild der ganzen Fläche: eine Zeichenkette pro Zeile, ein Zeichen pro Pad.
+
+| Feld          | Bedeutung                                                                                                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Name unter **LED-Animation**; 1 bis 64 Zeichen, eindeutig im Projekt.                                                                                                                                                                                   |
+| `frameMs`     | Wie lange jedes Frame zu sehen ist, 20 bis 10000 Millisekunden.                                                                                                                                                                                         |
+| `colors`      | Die LED-Zustände der Frames: `key` ist ein Zeichen (nicht `.`, jeder Schlüssel nur einmal), `color` die Note-On-Velocity 0 bis 127 und `behavior` der Note-On-Kanal 0 bis 15, wie beim LED-Feedback eines [MIDI-Mappings](../catalog/midi-mappings.md). |
+| `controllers` | `name` ist der eigene Name des Controllers, `x` und `y` sind Spalte und Zeile seines Pads oben links auf der Fläche. `pads` listet die Notennummern (0 bis 127) seiner Pads Zeile für Zeile von oben; `null` lässt eine Lücke.                          |
+| `frames`      | Mindestens ein Frame. `.` ist ein dunkles Pad, jedes andere Zeichen muss ein `key` aus `colors` sein. Fehlende Zeilen oder Zeichen sind dunkel; Zeichen außerhalb der Fläche werden ignoriert.                                                          |
+
+Ein Projekt hat höchstens 64 Animationen, eine Animation höchstens 16 Controller, 32 Farben und 10000 Frames.
 
 ## Audioeingang
 

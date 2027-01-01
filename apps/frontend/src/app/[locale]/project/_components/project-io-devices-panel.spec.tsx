@@ -89,7 +89,14 @@ const asDto = (device: typeof ftdi) => ({
 const projectIoDevices = (devices: (typeof ftdi)[]) => ({
   request: { query: GetProjectIoDevicesDocument, variables: { publicId: 'proj-1' } },
   result: {
-    data: { project: { __typename: 'ProjectDto' as const, publicId: 'proj-1', ioDevices: devices.map(asDto) } },
+    data: {
+      project: {
+        __typename: 'ProjectDto' as const,
+        publicId: 'proj-1',
+        ioDevices: devices.map(asDto),
+        midiAnimations: [],
+      },
+    },
   },
 });
 

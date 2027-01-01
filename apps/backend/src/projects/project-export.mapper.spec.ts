@@ -36,7 +36,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 19,
+      schemaVersion: 20,
       projects: [
         {
           publicId: 'a',
@@ -47,6 +47,7 @@ describe('mapProjectsToExportDocument', () => {
           roomHeight: 5,
           virtualConsole: null,
           ioDevices: [],
+          midiAnimations: [],
           projectFixtures: [],
           project3dObjects: [],
           projectFunctions: [],
@@ -62,6 +63,7 @@ describe('mapProjectsToExportDocument', () => {
           roomHeight: 5,
           virtualConsole: null,
           ioDevices: [],
+          midiAnimations: [],
           projectFixtures: [],
           project3dObjects: [],
           projectFunctions: [],
@@ -108,7 +110,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 19,
+      schemaVersion: 20,
       projects: [
         {
           publicId: '',
@@ -119,6 +121,7 @@ describe('mapProjectsToExportDocument', () => {
           roomHeight: 5,
           virtualConsole: null,
           ioDevices: [],
+          midiAnimations: [],
           projectFixtures: [
             {
               publicId: '',
@@ -261,7 +264,7 @@ describe('mapProjectsToExportDocument', () => {
         },
       ]),
     ).toEqual({
-      schemaVersion: 19,
+      schemaVersion: 20,
       projects: [
         {
           publicId: 'p',
@@ -272,6 +275,7 @@ describe('mapProjectsToExportDocument', () => {
           roomHeight: 4,
           virtualConsole: null,
           ioDevices: [],
+          midiAnimations: [],
           projectFixtures: [
             {
               publicId: 'pf-1',

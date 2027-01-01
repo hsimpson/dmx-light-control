@@ -1,4 +1,5 @@
 import { DmxEvents } from '@/io/dmx/types/dmx-events';
+import { MidiAnimationEvents } from '@/io/io-bridge/midi-animation-events';
 import { MidiEvents } from '@/io/midi/types/midi.events';
 import { FunctionEvents } from '@/events/types/function-events';
 import { ProjectEvents } from '@/events/types/project-events';
@@ -15,4 +16,5 @@ export type AppEvents = DmxEvents &
   VirtualConsoleEvents &
   MidiMappingEvents &
   SoundInputEvents &
-  ShowEvents;
+  ShowEvents &
+  MidiAnimationEvents;

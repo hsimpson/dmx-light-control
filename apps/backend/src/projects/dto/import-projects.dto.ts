@@ -3,7 +3,9 @@ import { SequencePropertiesInput } from '@/projects/dto/project-function.dto';
 import { RgbMatrixPropertiesInput } from '@/projects/dto/rgb-matrix.dto';
 import { VirtualConsoleInput } from '@/projects/dto/virtual-console.dto';
 import { AtMostOneAudioOutput, AtMostOneSoundInput, IoDeviceInput } from '@/io/devices/dto/io-device.dto';
+import { MidiAnimationInput, UniqueMidiAnimationNames } from '@/projects/dto/midi-animation.dto';
 import { PROJECT_IO_DEVICES_MAX } from '@/projects/dto/update-project-io-devices.dto';
+import { PROJECT_MIDI_ANIMATIONS_MAX } from '@/projects/dto/update-project-midi-animations.dto';
 import { ProjectEnvironmentType } from '@/projects/project-environment';
 import { ProjectFunctionType } from '@/projects/project-function';
 import { ROOM_DIMENSION_MAX, ROOM_DIMENSION_MIN } from '@/projects/project-room-dimensions';
@@ -252,6 +254,13 @@ export class ImportProjectInput extends ImportTimestampsInput {
   @ValidateNested({ each: true })
   @Type(() => IoDeviceInput)
   public ioDevices?: IoDeviceInput[] | null;
+
+  @IsOptional()
+  @ArrayMaxSize(PROJECT_MIDI_ANIMATIONS_MAX)
+  @UniqueMidiAnimationNames()
+  @ValidateNested({ each: true })
+  @Type(() => MidiAnimationInput)
+  public midiAnimations?: MidiAnimationInput[] | null;
 
   @IsOptional()
   @IsArray()

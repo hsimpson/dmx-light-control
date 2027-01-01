@@ -61,8 +61,9 @@ export const graphqlClient = new ApolloClient({
     typePolicies: {
       ProjectDto: {
         fields: {
-          // Devices have no publicId and the list is always saved as a whole, so incoming replaces existing.
+          // Devices and animations have no publicId and each list is always saved as a whole, so incoming replaces existing.
           ioDevices: { merge: false },
+          midiAnimations: { merge: false },
         },
       },
     },

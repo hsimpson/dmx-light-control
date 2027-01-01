@@ -1498,6 +1498,138 @@ enum IoDeviceStatus {
   Missing
 }
 
+type MidiAnimationColorDto {
+  """
+  LED behavior: Note-On channel (0-15)
+  """
+  behavior: Int!
+
+  """
+  LED color: Note-On velocity (0-127)
+  """
+  color: Int!
+
+  """
+  Single character that stands for this LED look in the frames
+  """
+  key: String!
+}
+
+input MidiAnimationColorInput {
+  """
+  LED behavior: Note-On channel (0-15)
+  """
+  behavior: Int!
+
+  """
+  LED color: Note-On velocity (0-127)
+  """
+  color: Int!
+
+  """
+  Single character that stands for this LED look in the frames
+  """
+  key: String!
+}
+
+type MidiAnimationControllerDto {
+  """
+  Custom name of the project MIDI device that plays this part of the canvas
+  """
+  name: String!
+
+  """
+  Note numbers of the pads, rows top to bottom; null is a gap
+  """
+  pads: [[Int]]!
+
+  """
+  Canvas column of the controller top-left pad
+  """
+  x: Int!
+
+  """
+  Canvas row of the controller top-left pad
+  """
+  y: Int!
+}
+
+input MidiAnimationControllerInput {
+  """
+  Custom name of the project MIDI device that plays this part of the canvas
+  """
+  name: String!
+
+  """
+  Note numbers of the pads, rows top to bottom; null is a gap
+  """
+  pads: [[Int]]!
+
+  """
+  Canvas column of the controller top-left pad
+  """
+  x: Int!
+
+  """
+  Canvas row of the controller top-left pad
+  """
+  y: Int!
+}
+
+type MidiAnimationDto {
+  """
+  LED looks the frames refer to by key
+  """
+  colors: [MidiAnimationColorDto!]!
+
+  """
+  Controllers and their place on the canvas
+  """
+  controllers: [MidiAnimationControllerDto!]!
+
+  """
+  Duration of each frame in milliseconds
+  """
+  frameMs: Int!
+
+  """
+  Frames of the whole canvas: one string per row, one character per pad, "." is off
+  """
+  frames: [[String!]!]!
+
+  """
+  Unique name of the animation in the project
+  """
+  name: String!
+}
+
+input MidiAnimationInput {
+  """
+  LED looks the frames refer to by key
+  """
+  colors: [MidiAnimationColorInput!]!
+
+  """
+  Controllers and their place on the canvas
+  """
+  controllers: [MidiAnimationControllerInput!]!
+
+  """
+  Duration of each frame in milliseconds
+  """
+  frameMs: Int!
+
+  """
+  Frames of the whole canvas: one string per row, one character per pad, "." is off
+  """
+  frames: [[String!]!]!
+
+  """
+  Unique name of the animation in the project
+  """
+  name: String!
+}
+
 """
 Kind of hardware control a MIDI mapping entry represents
 """
@@ -1928,6 +2060,11 @@ type Mutation {
   updateProjectIoDevices(input: UpdateProjectIoDevicesInput!): ProjectDto!
 
   """
+  replace the LED animations of a project
+  """
+  updateProjectMidiAnimations(input: UpdateProjectMidiAnimationsInput!): ProjectDto!
+
+  """
   replace the virtual console layout for a project
   """
   updateProjectVirtualConsole(input: UpdateProjectVirtualConsoleInput!): ProjectDto!
@@ -2000,6 +2137,11 @@ type ProjectDto {
   The input/output devices used by this project
   """
   ioDevices: [IoDeviceDto!]!
+
+  """
+  LED animations played across the pads of the MIDI controllers
+  """
+  midiAnimations: [MidiAnimationDto!]!
 
   """
   The name of the project
@@ -3249,6 +3391,18 @@ input UpdateProjectIoDevicesInput {
   The complete list of input/output devices used by the project
   """
   ioDevices: [IoDeviceInput!]!
+
+  """
+  The public ID of the project
+  """
+  publicId: UUID!
+}
+
+input UpdateProjectMidiAnimationsInput {
+  """
+  The complete list of LED animations of the project
+  """
+  midiAnimations: [MidiAnimationInput!]!
 
   """
   The public ID of the project

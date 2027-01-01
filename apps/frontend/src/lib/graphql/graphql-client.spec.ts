@@ -14,11 +14,20 @@ const ftdi = {
   usbLocation: '3-10',
 };
 
-const writeIoDevices = (ioDevices: (typeof ftdi)[]) => {
+const marquee = {
+  __typename: 'MidiAnimationDto' as const,
+  name: 'Marquee',
+  frameMs: 120,
+  colors: [],
+  controllers: [],
+  frames: [['.']],
+};
+
+const writeIoDevices = (ioDevices: (typeof ftdi)[], midiAnimations: (typeof marquee)[] = []) => {
   graphqlClient.cache.writeQuery({
     query: GetProjectIoDevicesDocument,
     variables: { publicId: 'proj-1' },
-    data: { project: { __typename: 'ProjectDto', publicId: 'proj-1', ioDevices } },
+    data: { project: { __typename: 'ProjectDto', publicId: 'proj-1', ioDevices, midiAnimations } },
   });
 };
 
@@ -39,6 +48,20 @@ describe('graphqlClient cache', () => {
       variables: { publicId: 'proj-1' },
     });
     expect(cached?.project?.ioDevices).toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('GIVEN cached animations WHEN a saved list replaces them THEN the new list wins without a merge warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    writeIoDevices([], [marquee]);
+
+    writeIoDevices([], []);
+
+    const cached = graphqlClient.cache.readQuery({
+      query: GetProjectIoDevicesDocument,
+      variables: { publicId: 'proj-1' },
+    });
+    expect(cached?.project?.midiAnimations).toEqual([]);
     expect(warn).not.toHaveBeenCalled();
   });
 

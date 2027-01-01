@@ -1,0 +1,208 @@
+info:
+  name: updateProjectMidiAnimations
+  type: graphql
+  seq: 31
+
+graphql:
+  method: POST
+  url: "{{backendUrl}}/graphql"
+  auth: inherit
+  body:
+    query: |
+      mutation($input: UpdateProjectMidiAnimationsInput!) {
+        updateProjectMidiAnimations(input: $input) {
+          createdAt
+          environmentType
+          ioDevices {
+            audioChannels
+            customName
+            kind
+            manufacturer
+            maxInputChannels
+            midiMappingPublicId
+            name
+            productId
+            serial
+            usbLocation
+            vendorId
+          }
+          midiAnimations {
+            colors {
+              behavior
+              color
+              key
+            }
+            controllers {
+              name
+              pads
+              x
+              y
+            }
+            frameMs
+            frames
+            name
+          }
+          name
+          project3dObjects {
+            createdAt
+            name
+            publicId
+            sceneObjectType {
+              createdAt
+              defaultSizeX
+              defaultSizeY
+              defaultSizeZ
+              geometryKind
+              isScalable
+              modelPath
+              name
+              publicId
+              updatedAt
+            }
+            sizeX
+            sizeY
+            sizeZ
+            transform
+            updatedAt
+          }
+          projectFixtures {
+            channelMode {
+              createdAt
+              fixtureChannelAssignments {
+                channelNumber
+                fixtureChannelDefinition
+                publicId
+              }
+              name
+              publicId
+              updatedAt
+            }
+            createdAt
+            fixture {
+              beamAngle
+              createdAt
+              fixtureVendor {
+                createdAt
+                name
+                publicId
+                updatedAt
+              }
+              model3dPath
+              name
+              publicId
+              updatedAt
+            }
+            publicId
+            startAddress
+            transform
+            updatedAt
+          }
+          projectFunctions {
+            createdAt
+            name
+            publicId
+            rgbMatrix {
+              alternate {
+                align
+                blockSize
+                offset
+                orientation
+              }
+              cells
+              colors
+              direction
+              fadeIn
+              gradient {
+                orientation
+                preset
+                size
+              }
+              height
+              hold
+              pattern
+              runOrder
+              stopFadeOut
+              width
+            }
+            sequence {
+              direction
+              fixturePublicIds
+              runOrder
+              steps {
+                dmxValues
+                fadeIn
+                fadeOut
+                hold
+              }
+              stopFadeOut
+            }
+            type
+            updatedAt
+          }
+          publicId
+          roomHeight
+          roomLength
+          roomWidth
+          updatedAt
+          virtualConsole {
+            height
+            pages {
+              controls {
+                audioBars
+                backgroundColor
+                bandCount
+                beatBar
+                borderColor
+                borderWidth
+                buttonMode
+                channelBindings
+                children
+                fadeMaxMs
+                feedback
+                fontFamily
+                fontSize
+                fontWeight
+                foregroundColor
+                functionPublicIds
+                height
+                id
+                label
+                lowerLimit
+                masterMode
+                midiDeviceSerials
+                midiEntryPublicId
+                orientation
+                showHeader
+                showPublicId
+                solo
+                stopRunningFunctions
+                tapTiming
+                type
+                upperLimit
+                valueType
+                width
+                x
+                y
+              }
+              id
+              name
+            }
+            schemaVersion
+            snap
+            width
+          }
+        }
+      }
+    variables: |
+      {
+        "input": {
+          "midiAnimations": [],
+          "publicId": null
+        }
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

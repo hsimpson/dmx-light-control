@@ -7,6 +7,7 @@ import {
   dmxWsControlStateMessage,
   dmxWsDeltaMessage,
   dmxWsFunctionStateMessage,
+  dmxWsMidiAnimationStateMessage,
   dmxWsMidiInputMessage,
   dmxWsShowStateMessage,
   dmxWsShowTracksMessage,
@@ -58,6 +59,9 @@ export class DmxWebsocketService implements OnModuleInit, OnModuleDestroy {
     this.eventEmitter.on('show.tracks', state => {
       this.broadcast(JSON.stringify(dmxWsShowTracksMessage(state)));
     });
+    this.eventEmitter.on('midiAnimation.state', ({ name }) => {
+      this.broadcast(JSON.stringify(dmxWsMidiAnimationStateMessage(name)));
+    });
     this.eventEmitter.on('soundInput.level', ({ levels }) => {
       this.broadcast(JSON.stringify(dmxWsSoundLevelMessage(levels)));
     });
@@ -77,6 +81,7 @@ export class DmxWebsocketService implements OnModuleInit, OnModuleDestroy {
     this.eventEmitter.emit('function.state.request');
     this.eventEmitter.emit('virtualConsole.state.request');
     this.eventEmitter.emit('show.state.request');
+    this.eventEmitter.emit('midiAnimation.state.request');
     // Controls this client holds (last value > 0); released when it disconnects so flash buttons don't stick.
     const held = new Set<string>();
     socket.on('message', raw => {
@@ -104,6 +109,12 @@ export class DmxWebsocketService implements OnModuleInit, OnModuleDestroy {
         return;
       case 'showPlay':
         this.eventEmitter.emit('show.play', { showPublicId: parsed.showPublicId, fromMs: parsed.fromMs });
+        return;
+      case 'midiAnimationStart':
+        this.eventEmitter.emit('midiAnimation.start', { name: parsed.name });
+        return;
+      case 'midiAnimationStop':
+        this.eventEmitter.emit('midiAnimation.stop');
         return;
       case 'showPause':
         this.eventEmitter.emit('show.pause');

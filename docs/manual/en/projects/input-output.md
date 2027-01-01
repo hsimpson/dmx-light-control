@@ -11,6 +11,7 @@ The **Input/Output** tab of a project connects the project to the hardware aroun
 - [MIDI controllers](#midi-controllers)
   - [Custom name](#custom-name)
   - [MIDI mapping](#midi-mapping)
+  - [LED animations](#led-animations)
 - [Sound input](#sound-input)
   - [Level meter](#level-meter)
 - [Audio output](#audio-output)
@@ -52,11 +53,57 @@ Tick **Use** for each MIDI controller the project uses. The columns **Custom nam
 
 ### Custom name
 
-Type a name into **Custom name** to label a controller, for example to tell two identical controllers apart. While the field is empty, it shows the device name as a hint. The name is saved when you leave the field and is at most 64 characters long. Clear the field to remove the name. The name has no effect on how the device is recognised.
+Type a name into **Custom name** to label a controller, for example to tell two identical controllers apart. While the field is empty, it shows the device name as a hint. The name is saved when you leave the field and is at most 64 characters long. Clear the field to remove the name. The name has no effect on how the device is recognised; [LED animations](#led-animations) use it to find the controller.
 
 ### MIDI mapping
 
 A MIDI mapping tells the app which pad, button or fader of a controller sends which message, and which LED it has. Choose the mapping of your controller under **MIDI mapping**; **None** leaves the controller without one. Click the cross in the field to clear the choice. The mapping is needed for the controller to work with the virtual console, for example for the **MIDI input** of a control. Several controllers may use the same mapping. How to create mappings is described on the [MIDI mappings](../catalog/midi-mappings.md) page.
+
+### LED animations
+
+An LED animation is a small light show on the pads of your MIDI controllers, just for fun. It can run across several controllers at once, for example as text scrolling from one controller to the next. Each project keeps its own animations.
+
+![The LED animation controls below the MIDI controllers](images/io-midi-animations.png)
+
+Pick an animation under **LED animation** and click **Start**. All pads of the controllers that take part go dark, then the animation plays once. Afterwards the pads show the console state again. **Stop** ends the animation at once. Only one animation plays at a time; starting another one ends the first. Switching to another project also ends it. Controllers that are not part of the animation keep showing the console state.
+
+A controller takes part if its [custom name](#custom-name) matches a controller name in the animation and it is connected. Controllers without a custom name never take part. If two controllers have the same custom name, both play the same part.
+
+#### Edit animations
+
+**Edit animations** opens the animations of the project as a JSON list. **Save** stores the whole list; **Cancel** discards your changes. If the text is not a JSON list, the editor shows **Not a valid JSON list of animations**. If an animation breaks a rule from the table below, the app shows the error and keeps the saved list.
+
+![The editor with one animation](images/io-midi-animations-editor.png)
+
+```json
+[
+  {
+    "name": "Marquee HELLO",
+    "frameMs": 120,
+    "colors": [
+      { "key": "r", "color": 5, "behavior": 6 },
+      { "key": "w", "color": 3, "behavior": 6 }
+    ],
+    "controllers": [
+      { "name": "APC left", "x": 0, "y": 0, "pads": [[56, 57, 58, 59, 60, 61, 62, 63]] },
+      { "name": "APC right", "x": 8, "y": 0, "pads": [[56, 57, 58, 59, 60, 61, 62, 63]] }
+    ],
+    "frames": [["r...r.wwww......"], ["...r...r.wwww..."]]
+  }
+]
+```
+
+All controllers of an animation share one canvas of rows and columns. Each frame is a picture of the whole canvas: one string per row, one character per pad.
+
+| Field         | Meaning                                                                                                                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Name in **LED animation**; 1 to 64 characters, unique in the project.                                                                                                                                                                        |
+| `frameMs`     | How long each frame is shown, 20 to 10000 milliseconds.                                                                                                                                                                                      |
+| `colors`      | The LED looks the frames use: `key` is one character (not `.`, each key once), `color` is the Note-On velocity 0 to 127 and `behavior` the Note-On channel 0 to 15, as in the LED feedback of a [MIDI mapping](../catalog/midi-mappings.md). |
+| `controllers` | `name` is the custom name of the controller, `x` and `y` are the canvas column and row of its top-left pad. `pads` lists the note numbers (0 to 127) of its pads row by row from the top; `null` leaves a gap.                               |
+| `frames`      | At least one frame. `.` is an unlit pad, every other character must be a `key` from `colors`. Missing rows or characters are unlit; characters beyond the canvas are ignored.                                                                |
+
+A project holds at most 64 animations, an animation at most 16 controllers, 32 colors and 10000 frames.
 
 ## Sound input
 

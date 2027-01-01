@@ -26,6 +26,22 @@ graphql:
             usbLocation
             vendorId
           }
+          midiAnimations {
+            colors {
+              behavior
+              color
+              key
+            }
+            controllers {
+              name
+              pads
+              x
+              y
+            }
+            frameMs
+            frames
+            name
+          }
           name
           project3dObjects {
             createdAt

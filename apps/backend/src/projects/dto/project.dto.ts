@@ -1,5 +1,6 @@
 import { BaseDto } from '@/db/base.dto';
 import { IoDeviceDto } from '@/io/devices/dto/io-device.dto';
+import { MidiAnimationDto } from '@/projects/dto/midi-animation.dto';
 import { Project3dObjectDto } from '@/projects/dto/project-3d-object.dto';
 import { ProjectFunctionDto } from '@/projects/dto/project-function.dto';
 import { ProjectFixtureDto } from '@/projects/dto/project-fixture.dto';
@@ -32,6 +33,10 @@ export class ProjectDto extends BaseDto {
   @Field(() => [IoDeviceDto], { description: 'The input/output devices used by this project' })
   @Type(() => IoDeviceDto)
   public ioDevices: IoDeviceDto[];
+
+  @Field(() => [MidiAnimationDto], { description: 'LED animations played across the pads of the MIDI controllers' })
+  @Type(() => MidiAnimationDto)
+  public midiAnimations: MidiAnimationDto[];
 
   @Field(() => [ProjectFixtureDto], {
     description: 'The fixture instances patched into this project',

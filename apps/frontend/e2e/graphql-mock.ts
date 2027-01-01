@@ -291,6 +291,7 @@ export const mockGraphql = async (page: Page) => {
   };
   const projectFunctions: Record<string, MockedProjectFunction[]> = { [mockedProject.publicId]: [] };
   const projectIoDevices: Record<string, MockedIoDevice[]> = { [mockedProject.publicId]: [] };
+  const projectMidiAnimations: Record<string, unknown[]> = {};
   let activeProjectPublicId: string | null = null;
   const midiMappings = [{ ...mockedMidiMapping, entries: [] as MockedMidiMappingEntry[] }];
   const shows: MockedShow[] = [];
@@ -327,6 +328,7 @@ export const mockGraphql = async (page: Page) => {
           height?: number;
           colors?: string[];
           ioDevices?: MockedIoDevice[];
+          midiAnimations?: unknown[];
           midiMappingPublicId?: string;
           controlType?: string;
           messageType?: string;
@@ -431,6 +433,19 @@ export const mockGraphql = async (page: Page) => {
             __typename: 'ProjectDto',
             publicId,
             ioDevices: (projectIoDevices[publicId] ?? []).map(ioDeviceDto),
+            midiAnimations: projectMidiAnimations[publicId] ?? [],
+          },
+        },
+      };
+    } else if (postData.operationName === 'UpdateProjectMidiAnimations') {
+      const publicId = postData.variables?.input?.publicId ?? mockedProject.publicId;
+      projectMidiAnimations[publicId] = postData.variables?.input?.midiAnimations ?? [];
+      body = {
+        data: {
+          updateProjectMidiAnimations: {
+            __typename: 'ProjectDto',
+            publicId,
+            midiAnimations: projectMidiAnimations[publicId],
           },
         },
       };

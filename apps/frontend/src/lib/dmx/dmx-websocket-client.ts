@@ -71,6 +71,15 @@ export class DmxWebsocketClient {
     this.send({ type: 'showTrack', trackId, ...state });
   }
 
+  /** Plays the active project's LED animation of this name once on its MIDI controllers. */
+  public startMidiAnimation(name: string): void {
+    this.send({ type: 'midiAnimationStart', name });
+  }
+
+  public stopMidiAnimation(): void {
+    this.send({ type: 'midiAnimationStop' });
+  }
+
   public setChannels(values: DmxChannelUpdate[]): void {
     if (values.length === 0) {
       return;
@@ -136,7 +145,12 @@ export class DmxWebsocketClient {
       bpm?: unknown;
       solo?: unknown;
       muted?: unknown;
+      name?: unknown;
     };
+    if (message.type === 'midiAnimationState' && (typeof message.name === 'string' || message.name === null)) {
+      this.store.getState().setMidiAnimation(message.name);
+      return;
+    }
     if (message.type === 'snapshot' && Array.isArray(message.channels)) {
       this.store.getState().applySnapshot(message.channels as number[]);
       this.sawSnapshot = true;

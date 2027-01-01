@@ -86,4 +86,15 @@ describe('parseDmxWsSetMessage', () => {
       expect(parseDmxWsClientMessage(JSON.stringify({ ...track, ...broken }))).toBeUndefined();
     }
   });
+
+  it('GIVEN an LED animation message WHEN parsed THEN only a name of saved length is kept', () => {
+    const start = { type: 'midiAnimationStart', name: 'Marquee' };
+    expect(parseDmxWsClientMessage(JSON.stringify(start))).toEqual(start);
+    for (const name of ['', 'x'.repeat(65), 1, null]) {
+      expect(parseDmxWsClientMessage(JSON.stringify({ ...start, name }))).toBeUndefined();
+    }
+    expect(parseDmxWsClientMessage(JSON.stringify({ type: 'midiAnimationStop' }))).toEqual({
+      type: 'midiAnimationStop',
+    });
+  });
 });
